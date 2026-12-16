@@ -188,7 +188,7 @@ function ConfiguracoesForm({ config }: { config: Configuracoes }) {
             label="Instagram"
             value={instagram}
             onChange={(event) => setInstagram(event.target.value)}
-            placeholder="https://instagram.com/bom_pa_poxa"
+            placeholder="https://instagram.com/deliave_steakhouse"
           />
         </div>
         <div className="mt-4">
@@ -198,7 +198,7 @@ function ConfiguracoesForm({ config }: { config: Configuracoes }) {
             onChange={(event) => setDescricao(event.target.value)}
             rows={2}
             maxLength={500}
-            placeholder="Comida boa, feita com carinho."
+            placeholder="Steakhouse, parrilla e American BBQ em Barreiras, Bahia."
           />
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -207,7 +207,7 @@ function ConfiguracoesForm({ config }: { config: Configuracoes }) {
             onChange={setLogo}
             pasta="logo"
             rotulo="Logo"
-            descricao="Envie a arte oficial quando estiver pronta. Enquanto isso, usamos o nome digitado."
+            descricao="Envie a arte oficial quando quiser substituir a marca padrão do sistema."
             aspecto="aspect-[4/3]"
           />
           <ImageUpload
@@ -244,7 +244,7 @@ function ConfiguracoesForm({ config }: { config: Configuracoes }) {
             label="WhatsApp"
             value={whatsapp}
             onChange={(event) => setWhatsapp(event.target.value)}
-            placeholder="(71) 99999-9999"
+            placeholder="(77) 99999-9999"
           />
           <Input
             label="Telefone"

@@ -1037,6 +1037,11 @@ const cozinhaNaoReagenda = await as("authenticated", cozinhaId, async () => {
 assert.match(cozinhaNaoReagenda, /^negado:/, "cozinha não reagenda reservas");
 
 assert.equal(await contar("deliave_clientes", "authenticated", cozinhaId), 0);
+const historicoGarcom = await as("authenticated", garcomId, async () => {
+  const resposta = await db.query("select count(*)::int as total from public.deliave_historico_pedidos");
+  return resposta.rows[0].total;
+});
+assert.equal(typeof historicoGarcom, "number", "gar?om deve ler hist?rico dos pedidos");
 assert.match(String(await contar("deliave_clientes", "anon", null)), /^negado:/);
 assert.equal(await contar("deliave_reservas", "authenticated", garcomId), 3);
 

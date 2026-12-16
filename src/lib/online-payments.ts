@@ -102,7 +102,7 @@ export async function iniciarPagamentoOnline({
   pedidoId: string;
   trackingToken: string;
 }): Promise<ResultadoPagamentoOnline> {
-  const dados = await chamarEdge("infinitepay-create-payment", { pedidoId, trackingToken });
+  const dados = await chamarEdge("deliave-infinitepay-create-payment", { pedidoId, trackingToken });
   return {
     ok: dados.ok !== false,
     jaPago: dados.jaPago,
@@ -132,7 +132,7 @@ export async function sincronizarPagamentoOnline({
   captureMethod?: string | null;
   receiptUrl?: string | null;
 }): Promise<ResultadoPagamentoOnline> {
-  const dados = await chamarEdge("infinitepay-sync-payment", {
+  const dados = await chamarEdge("deliave-infinitepay-sync-payment", {
     pedidoId,
     trackingToken,
     forcar,
@@ -153,5 +153,5 @@ export async function sincronizarPagamentoOnline({
 }
 
 export async function consultarStatusInfinitepay(check = false): Promise<StatusIntegracaoInfinitepay> {
-  return chamarEdge<StatusIntegracaoInfinitepay & RespostaEdge>("infinitepay-admin-status", { check }, true);
+  return chamarEdge<StatusIntegracaoInfinitepay & RespostaEdge>("deliave-infinitepay-admin-status", { check }, true);
 }

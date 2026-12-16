@@ -84,6 +84,7 @@ function mapRastreio(valor: unknown): StatusPedidoRastreio | null {
             }))
           : [],
         observacao: (item.observacao as string | null) ?? null,
+        ponto_carne: (item.ponto_carne as string | null) ?? null,
         created_at: String(item.created_at ?? ""),
       }))
     : [];
@@ -112,6 +113,10 @@ function mapRastreio(valor: unknown): StatusPedidoRastreio | null {
     cliente_telefone: String(row.cliente_telefone ?? ""),
     cliente_email: (row.cliente_email as string | null) ?? null,
     modalidade: (row.modalidade as Modalidade) ?? "delivery",
+    origem: (row.origem as Pedido["origem"]) ?? "site",
+    comanda_id: (row.comanda_id as string | null) ?? null,
+    mesa_id: (row.mesa_id as string | null) ?? null,
+    garcom_id: (row.garcom_id as string | null) ?? null,
     cep: (endereco.cep as string | null) ?? null,
     endereco: (endereco.endereco as string | null) ?? null,
     numero_endereco: (endereco.numero as string | null) ?? null,
@@ -242,6 +247,7 @@ export async function salvarCategoria(
     ordem: dados.ordem ?? 0,
     ativo: dados.ativo ?? true,
     destaque: dados.destaque ?? false,
+    permite_ponto_carne: dados.permite_ponto_carne ?? false,
   };
   let imagemAnterior: string | null = null;
   if (dados.id) {

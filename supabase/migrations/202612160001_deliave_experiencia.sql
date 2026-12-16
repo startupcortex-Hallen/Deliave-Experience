@@ -1753,6 +1753,10 @@ drop policy if exists "deliave_historico_cozinha_select" on public.deliave_histo
 create policy "deliave_historico_cozinha_select" on public.deliave_historico_pedidos
 for select to authenticated using (public.deliave_e_cozinha());
 
+drop policy if exists "deliave_historico_operacao_select" on public.deliave_historico_pedidos;
+create policy "deliave_historico_operacao_select" on public.deliave_historico_pedidos
+for select to authenticated using (public.deliave_e_operacao());
+
 drop policy if exists "deliave_pagamentos_operacao_select" on public.deliave_pagamentos;
 create policy "deliave_pagamentos_operacao_select" on public.deliave_pagamentos
 for select to authenticated using (public.deliave_e_operacao());

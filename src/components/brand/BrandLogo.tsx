@@ -13,12 +13,17 @@ export function BrandLogo({
   compacto?: boolean;
   subtitulo?: string | null;
 }) {
-  if (logoUrl) {
+  const src = logoUrl || `${import.meta.env.BASE_URL}logo-deliave.png`;
+  if (src) {
     return (
       <img
-        src={logoUrl}
+        src={src}
         alt={nome}
-        className={cn("h-12 w-auto max-w-[190px] object-contain", compacto && "h-9 max-w-[140px]", className)}
+        className={cn(
+          "h-11 w-auto max-w-[200px] object-contain object-left",
+          compacto && "h-8 max-w-[160px]",
+          className,
+        )}
       />
     );
   }
@@ -26,15 +31,15 @@ export function BrandLogo({
     <span className={cn("inline-flex flex-col leading-none", className)} aria-label={nome}>
       <span
         className={cn(
-          "font-display font-normal uppercase tracking-[0.04em] text-foreground",
+          "font-display font-normal uppercase tracking-[0.06em] text-foreground",
           compacto ? "text-2xl" : "text-3xl sm:text-[2.1rem]",
         )}
       >
-        {nome}
+        DELIAVE
       </span>
-      {subtitulo ? (
-        <span className="mt-1 text-[10px] font-medium uppercase tracking-[0.22em] text-muted-foreground">{subtitulo}</span>
-      ) : null}
+      <span className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.3em] text-gold">
+        {subtitulo || "Experience"}
+      </span>
     </span>
   );
 }

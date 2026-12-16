@@ -15,6 +15,6 @@ describe("contato", () => {
   it("normaliza links externos e Instagram", () => {
     expect(urlExterna("https://exemplo.com")).toBe("https://exemplo.com/");
     expect(urlExterna("javascript:alert(1)")).toBeNull();
-    expect(linkInstagram("@deliave-experience")).toBe("https://instagram.com/Deliave-Experience");
+    expect(linkInstagram("@deliave-experience")).toBe("https://instagram.com/deliave-experience");
   });
 });

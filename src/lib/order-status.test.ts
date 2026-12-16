@@ -14,6 +14,12 @@ describe("order status", () => {
     expect(etapasPedido("retirada")).not.toContain("saiu_entrega");
   });
 
+  it("avança o pedido de mesa até a entrega no salão", () => {
+    expect(proximosStatus({ status: "pronto", modalidade: "mesa" })).toEqual(["entregue", "cancelado"]);
+    expect(etapasPedido("mesa")).toEqual(["novo", "em_preparo", "pronto", "entregue"]);
+    expect(proximosStatus({ status: "entregue", modalidade: "mesa" })).toEqual([]);
+  });
+
   it("não avança pedidos finalizados", () => {
     expect(proximosStatus({ status: "entregue", modalidade: "delivery" })).toEqual([]);
     expect(proximosStatus({ status: "cancelado", modalidade: "retirada" })).toEqual([]);

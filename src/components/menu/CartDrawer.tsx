@@ -820,7 +820,7 @@ export function CartDrawer({
                       <div className="flex items-end justify-between gap-2">
                         <p className="text-sm font-semibold">Adicione mais</p>
                         <span className="text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-                          Lanches e bebidas
+                          Mais opções da casa
                         </span>
                       </div>
                       <div className="hide-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1">

@@ -31,16 +31,18 @@ export function proximosStatus(pedido: Pick<Pedido, "status" | "modalidade">): S
   if (pedido.status === "novo") return ["em_preparo", "cancelado"];
   if (pedido.status === "em_preparo") return ["pronto", "cancelado"];
   if (pedido.status === "pronto") {
-    return pedido.modalidade === "delivery" ? ["saiu_entrega", "cancelado"] : ["retirado", "cancelado"];
+    if (pedido.modalidade === "delivery") return ["saiu_entrega", "cancelado"];
+    if (pedido.modalidade === "mesa") return ["entregue", "cancelado"];
+    return ["retirado", "cancelado"];
   }
   if (pedido.status === "saiu_entrega") return ["entregue", "cancelado"];
   return [];
 }
 
 export function etapasPedido(modalidade: Modalidade): StatusPedido[] {
-  return modalidade === "delivery"
-    ? ["novo", "em_preparo", "pronto", "saiu_entrega", "entregue"]
-    : ["novo", "em_preparo", "pronto", "retirado"];
+  if (modalidade === "delivery") return ["novo", "em_preparo", "pronto", "saiu_entrega", "entregue"];
+  if (modalidade === "mesa") return ["novo", "em_preparo", "pronto", "entregue"];
+  return ["novo", "em_preparo", "pronto", "retirado"];
 }
 
 export function indiceEtapa(pedido: Pick<Pedido, "status" | "modalidade">): number {
@@ -57,6 +59,7 @@ export const FORMA_PAGAMENTO_LABEL: Record<string, string> = {
 export const MODALIDADE_LABEL: Record<Modalidade, string> = {
   delivery: "Entrega",
   retirada: "Retirada",
+  mesa: "Mesa",
 };
 
 export const STATUS_PAGAMENTO_LABEL: Record<string, string> = {

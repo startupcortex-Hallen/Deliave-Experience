@@ -190,6 +190,7 @@ function CategoriaForm({
   const [imagem, setImagem] = useState<string | null>(categoria?.imagem_url ?? null);
   const [ativo, setAtivo] = useState(categoria?.ativo ?? true);
   const [destaque, setDestaque] = useState(categoria?.destaque ?? false);
+  const [pontoCarne, setPontoCarne] = useState(categoria?.permite_ponto_carne ?? false);
   const [ordem, setOrdem] = useState(String(categoria?.ordem ?? 0));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -223,7 +224,7 @@ function CategoriaForm({
 
   return (
     <form onSubmit={salvar} className="space-y-4">
-      <Input label="Nome" obrigatorio value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Ex.: Pratos principais" />
+      <Input label="Nome" obrigatorio value={nome} onChange={(event) => setNome(event.target.value)} placeholder="Ex.: Carnes na Parrilla" />
       <Textarea label="Descrição" value={descricao} onChange={(event) => setDescricao(event.target.value)} rows={3} placeholder="Uma frase curta sobre esta seção." />
       <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
         <ImageUpload valor={imagem} onChange={setImagem} pasta="categorias" rotulo="Imagem da categoria" descricao="Opcional. Aparece no cardápio." aspecto="aspect-[16/9]" />
@@ -235,6 +236,9 @@ function CategoriaForm({
         </label>
         <label className="flex items-center gap-2 text-sm">
           <Switch checked={destaque} onChange={setDestaque} label="Categoria em destaque" /> Destaque
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <Switch checked={pontoCarne} onChange={setPontoCarne} label="Permite ponto da carne" /> Pede ponto da carne no pedido
         </label>
       </div>
       {erro ? <p className={cn("rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger")}>{erro}</p> : null}

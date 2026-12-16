@@ -106,6 +106,12 @@ export function PublicLayout({
                 Cardápio
               </Link>
               <Link
+                to="/reservar"
+                className={cn("transition", noTopo ? "text-gold hover:text-white" : "text-gold hover:text-foreground")}
+              >
+                Reservar mesa
+              </Link>
+              <Link
                 to="/"
                 hash="avaliacoes"
                 className={cn("transition", noTopo ? "text-white/65 hover:text-white" : "text-muted-foreground hover:text-foreground")}
@@ -147,9 +153,9 @@ export function PublicLayout({
       <footer id="contato" className="mt-20 border-t border-white/10 bg-[#121210]">
         <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-14 sm:px-6 md:grid-cols-3">
           <div>
-            <BrandLogo nome={config.nome_estabelecimento} logoUrl={config.logo_url} subtitulo="Hamburgueria artesanal" />
+            <BrandLogo nome={config.nome_estabelecimento} logoUrl={config.logo_url} subtitulo="Steakhouse • Parrilla • American BBQ" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/55">
-              {config.descricao || "Smash burgers, ingredientes frescos e muito sabor."}
+              {config.descricao || "Steakhouse, parrilla e American BBQ em Barreiras, Bahia."}
             </p>
             <div className="mt-5 flex flex-wrap gap-2">
               {instagram ? (
@@ -223,9 +229,14 @@ export function PublicLayout({
         <div className="border-t border-white/10">
           <div className="mx-auto flex max-w-[1400px] flex-col gap-2 px-4 py-5 text-xs text-white/35 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <p>{config.rodape || `${config.nome_estabelecimento} • Cardápio digital`}</p>
-            <Link to="/login" className="underline decoration-current/30 underline-offset-4 hover:text-white/70 hover:decoration-current">
-              Área do estabelecimento
-            </Link>
+            <div className="flex flex-wrap gap-4">
+              <Link to="/reservar" className="text-gold underline decoration-current/30 underline-offset-4 hover:decoration-current">
+                Reservar mesa
+              </Link>
+              <Link to="/login" className="underline decoration-current/30 underline-offset-4 hover:text-white/70 hover:decoration-current">
+                Área da equipe
+              </Link>
+            </div>
           </div>
         </div>
       </footer>

@@ -2,7 +2,7 @@ import { erro, json, lerJson, preflight } from "../_shared/http.mjs";
 import { requireAdmin } from "../_shared/supabase-admin.mjs";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 
-type Papel = "admin" | "cliente";
+type Papel = "admin" | "gerente" | "garcom" | "cozinha" | "cliente";
 type Acao =
   | "listar"
   | "criar"
@@ -22,13 +22,14 @@ type Corpo = {
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+const PAPEIS: Papel[] = ["admin", "gerente", "garcom", "cozinha", "cliente"];
 
 function texto(valor: unknown): string {
   return typeof valor === "string" ? valor.trim() : "";
 }
 
 function papelValido(valor: unknown): Papel {
-  return valor === "admin" ? "admin" : "cliente";
+  return PAPEIS.includes(valor as Papel) ? (valor as Papel) : "cliente";
 }
 
 async function contarAdmins(admin: SupabaseClient) {
@@ -60,6 +61,44 @@ async function salvarPerfil(admin: SupabaseClient, usuario: User, papel: Papel, 
     .from("deliave_perfis")
     .upsert({ id: usuario.id, nome: nomeFinal, papel }, { onConflict: "id" });
   if (error) throw error;
+
+  if (papel === "cliente") {
+    const { error: erroFuncionario } = await admin
+      .from("deliave_funcionarios")
+      .update({ ativo: false })
+      .eq("usuario_id", usuario.id);
+    if (erroFuncionario) throw erroFuncionario;
+    return;
+  }
+
+  const { data: existente, error: erroExistente } = await admin
+    .from("deliave_funcionarios")
+    .select("id")
+    .eq("usuario_id", usuario.id)
+    .maybeSingle();
+  if (erroExistente) throw erroExistente;
+
+  if (existente?.id) {
+    const { error: erroAtualizar } = await admin
+      .from("deliave_funcionarios")
+      .update({
+        nome: nomeFinal,
+        email: usuario.email ?? null,
+        papel,
+        ativo: true,
+      })
+      .eq("id", existente.id);
+    if (erroAtualizar) throw erroAtualizar;
+  } else {
+    const { error: erroInserir } = await admin.from("deliave_funcionarios").insert({
+      usuario_id: usuario.id,
+      nome: nomeFinal,
+      email: usuario.email ?? null,
+      papel,
+      ativo: true,
+    });
+    if (erroInserir) throw erroInserir;
+  }
 }
 
 Deno.serve(async (req) => {
@@ -68,19 +107,20 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return erro("Método não permitido.", 405);
 
   try {
-    const { admin, user: solicitante } = await requireAdmin(req);
+    const { admin, user: solicitante } = await requireAdmin(req, { pleno: true });
     const corpo = (await lerJson(req)) as Corpo;
 
     if (corpo.acao === "listar") {
       const { data, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
       if (error) throw error;
-      const usuarios = data?.users ?? [];
-      const ids = usuarios.map((usuario) => usuario.id);
-      const { data: perfis, error: erroPerfis } = ids.length
-        ? await admin.from("deliave_perfis").select("id, nome, papel").in("id", ids)
-        : { data: [], error: null };
+      const { data: perfis, error: erroPerfis } = await admin
+        .from("deliave_perfis")
+        .select("id, nome, papel");
       if (erroPerfis) throw erroPerfis;
       const mapa = new Map((perfis ?? []).map((perfil) => [perfil.id, perfil]));
+      // Lista somente usuários que possuem perfil na Deliave; contas de outros
+      // aplicativos do projeto Supabase compartilhado não são expostas aqui.
+      const usuarios = (data?.users ?? []).filter((usuario) => mapa.has(usuario.id));
       return json({
         ok: true,
         usuarios: usuarios.map((usuario) => ({
@@ -149,10 +189,10 @@ Deno.serve(async (req) => {
 
     if (corpo.acao === "definir_papel") {
       const papel = papelValido(corpo.papel);
-      if (papel === "cliente" && eu) {
+      if (papel !== "admin" && eu) {
         throw new Error("Você não pode remover o seu próprio acesso de administrador.");
       }
-      if (papel === "cliente") {
+      if (papel !== "admin") {
         const admins = await contarAdmins(admin);
         const perfil = await perfilDoUsuario(admin, id);
         if (perfil?.papel === "admin" && admins <= 1) {
@@ -171,8 +211,15 @@ Deno.serve(async (req) => {
       if (perfil?.papel === "admin" && admins <= 1) {
         throw new Error("O sistema precisa de pelo menos um administrador.");
       }
-      const { error } = await admin.auth.admin.deleteUser(id);
-      if (error) throw error;
+      // Remove apenas o acesso da equipe Deliave. A conta de autenticação é
+      // compartilhada pelo projeto Supabase e pode pertencer a outro aplicativo.
+      const { error: erroFuncionario } = await admin
+        .from("deliave_funcionarios")
+        .update({ ativo: false, usuario_id: null })
+        .eq("usuario_id", id);
+      if (erroFuncionario) throw erroFuncionario;
+      const { error: erroPerfil } = await admin.from("deliave_perfis").delete().eq("id", id);
+      if (erroPerfil) throw erroPerfil;
       return json({ ok: true });
     }
 

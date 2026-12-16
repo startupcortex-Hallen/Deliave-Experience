@@ -114,8 +114,8 @@ function Conteudo({
   );
   const imagemCasa = useMemo(
     () =>
-      produtos.find((p) => p.nome.toLowerCase().includes("bacon"))?.imagem_url ??
-      produtos[0]?.imagem_url ??
+      produtos.find((p) => p.destaque && p.imagem_url)?.imagem_url ??
+      produtos.find((p) => p.imagem_url)?.imagem_url ??
       banners[0]?.imagem_url,
     [produtos, banners],
   );
@@ -278,7 +278,7 @@ function Conteudo({
           <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
             <EstadoVazio
               titulo="Cardápio em preparação"
-              descricao="Estamos organizando as delícias da casa. Volte em breve para conferir."
+              descricao="Estamos preparando o cardápio da casa. Volte em breve para conferir."
               icone={<ShoppingBag className="h-6 w-6" />}
               acao={
                 <Link to="/login">
@@ -301,7 +301,7 @@ function Conteudo({
                     <input
                       value={busca}
                       onChange={(event) => setBusca(event.target.value)}
-                      placeholder="Qual vai ser seu próximo lanche?"
+                      placeholder="Busque no cardápio da casa"
                       aria-label="Buscar no cardápio"
                       className="h-11 w-full rounded-full border border-white/10 bg-white/[0.04] pl-10 pr-10 text-sm text-white placeholder:text-white/35 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
@@ -414,7 +414,7 @@ function Conteudo({
                 {!resultados.length && !resultadosCombos.length ? (
                   <EstadoVazio
                     className="mt-7"
-                    titulo="Nenhum lanche encontrado"
+                    titulo="Nenhum item encontrado"
                     descricao="Tente outro nome, ingrediente ou categoria."
                     acao={
                       <Button variant="outline" onClick={() => setBusca("")}>
@@ -751,7 +751,7 @@ function Hero({
       >
         <div className="max-w-3xl">
           <p className="hero-up flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.3em] text-gold">
-            <span className="h-px w-10 bg-gold/60" /> Smash burger • Artesanal
+            <span className="h-px w-10 bg-gold/60" /> Steakhouse • Parrilla • American BBQ
           </p>
           <h1
             className="hero-up mt-3 font-display text-[clamp(4.8rem,16vw,11rem)] leading-[0.78] tracking-[0.02em] text-white"
@@ -763,12 +763,21 @@ function Hero({
             className="hero-up mt-5 max-w-xl text-lg leading-relaxed text-white/70 sm:text-xl"
             style={{ animationDelay: "180ms" }}
           >
-            O sabor que transforma qualquer fome em vontade de repetir.
+            Carne na brasa, parrilla e o clássico da American BBQ, no coração de Barreiras.
           </p>
           <div className="hero-up mt-8 flex flex-wrap gap-3" style={{ animationDelay: "270ms" }}>
-            <a href="#cardapio" className="inline-flex">
+            <Link to="/reservar" className="inline-flex">
               <Button size="lg" className="h-12 px-6 text-xs uppercase tracking-[0.16em]">
-                Ver cardápio <ArrowRight className="h-4 w-4" />
+                Reservar mesa <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+            <a href="#cardapio" className="inline-flex">
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-12 border-white/25 bg-white/5 px-6 text-xs uppercase tracking-[0.16em] text-white hover:bg-white/10"
+              >
+                Ver cardápio
               </Button>
             </a>
             <a href="#a-casa" className="inline-flex">
@@ -943,7 +952,7 @@ function AboutSection({
   imagem: string | null;
 }) {
   const stats = [
-    { icone: Flame, titulo: "Feito na hora", texto: "Carne prensada na chapa" },
+    { icone: Flame, titulo: "Feito na brasa", texto: "Parrilla e defumado da casa" },
     { icone: Bike, titulo: `${config.tempo_entrega_min} min`, texto: "Entrega estimada" },
     { icone: Store, titulo: resumoFuncionamento(horarios), texto: "Funcionamento" },
   ];
@@ -959,7 +968,7 @@ function AboutSection({
             {imagem ? (
               <img
                 src={imagem}
-                alt="Burger artesanal da casa"
+                alt="Carne preparada na brasa"
                 loading="lazy"
                 className="h-full w-full object-cover"
               />
@@ -971,7 +980,7 @@ function AboutSection({
             <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
           </div>
           <span className="absolute -bottom-4 right-4 rounded-full border border-gold/35 bg-[#171715] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold shadow-xl sm:right-6">
-            Feito na chapa
+            Feito na brasa
           </span>
         </Reveal>
         <Reveal delay={120}>
@@ -980,8 +989,8 @@ function AboutSection({
             Carne, fogo e atitude.
           </h2>
           <p className="mt-5 max-w-xl text-sm leading-relaxed text-white/55 sm:text-base">
-            Smash burgers prensados na chapa, pão brioche macio, cheddar derretendo e ingredientes
-            escolhidos a dedo. Uma hamburgueria artesanal feita para quem leva sabor a sério.
+            Cortes selecionados na parrilla, o defumado da American BBQ e acompanhamentos preparados
+            na casa. Uma experiência de steakhouse feita para quem leva sabor a sério.
           </p>
           <div className="mt-8 grid gap-3 sm:grid-cols-3">
             {stats.map(({ icone: Icone, titulo, texto }) => (

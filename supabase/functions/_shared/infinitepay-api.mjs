@@ -21,22 +21,22 @@ function env(name, fallback = "") {
 }
 
 export function getInfinitepayConfig() {
-  const appUrl = (env("APP_PUBLIC_URL", DEFAULT_APP_URL) || DEFAULT_APP_URL).replace(/\/+$/, "");
+  const appUrl = (env("DELIAVE_APP_PUBLIC_URL", DEFAULT_APP_URL) || DEFAULT_APP_URL).replace(/\/+$/, "");
   const supabaseUrl = env("SUPABASE_URL", "").replace(/\/+$/, "");
   return {
-    handle: env("INFINITEPAY_HANDLE").trim(),
-    apiKey: env("INFINITEPAY_API_KEY").trim(),
+    handle: env("DELIAVE_INFINITEPAY_HANDLE").trim(),
+    apiKey: env("DELIAVE_INFINITEPAY_API_KEY").trim(),
     appUrl,
     webhookUrl:
-      env("INFINITEPAY_WEBHOOK_URL") ||
-      (supabaseUrl ? `${supabaseUrl}/functions/v1/infinitepay-webhook` : ""),
+      env("DELIAVE_INFINITEPAY_WEBHOOK_URL") ||
+      (supabaseUrl ? `${supabaseUrl}/functions/v1/deliave-infinitepay-webhook` : ""),
   };
 }
 
 export function missingInfinitepaySecrets(config = getInfinitepayConfig()) {
   const faltando = [];
-  if (!config.handle) faltando.push("INFINITEPAY_HANDLE");
-  if (!config.apiKey) faltando.push("INFINITEPAY_API_KEY");
+  if (!config.handle) faltando.push("DELIAVE_INFINITEPAY_HANDLE");
+  if (!config.apiKey) faltando.push("DELIAVE_INFINITEPAY_API_KEY");
   return faltando;
 }
 

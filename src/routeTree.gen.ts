@@ -15,6 +15,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PedidoRouteImport } from './routes/pedido'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as ReservarRouteImport } from './routes/reservar'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as ComboComboIdRouteImport } from './routes/combo.$comboId'
 import { Route as ProdutoProdutoIdRouteImport } from './routes/produto.$produtoId'
@@ -23,16 +24,23 @@ import { Route as AuthenticatedAdminAdicionaisRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminAvaliacoesRouteImport } from './routes/_authenticated/admin/avaliacoes'
 import { Route as AuthenticatedAdminBannersRouteImport } from './routes/_authenticated/admin/banners'
 import { Route as AuthenticatedAdminCategoriasRouteImport } from './routes/_authenticated/admin/categorias'
+import { Route as AuthenticatedAdminClientesRouteImport } from './routes/_authenticated/admin/clientes'
+import { Route as AuthenticatedAdminComandasRouteImport } from './routes/_authenticated/admin/comandas'
 import { Route as AuthenticatedAdminCombosRouteImport } from './routes/_authenticated/admin/combos'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/admin/configuracoes'
 import { Route as AuthenticatedAdminContaRouteImport } from './routes/_authenticated/admin/conta'
+import { Route as AuthenticatedAdminCozinhaRouteImport } from './routes/_authenticated/admin/cozinha'
 import { Route as AuthenticatedAdminCuponsRouteImport } from './routes/_authenticated/admin/cupons'
 import { Route as AuthenticatedAdminEquipeRouteImport } from './routes/_authenticated/admin/equipe'
+import { Route as AuthenticatedAdminGarconsRouteImport } from './routes/_authenticated/admin/garcons'
 import { Route as AuthenticatedAdminImpressaoRouteImport } from './routes/_authenticated/admin/impressao'
+import { Route as AuthenticatedAdminMesasRouteImport } from './routes/_authenticated/admin/mesas'
 import { Route as AuthenticatedAdminPagamentosRouteImport } from './routes/_authenticated/admin/pagamentos'
 import { Route as AuthenticatedAdminPedidosRouteImport } from './routes/_authenticated/admin/pedidos'
 import { Route as AuthenticatedAdminProdutosRouteImport } from './routes/_authenticated/admin/produtos'
 import { Route as AuthenticatedAdminQrRouteImport } from './routes/_authenticated/admin/qr'
+import { Route as AuthenticatedAdminRelatoriosRouteImport } from './routes/_authenticated/admin/relatorios'
+import { Route as AuthenticatedAdminReservasRouteImport } from './routes/_authenticated/admin/reservas'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -61,6 +69,11 @@ const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
 const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
   id: '/redefinir-senha',
   path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ReservarRoute = ReservarRouteImport.update({
+  id: '/reservar',
+  path: '/reservar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
@@ -107,6 +120,18 @@ const AuthenticatedAdminCategoriasRoute =
     path: '/categorias',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminClientesRoute =
+  AuthenticatedAdminClientesRouteImport.update({
+    id: '/clientes',
+    path: '/clientes',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminComandasRoute =
+  AuthenticatedAdminComandasRouteImport.update({
+    id: '/comandas',
+    path: '/comandas',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminCombosRoute =
   AuthenticatedAdminCombosRouteImport.update({
     id: '/combos',
@@ -124,6 +149,12 @@ const AuthenticatedAdminContaRoute = AuthenticatedAdminContaRouteImport.update({
   path: '/conta',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminCozinhaRoute =
+  AuthenticatedAdminCozinhaRouteImport.update({
+    id: '/cozinha',
+    path: '/cozinha',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminCuponsRoute =
   AuthenticatedAdminCuponsRouteImport.update({
     id: '/cupons',
@@ -136,12 +167,23 @@ const AuthenticatedAdminEquipeRoute =
     path: '/equipe',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminGarconsRoute =
+  AuthenticatedAdminGarconsRouteImport.update({
+    id: '/garcons',
+    path: '/garcons',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminImpressaoRoute =
   AuthenticatedAdminImpressaoRouteImport.update({
     id: '/impressao',
     path: '/impressao',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminMesasRoute = AuthenticatedAdminMesasRouteImport.update({
+  id: '/mesas',
+  path: '/mesas',
+  getParentRoute: () => AuthenticatedAdminRouteRoute,
+} as any)
 const AuthenticatedAdminPagamentosRoute =
   AuthenticatedAdminPagamentosRouteImport.update({
     id: '/pagamentos',
@@ -165,6 +207,18 @@ const AuthenticatedAdminQrRoute = AuthenticatedAdminQrRouteImport.update({
   path: '/qr',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminRelatoriosRoute =
+  AuthenticatedAdminRelatoriosRouteImport.update({
+    id: '/relatorios',
+    path: '/relatorios',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminReservasRoute =
+  AuthenticatedAdminReservasRouteImport.update({
+    id: '/reservas',
+    path: '/reservas',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -172,6 +226,7 @@ export interface FileRoutesByFullPath {
   '/pedido': typeof PedidoRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/reservar': typeof ReservarRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/combo/$comboId': typeof ComboComboIdRoute
   '/produto/$produtoId': typeof ProdutoProdutoIdRoute
@@ -179,16 +234,23 @@ export interface FileRoutesByFullPath {
   '/admin/avaliacoes': typeof AuthenticatedAdminAvaliacoesRoute
   '/admin/banners': typeof AuthenticatedAdminBannersRoute
   '/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
+  '/admin/clientes': typeof AuthenticatedAdminClientesRoute
+  '/admin/comandas': typeof AuthenticatedAdminComandasRoute
   '/admin/combos': typeof AuthenticatedAdminCombosRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/conta': typeof AuthenticatedAdminContaRoute
+  '/admin/cozinha': typeof AuthenticatedAdminCozinhaRoute
   '/admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/admin/equipe': typeof AuthenticatedAdminEquipeRoute
+  '/admin/garcons': typeof AuthenticatedAdminGarconsRoute
   '/admin/impressao': typeof AuthenticatedAdminImpressaoRoute
+  '/admin/mesas': typeof AuthenticatedAdminMesasRoute
   '/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
   '/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/admin/produtos': typeof AuthenticatedAdminProdutosRoute
   '/admin/qr': typeof AuthenticatedAdminQrRoute
+  '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
+  '/admin/reservas': typeof AuthenticatedAdminReservasRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRoutesByTo {
@@ -197,22 +259,30 @@ export interface FileRoutesByTo {
   '/pedido': typeof PedidoRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/reservar': typeof ReservarRoute
   '/combo/$comboId': typeof ComboComboIdRoute
   '/produto/$produtoId': typeof ProdutoProdutoIdRoute
   '/admin/adicionais': typeof AuthenticatedAdminAdicionaisRoute
   '/admin/avaliacoes': typeof AuthenticatedAdminAvaliacoesRoute
   '/admin/banners': typeof AuthenticatedAdminBannersRoute
   '/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
+  '/admin/clientes': typeof AuthenticatedAdminClientesRoute
+  '/admin/comandas': typeof AuthenticatedAdminComandasRoute
   '/admin/combos': typeof AuthenticatedAdminCombosRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/conta': typeof AuthenticatedAdminContaRoute
+  '/admin/cozinha': typeof AuthenticatedAdminCozinhaRoute
   '/admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/admin/equipe': typeof AuthenticatedAdminEquipeRoute
+  '/admin/garcons': typeof AuthenticatedAdminGarconsRoute
   '/admin/impressao': typeof AuthenticatedAdminImpressaoRoute
+  '/admin/mesas': typeof AuthenticatedAdminMesasRoute
   '/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
   '/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/admin/produtos': typeof AuthenticatedAdminProdutosRoute
   '/admin/qr': typeof AuthenticatedAdminQrRoute
+  '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
+  '/admin/reservas': typeof AuthenticatedAdminReservasRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRoutesById {
@@ -223,6 +293,7 @@ export interface FileRoutesById {
   '/pedido': typeof PedidoRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/reservar': typeof ReservarRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/combo/$comboId': typeof ComboComboIdRoute
   '/produto/$produtoId': typeof ProdutoProdutoIdRoute
@@ -230,16 +301,23 @@ export interface FileRoutesById {
   '/_authenticated/admin/avaliacoes': typeof AuthenticatedAdminAvaliacoesRoute
   '/_authenticated/admin/banners': typeof AuthenticatedAdminBannersRoute
   '/_authenticated/admin/categorias': typeof AuthenticatedAdminCategoriasRoute
+  '/_authenticated/admin/clientes': typeof AuthenticatedAdminClientesRoute
+  '/_authenticated/admin/comandas': typeof AuthenticatedAdminComandasRoute
   '/_authenticated/admin/combos': typeof AuthenticatedAdminCombosRoute
   '/_authenticated/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/admin/conta': typeof AuthenticatedAdminContaRoute
+  '/_authenticated/admin/cozinha': typeof AuthenticatedAdminCozinhaRoute
   '/_authenticated/admin/cupons': typeof AuthenticatedAdminCuponsRoute
   '/_authenticated/admin/equipe': typeof AuthenticatedAdminEquipeRoute
+  '/_authenticated/admin/garcons': typeof AuthenticatedAdminGarconsRoute
   '/_authenticated/admin/impressao': typeof AuthenticatedAdminImpressaoRoute
+  '/_authenticated/admin/mesas': typeof AuthenticatedAdminMesasRoute
   '/_authenticated/admin/pagamentos': typeof AuthenticatedAdminPagamentosRoute
   '/_authenticated/admin/pedidos': typeof AuthenticatedAdminPedidosRoute
   '/_authenticated/admin/produtos': typeof AuthenticatedAdminProdutosRoute
   '/_authenticated/admin/qr': typeof AuthenticatedAdminQrRoute
+  '/_authenticated/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
+  '/_authenticated/admin/reservas': typeof AuthenticatedAdminReservasRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
 }
 export interface FileRouteTypes {
@@ -250,6 +328,7 @@ export interface FileRouteTypes {
     | '/pedido'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/reservar'
     | '/admin'
     | '/combo/$comboId'
     | '/produto/$produtoId'
@@ -257,16 +336,23 @@ export interface FileRouteTypes {
     | '/admin/avaliacoes'
     | '/admin/banners'
     | '/admin/categorias'
+    | '/admin/clientes'
+    | '/admin/comandas'
     | '/admin/combos'
     | '/admin/configuracoes'
     | '/admin/conta'
+    | '/admin/cozinha'
     | '/admin/cupons'
     | '/admin/equipe'
+    | '/admin/garcons'
     | '/admin/impressao'
+    | '/admin/mesas'
     | '/admin/pagamentos'
     | '/admin/pedidos'
     | '/admin/produtos'
     | '/admin/qr'
+    | '/admin/relatorios'
+    | '/admin/reservas'
     | '/admin/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -275,22 +361,30 @@ export interface FileRouteTypes {
     | '/pedido'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/reservar'
     | '/combo/$comboId'
     | '/produto/$produtoId'
     | '/admin/adicionais'
     | '/admin/avaliacoes'
     | '/admin/banners'
     | '/admin/categorias'
+    | '/admin/clientes'
+    | '/admin/comandas'
     | '/admin/combos'
     | '/admin/configuracoes'
     | '/admin/conta'
+    | '/admin/cozinha'
     | '/admin/cupons'
     | '/admin/equipe'
+    | '/admin/garcons'
     | '/admin/impressao'
+    | '/admin/mesas'
     | '/admin/pagamentos'
     | '/admin/pedidos'
     | '/admin/produtos'
     | '/admin/qr'
+    | '/admin/relatorios'
+    | '/admin/reservas'
     | '/admin'
   id:
     | '__root__'
@@ -300,6 +394,7 @@ export interface FileRouteTypes {
     | '/pedido'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/reservar'
     | '/_authenticated/admin'
     | '/combo/$comboId'
     | '/produto/$produtoId'
@@ -307,16 +402,23 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/avaliacoes'
     | '/_authenticated/admin/banners'
     | '/_authenticated/admin/categorias'
+    | '/_authenticated/admin/clientes'
+    | '/_authenticated/admin/comandas'
     | '/_authenticated/admin/combos'
     | '/_authenticated/admin/configuracoes'
     | '/_authenticated/admin/conta'
+    | '/_authenticated/admin/cozinha'
     | '/_authenticated/admin/cupons'
     | '/_authenticated/admin/equipe'
+    | '/_authenticated/admin/garcons'
     | '/_authenticated/admin/impressao'
+    | '/_authenticated/admin/mesas'
     | '/_authenticated/admin/pagamentos'
     | '/_authenticated/admin/pedidos'
     | '/_authenticated/admin/produtos'
     | '/_authenticated/admin/qr'
+    | '/_authenticated/admin/relatorios'
+    | '/_authenticated/admin/reservas'
     | '/_authenticated/admin/'
   fileRoutesById: FileRoutesById
 }
@@ -327,6 +429,7 @@ export interface RootRouteChildren {
   PedidoRoute: typeof PedidoRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  ReservarRoute: typeof ReservarRoute
   ComboComboIdRoute: typeof ComboComboIdRoute
   ProdutoProdutoIdRoute: typeof ProdutoProdutoIdRoute
 }
@@ -373,6 +476,13 @@ declare module '@tanstack/react-router' {
       path: '/redefinir-senha'
       fullPath: '/redefinir-senha'
       preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reservar': {
+      id: '/reservar'
+      path: '/reservar'
+      fullPath: '/reservar'
+      preLoaderRoute: typeof ReservarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -431,6 +541,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCategoriasRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/clientes': {
+      id: '/_authenticated/admin/clientes'
+      path: '/clientes'
+      fullPath: '/admin/clientes'
+      preLoaderRoute: typeof AuthenticatedAdminClientesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/comandas': {
+      id: '/_authenticated/admin/comandas'
+      path: '/comandas'
+      fullPath: '/admin/comandas'
+      preLoaderRoute: typeof AuthenticatedAdminComandasRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/combos': {
       id: '/_authenticated/admin/combos'
       path: '/combos'
@@ -452,6 +576,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminContaRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/cozinha': {
+      id: '/_authenticated/admin/cozinha'
+      path: '/cozinha'
+      fullPath: '/admin/cozinha'
+      preLoaderRoute: typeof AuthenticatedAdminCozinhaRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/cupons': {
       id: '/_authenticated/admin/cupons'
       path: '/cupons'
@@ -466,11 +597,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminEquipeRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/garcons': {
+      id: '/_authenticated/admin/garcons'
+      path: '/garcons'
+      fullPath: '/admin/garcons'
+      preLoaderRoute: typeof AuthenticatedAdminGarconsRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/impressao': {
       id: '/_authenticated/admin/impressao'
       path: '/impressao'
       fullPath: '/admin/impressao'
       preLoaderRoute: typeof AuthenticatedAdminImpressaoRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/mesas': {
+      id: '/_authenticated/admin/mesas'
+      path: '/mesas'
+      fullPath: '/admin/mesas'
+      preLoaderRoute: typeof AuthenticatedAdminMesasRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/pagamentos': {
@@ -501,6 +646,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminQrRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/relatorios': {
+      id: '/_authenticated/admin/relatorios'
+      path: '/relatorios'
+      fullPath: '/admin/relatorios'
+      preLoaderRoute: typeof AuthenticatedAdminRelatoriosRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/reservas': {
+      id: '/_authenticated/admin/reservas'
+      path: '/reservas'
+      fullPath: '/admin/reservas'
+      preLoaderRoute: typeof AuthenticatedAdminReservasRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
   }
 }
 
@@ -509,16 +668,23 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminAvaliacoesRoute: typeof AuthenticatedAdminAvaliacoesRoute
   AuthenticatedAdminBannersRoute: typeof AuthenticatedAdminBannersRoute
   AuthenticatedAdminCategoriasRoute: typeof AuthenticatedAdminCategoriasRoute
+  AuthenticatedAdminClientesRoute: typeof AuthenticatedAdminClientesRoute
+  AuthenticatedAdminComandasRoute: typeof AuthenticatedAdminComandasRoute
   AuthenticatedAdminCombosRoute: typeof AuthenticatedAdminCombosRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminContaRoute: typeof AuthenticatedAdminContaRoute
+  AuthenticatedAdminCozinhaRoute: typeof AuthenticatedAdminCozinhaRoute
   AuthenticatedAdminCuponsRoute: typeof AuthenticatedAdminCuponsRoute
   AuthenticatedAdminEquipeRoute: typeof AuthenticatedAdminEquipeRoute
+  AuthenticatedAdminGarconsRoute: typeof AuthenticatedAdminGarconsRoute
   AuthenticatedAdminImpressaoRoute: typeof AuthenticatedAdminImpressaoRoute
+  AuthenticatedAdminMesasRoute: typeof AuthenticatedAdminMesasRoute
   AuthenticatedAdminPagamentosRoute: typeof AuthenticatedAdminPagamentosRoute
   AuthenticatedAdminPedidosRoute: typeof AuthenticatedAdminPedidosRoute
   AuthenticatedAdminProdutosRoute: typeof AuthenticatedAdminProdutosRoute
   AuthenticatedAdminQrRoute: typeof AuthenticatedAdminQrRoute
+  AuthenticatedAdminRelatoriosRoute: typeof AuthenticatedAdminRelatoriosRoute
+  AuthenticatedAdminReservasRoute: typeof AuthenticatedAdminReservasRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
@@ -528,16 +694,23 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminAvaliacoesRoute: AuthenticatedAdminAvaliacoesRoute,
     AuthenticatedAdminBannersRoute: AuthenticatedAdminBannersRoute,
     AuthenticatedAdminCategoriasRoute: AuthenticatedAdminCategoriasRoute,
+    AuthenticatedAdminClientesRoute: AuthenticatedAdminClientesRoute,
+    AuthenticatedAdminComandasRoute: AuthenticatedAdminComandasRoute,
     AuthenticatedAdminCombosRoute: AuthenticatedAdminCombosRoute,
     AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
     AuthenticatedAdminContaRoute: AuthenticatedAdminContaRoute,
+    AuthenticatedAdminCozinhaRoute: AuthenticatedAdminCozinhaRoute,
     AuthenticatedAdminCuponsRoute: AuthenticatedAdminCuponsRoute,
     AuthenticatedAdminEquipeRoute: AuthenticatedAdminEquipeRoute,
+    AuthenticatedAdminGarconsRoute: AuthenticatedAdminGarconsRoute,
     AuthenticatedAdminImpressaoRoute: AuthenticatedAdminImpressaoRoute,
+    AuthenticatedAdminMesasRoute: AuthenticatedAdminMesasRoute,
     AuthenticatedAdminPagamentosRoute: AuthenticatedAdminPagamentosRoute,
     AuthenticatedAdminPedidosRoute: AuthenticatedAdminPedidosRoute,
     AuthenticatedAdminProdutosRoute: AuthenticatedAdminProdutosRoute,
     AuthenticatedAdminQrRoute: AuthenticatedAdminQrRoute,
+    AuthenticatedAdminRelatoriosRoute: AuthenticatedAdminRelatoriosRoute,
+    AuthenticatedAdminReservasRoute: AuthenticatedAdminReservasRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   }
 
@@ -564,6 +737,7 @@ const rootRouteChildren: RootRouteChildren = {
   PedidoRoute: PedidoRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
+  ReservarRoute: ReservarRoute,
   ComboComboIdRoute: ComboComboIdRoute,
   ProdutoProdutoIdRoute: ProdutoProdutoIdRoute,
 }

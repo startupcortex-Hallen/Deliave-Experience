@@ -109,7 +109,7 @@ export async function criarOuReutilizarTentativa({ pedido, ambiente = "producao"
       tipo,
       valor: Number(pedido.total),
       moeda: "BRL",
-      gateway_external_reference: `deliave-experience:${pedido.id}`,
+      gateway_external_reference: `deliave:${pedido.id}`,
       idempotency_key: crypto.randomUUID(),
     };
     const { data, error } = await admin
@@ -128,7 +128,7 @@ export async function criarOuReutilizarTentativa({ pedido, ambiente = "producao"
     tipo,
     valor: Number(pedido.total),
     moeda: "BRL",
-    gateway_external_reference: `deliave-experience:${pedido.id}`,
+    gateway_external_reference: `deliave:${pedido.id}`,
     idempotency_key: crypto.randomUUID(),
     ...limparCamposNovaTentativa(),
   };

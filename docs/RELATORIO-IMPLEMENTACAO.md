@@ -1,217 +1,43 @@
-# Relatório de implementação — InfinitePay + impressão automática
+# Relat?rio de implementa??o ? DELIAVE EXPERIENCE
 
-Atualizado em 19/11/2026 após a auditoria e substituição do provedor de pagamentos.
+## Escopo entregue
 
-## 1. Escopo entregue
+- Projeto independente em `Deliave-Experience`, criado a partir da arquitetura do Bom Papo X?
+  sem alterar o projeto original.
+- Identidade Deliave (paleta carv?o, grafite, dourado, creme e madeira), logo oficial, favicon,
+  Open Graph, textos e configura??o inicial da casa em Barreiras-BA.
+- Banco isolado no projeto Supabase compartilhado com prefixo `deliave_`: 29 tabelas, tipos,
+  fun??es, triggers, ?ndices, RLS, bucket `deliave-imagens` e Realtime.
+- Permiss?es independentes para administrador, gerente, gar?om e cozinha.
+- Reservas autom?ticas: p?gina p?blica `/reservar`, escolha de data/hor?rio/pessoas, c?digo de
+  reserva, consulta, turnos, dura??o, capacidade por intervalo, bloqueios de data/hor?rio/mesa,
+  confirma??o, cancelamento e reagendamento; controle de concorr?ncia com advisory lock e trigger.
+- Mapa de mesas em tempo real com status livre, reservada, ocupada e bloqueada, capacidade,
+  reserva associada e comanda ativa.
+- Atendimento interno por gar?ons: abrir comanda, incluir produtos/combos, quantidade, ponto da
+  carne, adicionais e observa??es, enviar ? cozinha, acompanhar prepara??o, entregar no sal?o e
+  fechar comanda com pagamento registrado.
+- Painel de cozinha em tempo real com novos, em preparo e prontos.
+- Painel administrativo com dashboard, card?pio, reservas, mesas, gar?ons, comandas, pedidos,
+  cozinha, clientes, relat?rios, pagamentos, impress?o, avalia??es, configura??es, conta e equipe.
+- Integra??o InfinitePay independente, com Edge Functions pr?prias e vari?veis `DELIAVE_*`,
+  em modo n?o configurado at? o recebimento das credenciais oficiais.
+- Documenta??o de migrations, opera??o, pagamentos, impress?o, publica??o e ativa??o futura.
 
-### Pagamentos online
+## Valida??es executadas
 
-- Checkout Integrado da InfinitePay com link hospedado (PIX e cartão).
-- Criação de checkout somente no backend (Edge Functions).
-- Consulta oficial de pagamento em `/payment_check`.
-- Webhook sem assinatura, com validação de pedido/valor e confirmação server-to-server.
-- Idempotência por `evento_key` e por `pedido_id`.
-- Banco de pagamentos, eventos, notificações processadas e configuração.
-- Painel administrativo de pagamentos com status de credenciais, teste de comunicação, webhook, últimos pagamentos e erros.
-- Pagamentos manuais preservados: dinheiro, troco, cartão na máquina, PIX manual e comprovante por WhatsApp.
-- Diferenciação de PIX manual, pagamento online e cartão na máquina.
-- Status real no checkout e no acompanhamento do pedido.
-- Retorno do checkout com sincronização automática por `transaction_nsu`/`slug`.
+- `npm run test:sql`: aplica todas as migrations em PostgreSQL (PGlite) e valida schema, pedidos,
+  cupom, hist?rico, pagamentos, transi??o de gateway, impress?o, RLS, reservas, concorr?ncia,
+  capacidade, bloqueios, mapa de mesas, comandas, cozinha, fechamento e pagamento de comanda.
+- `npm test`: testes unit?rios do frontend.
+- `npm run test:integrations`: testes de pagamentos/impress?o.
+- `npm run typecheck`, `npm run lint` e `npm run build`.
 
-### Impressão
+## Passos manuais para ativar no ambiente compartilhado
 
-- Fila persistente de impressão acionada automaticamente por trigger após a criação do pedido.
-- Snapshot completo do pedido, incluindo adicionais, escolhas de combo, observações, pagamento, desconto e troco.
-- Agente local Node.js com ESC/POS para 58 mm e 80 mm, rede TCP 9100 e USB via driver Windows.
-- Token de dispositivo com hash, claim com `SKIP LOCKED`, tentativas, erro, cancelamento, reprocessamento e reimpressão.
-- Scripts de instalação/remoção no Windows via tarefa agendada.
-- Painel administrativo de impressão.
-- Reimpressão no detalhe do pedido.
-
-## 2. Arquivos principais
-
-### Pagamentos
-
-- `supabase/migrations/202611180001_deliave-experience_pagamentos_impressao.sql`
-- `supabase/migrations/202611190001_deliave-experience_infinitepay.sql`
-- `supabase/functions/infinitepay-create-payment/index.ts`
-- `supabase/functions/infinitepay-sync-payment/index.ts`
-- `supabase/functions/infinitepay-webhook/index.ts`
-- `supabase/functions/infinitepay-admin-status/index.ts`
-- `supabase/functions/_shared/infinitepay-api.mjs`
-- `supabase/functions/_shared/infinitepay-core.mjs`
-- `supabase/functions/_shared/infinitepay-core.test.mjs`
-- `supabase/functions/_shared/payment-service.mjs`
-- `src/lib/online-payments.ts`
-- `src/lib/payment-status.ts`
-- `src/routes/_authenticated/admin/pagamentos.tsx`
-- `docs/infinitepay.md`
-- `docs/auditoria-pagamentos.md`
-
-### Impressão
-
-- `supabase/functions/_shared/supabase-admin.mjs`
-- `src/routes/_authenticated/admin/impressao.tsx`
-- `print-agent/package.json`
-- `print-agent/agent.mjs`
-- `print-agent/escpos.mjs`
-- `print-agent/format-ticket.mjs`
-- `print-agent/config.example.json`
-- `print-agent/test/format-ticket.test.mjs`
-- `print-agent/install-windows.ps1`
-- `print-agent/uninstall-windows.ps1`
-- `print-agent/run-agent.bat`
-- `print-agent/README.md`
-- `docs/impressao.md`
-
-## 3. Banco de dados
-
-### Tabelas
-
-- `deliave_pagamento_config`
-- `deliave_pagamentos`
-- `deliave_pagamento_eventos`
-- `deliave_webhooks_processados`
-- `deliave_impressoras`
-- `deliave_fila_impressao`
-
-### Campos neutros do gateway
-
-- `provedor`
-- `ambiente`
-- `tipo` (`online`, `pix`, `cartao`)
-- `status`
-- `status_gateway`
-- `metodo`
-- `gateway_order_id`
-- `gateway_payment_id`
-- `gateway_checkout_id`
-- `gateway_external_reference`
-- `checkout_url`
-- `receipt_url`
-
-### RPCs
-
-- `deliave_pagamento_publico()`
-- `deliave_get_pedido()` com resumo do pagamento online
-- `deliave_criar_impressora`
-- `deliave_regenerar_token_impressora`
-- `deliave_agente_ping`
-- `deliave_agente_claim_jobs`
-- `deliave_agente_concluir`
-- `deliave_reprocessar_impressao`
-- `deliave_cancelar_impressao`
-- `deliave_enfileirar_reimpressao`
-- `deliave_enfileirar_teste`
-- `deliave_atualizar_payload_fila_pedido` (service role)
-
-### Triggers
-
-- Enfileiramento automático após insert de pedido.
-- Atualização do snapshot enquanto o trabalho está pendente.
-
-## 4. Edge Functions
-
-| Função | Responsabilidade |
-| --- | --- |
-| `infinitepay-create-payment` | Cria/reutiliza tentativa e gera o link do Checkout Integrado |
-| `infinitepay-sync-payment` | Consulta manual e sincronização no retorno do checkout |
-| `infinitepay-webhook` | Deduplica, confirma em `/payment_check` e atualiza o pedido |
-| `infinitepay-admin-status` | Valida admin, credenciais e comunicação com a API |
-
-Variáveis usadas:
-
-- `INFINITEPAY_HANDLE`
-- `INFINITEPAY_API_KEY`
-- `APP_PUBLIC_URL`
-- opcional `INFINITEPAY_WEBHOOK_URL`
-
-## 5. Segredos que ainda precisam ser cadastrados
-
-Nenhuma credencial foi fornecida nesta implementação. Ainda é necessário cadastrar:
-
-- InfiniteTag da conta InfinitePay.
-- API Key criada no Checkout Integrado.
-- `APP_PUBLIC_URL` se o domínio mudar.
-- Opcionalmente `INFINITEPAY_WEBHOOK_URL`.
-
-Comandos:
-
-```bash
-supabase login
-supabase secrets set --env-file supabase/.env
-supabase functions deploy infinitepay-create-payment
-supabase functions deploy infinitepay-sync-payment
-supabase functions deploy infinitepay-webhook
-supabase functions deploy infinitepay-admin-status
-```
-
-## 6. Migrations
-
-- [x] Migration base criada no repositório.
-- [x] Migration de transição criada e validada em PGlite.
-- [x] Schema sem campos `mp_*`, `status_mp`, QR Code ou Checkout Pro.
-- [ ] Migration aplicada no Supabase remoto — pendente de acesso ao projeto.
-- [ ] Edge Functions publicadas no Supabase remoto — pendente de credenciais/CLI.
-- [ ] Compra real de homologação — pendente de credenciais.
-- [ ] Impressão física — pendente da impressora conectada.
-
-## 7. Testes executados
-
-| Comando | Resultado |
-| --- | --- |
-| `npm run typecheck` | Aprovado |
-| `npm run lint` | Aprovado |
-| `npm test` | 6 arquivos, 27 testes aprovados |
-| `npm run test:integrations` | 11 testes aprovados (6 InfinitePay + 5 cupom ESC/POS) |
-| `npm run test:sql` | Aprovado: schema, pedidos, cupom, histórico, pagamentos, transição do gateway, impressão e RLS |
-| `npm run build` | Aprovado |
-
-### O que os testes cobrem
-
-InfinitePay:
-
-- normalização de eventos (`paid`, `settled`, `canceled`, `refunded`, `payment_failed`);
-- valores em centavos;
-- payload do link com `single_payment`, validade e métodos;
-- validação de URL HTTPS do checkout;
-- pagamento aprovado PIX e cartão;
-- pagamento pendente;
-- divergência de valor;
-- extração de webhook com `order_nsu`;
-- ausência de vazamento da API Key em erros.
-
-Impressão:
-
-- cupom 58/80 mm;
-- entrega e retirada;
-- adicionais;
-- combo configurável;
-- observações longas;
-- desconto, troca e PIX pendente;
-- teste de impressão;
-- trigger automático da fila;
-- `job_key` único;
-- token inválido;
-- claim e conclusão;
-- reimpressão com solicitante;
-- isolamento RLS.
-
-## 8. Build e publicação
-
-- Build local: aprovado (`dist/`).
-- Pipeline do GitHub Actions: typecheck, lint, testes, integrações, SQL e build.
-- A ativação funcional da InfinitePay e da impressão depende das etapas de backend abaixo.
-
-## 9. Pendências reais
-
-1. Cadastrar InfiniteTag e API Key da InfinitePay.
-2. Aplicar as migrations no projeto Supabase real.
-3. Publicar as quatro Edge Functions.
-4. Aprovar o teste de comunicação.
-5. Fazer compra real de valor baixo e confirmar o webhook.
-6. Estornar a compra de homologação pelo app da InfinitePay.
-7. Ativar o gateway no painel.
-8. Conectar impressora física e homologar 58/80 mm, USB/rede, desligamento e reconexão.
-
-Nenhuma dessas pendências foi declarada como concluída.
+1. Aplicar as migrations de `supabase/migrations/` no projeto Supabase compartilhado, na ordem.
+2. Publicar as Edge Functions `deliave-*` e configurar (quando existirem) os segredos
+   `DELIAVE_INFINITEPAY_*` em `supabase secrets`.
+3. Criar o primeiro administrador e promover com `select public.deliave_promover_admin('email');`.
+4. Ajustar Site URL/Redirect URLs da autentica??o para a URL publicada do projeto.
+5. Cadastrar mesas, produtos, pre?os, contatos e demais dados reais pelo painel.

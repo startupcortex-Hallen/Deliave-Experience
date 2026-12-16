@@ -53,9 +53,9 @@ test("normaliza eventos e valores monetários da InfinitePay", () => {
 test("monta o payload do Checkout Integrado em centavos e sem dados do navegador", () => {
   const payload = buildCheckoutPayload({
     order: pedido(),
-    config: { handle: "deliave-experience" },
+    config: { handle: "deliave" },
     redirectUrl: "https://loja.example.com/pedido?id=1&token=2",
-    webhookUrl: "https://projeto.supabase.co/functions/v1/infinitepay-webhook",
+    webhookUrl: "https://projeto.supabase.co/functions/v1/deliave-infinitepay-webhook",
   });
 
   assert.equal(payload.order_nsu, pedido().id);
@@ -70,10 +70,10 @@ test("monta o payload do Checkout Integrado em centavos e sem dados do navegador
   assert.equal(payload.redirect_url, "https://loja.example.com/pedido?id=1&token=2");
 
   const semEmailInvalido = buildCheckoutPayload({
-    order: pedido({ cliente_email: "teste@deliave-experience.local", cliente_telefone: "" }),
-    config: { handle: "deliave-experience" },
+    order: pedido({ cliente_email: "teste@deliave.local", cliente_telefone: "" }),
+    config: { handle: "deliave" },
     redirectUrl: "https://loja.example.com/pedido?id=1&token=2",
-    webhookUrl: "https://projeto.supabase.co/functions/v1/infinitepay-webhook",
+    webhookUrl: "https://projeto.supabase.co/functions/v1/deliave-infinitepay-webhook",
   });
   assert.equal("email" in semEmailInvalido.customer, false);
   assert.equal("phone_number" in semEmailInvalido.customer, false);
@@ -81,9 +81,9 @@ test("monta o payload do Checkout Integrado em centavos e sem dados do navegador
   assert.throws(() =>
     buildCheckoutPayload({
       order: pedido({ total: 0.99 }),
-      config: { handle: "deliave-experience" },
+      config: { handle: "deliave" },
       redirectUrl: "https://loja.example.com",
-      webhookUrl: "https://projeto.supabase.co/functions/v1/infinitepay-webhook",
+      webhookUrl: "https://projeto.supabase.co/functions/v1/deliave-infinitepay-webhook",
     }),
   );
 });
@@ -149,7 +149,7 @@ test("extrai webhook da InfinitePay e exige order_nsu", () => {
       installments: 1,
       capture_method: "pix",
       transaction_nsu: "tx-uuid",
-      order_nsu: "deliave-experience:pedido-123",
+      order_nsu: "deliave:pedido-123",
       receipt_url: "https://comprovante.example.com/123",
     },
   });
@@ -177,7 +177,7 @@ test("extrai webhook da InfinitePay e exige order_nsu", () => {
     body: { event: "paid", order_nsu: "pedido-123", transaction_nsu: "tx-uuid", invoice_slug: "abc123" },
   });
   assert.equal(eventoDoCorpoTemPrioridade.event, "paid");
-  assert.equal(parseOrderNsu("deliave-experience:pedido-9"), "pedido-9");
+  assert.equal(parseOrderNsu("deliave:pedido-9"), "pedido-9");
   assert.equal(parseOrderNsu("pedido-9"), "pedido-9");
 });
 

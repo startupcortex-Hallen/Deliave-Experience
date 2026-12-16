@@ -68,7 +68,7 @@ function QrPage() {
       if (!(blob instanceof Blob)) throw new Error("QR code ainda não está pronto.");
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
-      link.download = "bom-pa-poxa-cardapio.png";
+      link.download = "deliave-experience-cardapio.png";
       link.click();
       URL.revokeObjectURL(link.href);
     } catch (erro) {

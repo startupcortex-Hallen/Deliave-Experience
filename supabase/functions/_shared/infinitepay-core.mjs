@@ -143,7 +143,7 @@ export function extractCheckoutUrl(response) {
 export function parseOrderNsu(value) {
   const bruto = String(value ?? "").trim();
   if (!bruto) return "";
-  return bruto.startsWith("deliave-experience:") ? bruto.slice("deliave-experience:".length) : bruto;
+  return bruto.startsWith("deliave:") ? bruto.slice("deliave:".length) : bruto;
 }
 
 export function parseWebhookEvent({ query = {}, body = {}, header = {} } = {}) {

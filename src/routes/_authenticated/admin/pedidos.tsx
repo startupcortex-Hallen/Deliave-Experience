@@ -436,6 +436,10 @@ function PedidosPage() {
                           <>
                             <Bike className="h-3 w-3" /> Entrega
                           </>
+                        ) : pedido.modalidade === "mesa" ? (
+                          <>
+                            <Store className="h-3 w-3" /> Mesa
+                          </>
                         ) : (
                           <>
                             <Store className="h-3 w-3" /> Retirada
@@ -651,7 +655,7 @@ function DetalhePedido({
             ) : (
               <Store className="h-3.5 w-3.5" />
             )}
-            {pedido.modalidade === "delivery" ? "Endereço de entrega" : "Retirada no local"}
+            {pedido.modalidade === "delivery" ? "Endereço de entrega" : pedido.modalidade === "mesa" ? "Consumo no local" : "Retirada no local"}
           </p>
           {pedido.modalidade === "delivery" ? (
             <div className="mt-1 text-sm">

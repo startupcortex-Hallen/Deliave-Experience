@@ -1,9 +1,9 @@
 # Supabase — DELIAVE EXPERIENCE
 
-## Visão geral
+## Isolamento no projeto compartilhado
 
-Este projeto usa o projeto Supabase `tbckigurtfwpgnuhrapr`, que já pertence a outros aplicativos.
-Por isso, **todos** os objetos criados pelo cardápio usam o prefixo `deliave_`:
+Este projeto usa o mesmo projeto Supabase do Bom Papo Xá (`tbckigurtfwpgnuhrapr`), mas todos os
+objetos criados pela Deliave usam o prefixo `deliave_`:
 
 - tabelas `deliave_*`
 - tipos `deliave_*`
@@ -13,193 +13,175 @@ Por isso, **todos** os objetos criados pelo cardápio usam o prefixo `deliave_`:
 - políticas RLS com nomes prefixados
 - bucket `deliave-imagens`
 
-A migration não remove, renomeia ou altera tabelas de outros aplicativos. Ela apenas cria
-objetos novos e usa `IF NOT EXISTS`, `ON CONFLICT DO NOTHING` e `CREATE OR REPLACE` quando
-adequado.
+Nenhuma migration altera, renomeia ou remove tabelas, funções ou políticas do Bom Papo Xá. Os
+dados das duas casas ficam separados por prefixo, RLS e funções próprias. A `service_role` nunca é
+usada no frontend.
 
-## Migration
+## Migrations (aplicar na ordem)
 
-As migrations já foram aplicadas no projeto `tbckigurtfwpgnuhrapr` via Management API. Foram
-verificados 22 tabelas `deliave_*`, as funções, os triggers, as políticas, o bucket
-`deliave-imagens` e as colunas de coordenadas em `deliave_pedidos`.
+| Migration | Finalidade |
+| --- | --- |
+| `202611170001_deliave.sql` | Schema base Deliave (perfis, configurações, horários, categorias, produtos, adicionais, combos, banners, cupons, pedidos, itens, histórico, avaliações), RPCs públicas, RLS, bucket `deliave-imagens`, configuração inicial (nome, cidade/UF, endereço público, Instagram, cores, categorias estruturais, horários e banner). |
+| `202611170002_deliave_endereco_mapa.sql` | Coordenadas de entrega nos pedidos e atualização de `place_order`/`get_pedido`. |
+| `202611170003_deliave_tipografia_cinema.sql` | Libera `bebas_figtree` como tipografia configurável. |
+| `202611170004_deliave_combos_configuraveis.sql` | Tabelas `deliave_combo_grupos` e `deliave_combo_opcoes` e políticas. |
+| `202611180001_deliave_pagamentos_impressao.sql` | `deliave_pagamento_config`, `deliave_pagamentos`, `deliave_pagamento_eventos`, `deliave_webhooks_processados`, `deliave_impressoras`, `deliave_fila_impressao`, triggers de fila e RPCs de impressoras. |
+| `202611190001_deliave_infinitepay.sql` | Transição idempotente para InfinitePay: neutraliza campos do gateway, renomeia colunas para `gateway_*`, `checkout_url`, `receipt_url`, recria RPCs e mantém pagamentos pagos. |
+| `202611220001_deliave_protege_pagamento_online.sql` | Trigger que impede confirmação manual de pagamento online por usuário autenticado. |
+| `202612030001_deliave_crud_admin.sql` | Múltiplos turnos de funcionamento por dia, resposta do estabelecimento em avaliações, estoque por produto com baixa automática e devolução ao cancelar. |
+| `202612160001_deliave_experiencia.sql` | **Reservas, mapa de mesas, comandas, garçons, cozinha e permissões**: novos papéis, funções de permissão, novas tabelas, extensões em pedidos/itens/pagamentos, RPCs de reserva e atendimento, RLS, Realtime, turnos iniciais de reserva e dados públicos atualizados. |
 
-Para reaplicar em outro projeto ou recuperar o ambiente:
+### Como aplicar
 
-1. Abra o projeto no Supabase.
-2. Vá em **SQL Editor**.
-3. Execute as migrations em `supabase/migrations/` na ordem dos nomes, incluindo a migration mais recente `202612030001_deliave-experience_crud_admin.sql`.
-4. Para o catálogo real, execute [`seed-cardapio-real.sql`](seed-cardapio-real.sql). O `seed-demo.sql` é apenas o conjunto antigo de demonstração.
-5. Confira em **Table Editor** as tabelas `deliave_*`.
-6. Confira em **Storage** o bucket `deliave-imagens`.
-7. Confira em **Database > Policies** as políticas prefixadas.
+1. Abra o projeto `tbckigurtfwpgnuhrapr` no Supabase.
+2. Em **SQL Editor**, execute os arquivos de `supabase/migrations/` na ordem dos nomes (ou use
+   `supabase db push` com o projeto vinculado e credencial administrativa).
+3. Confira em **Table Editor** as tabelas `deliave_*` (29 tabelas) e em **Storage** o bucket
+   `deliave-imagens`.
+4. Publique as Edge Functions com os nomes próprios da Deliave (veja abaixo).
+5. Em **Authentication > URL Configuration**, configure Site URL e Redirect URLs do frontend
+   Deliave (`.../Deliave-Experience/` e `.../Deliave-Experience/redefinir-senha`).
 
-A migration pode ser executada novamente com segurança para recriar funções, triggers, índices e
-políticas. Ela não apaga dados.
+O arquivo `scripts/validate-sql.mjs` aplica todas as migrations em PostgreSQL (PGlite) e testa
+pedidos, cupom, histórico, pagamentos, transição de gateway, impressão, reservas, concorrência,
+bloqueios, mapa de mesas, comandas, cozinha, fechamento, pagamento de comanda e RLS por papel
+(`npm run test:sql`).
 
-## Administrador
+## Tabelas Deliave (29)
 
-O sistema não tem cadastro público de administrador. Já existe um administrador inicial de
-provisionamento no projeto, com e-mail reservado e senha temporária. Use **Admin > Equipe** para
-criar acessos, promover/rebaixar administradores, alterar nome, e-mail e senha e excluir usuários.
-Em **Minha conta**, o próprio administrador altera nome, e-mail e senha.
+### Cardápio e loja
 
-O SQL abaixo permanece como alternativa de recuperação:
+- `deliave_configuracoes` — identidade, contato, endereço, cores, funcionamento, entrega/retirada
+  e regras de reserva (`reserva_ativa`, `reserva_duracao_min`, `reserva_intervalo_min`,
+  `reserva_antecedencia_min`, `reserva_antecedencia_max_dias`,
+  `reserva_confirmacao_automatica`, `reserva_max_pessoas`).
+- `deliave_horarios` — horários de funcionamento (múltiplos turnos por dia).
+- `deliave_categorias` — categorias do cardápio, com `permite_ponto_carne`.
+- `deliave_produtos` — produtos, preços, promoção, galeria, ingredientes, destaque, estoque.
+- `deliave_adicionais` — adicionais por produto com grupos, obrigatoriedade, mínimo/máximo.
+- `deliave_combos`, `deliave_combo_itens`, `deliave_combo_grupos`, `deliave_combo_opcoes`.
+- `deliave_banners`, `deliave_cupons`, `deliave_avaliacoes`.
+- `deliave_perfis` — vínculo com `auth.users` e papel (`admin`, `gerente`, `garcom`, `cozinha`,
+  `cliente`).
+- `deliave_funcionarios` — equipe operacional (nome, e-mail, telefone, papel, ativo, vínculo
+  opcional com `auth.users`).
 
-1. Em **Authentication > Users**, crie um usuário com e-mail e senha.
-2. No SQL Editor, execute:
+### Pedidos, pagamentos e impressão
+
+- `deliave_pedidos` — pedidos de entrega, retirada e salão (`origem`, `comanda_id`, `mesa_id`,
+  `garcom_id`).
+- `deliave_itens_pedido` — itens com adicionais, observação e `ponto_carne`.
+- `deliave_historico_pedidos`.
+- `deliave_pagamento_config` — ativação pública do gateway (padrão `false`).
+- `deliave_pagamentos` — pagamentos online e manuais/de comanda (`comanda_id`, `forma_pagamento`,
+  `origem`; `pedido_id` opcional).
+- `deliave_pagamento_eventos`, `deliave_webhooks_processados`.
+- `deliave_impressoras`, `deliave_fila_impressao`.
+
+### Salão, reservas e atendimento
+
+- `deliave_clientes` — nome, telefone normalizado (único), e-mail e observações.
+- `deliave_mesas` — nome, capacidade, área, posição, bloqueio, ativa.
+- `deliave_turnos_reserva` — turnos por dia da semana com abertura, fechamento, intervalo entre
+  horários, duração da reserva e capacidade opcional por horário.
+- `deliave_bloqueios` — bloqueio de data inteira, intervalo de horário ou mesa específica.
+- `deliave_reservas` — código `DLV-XXXXXX`, cliente, data, hora, duração, pessoas, mesa, status,
+  observações e origem.
+- `deliave_comandas` — comanda por mesa com número sequencial, garçom, cliente, status, totais,
+  desconto e forma de pagamento.
+
+## Funções e RPCs principais
+
+### Públicas (visitante/autenticado)
+
+- `deliave_esta_aberto()`, `deliave_place_order(...)`, `deliave_get_pedido(...)`,
+  `deliave_validar_cupom(...)`, `deliave_submit_avaliacao(...)`.
+- `deliave_pagamento_publico()`.
+- **Reservas**: `deliave_horarios_disponiveis(p_data, p_pessoas)`,
+  `deliave_criar_reserva(p_data, p_hora, p_pessoas, p_nome, p_telefone, p_email, p_observacoes)`,
+  `deliave_consultar_reserva(p_codigo, p_telefone)`.
+
+### Equipe
+
+- `deliave_perfil_atual()` — papel e nome do usuário autenticado.
+- `deliave_e_admin()`, `deliave_e_admin_pleno()`, `deliave_e_operacao()`,
+  `deliave_e_cozinha()`, `deliave_e_equipe()`.
+- **Mapa**: `deliave_mapa_mesas()` — status calculado (livre, reservada, ocupada, bloqueada),
+  reserva associada e comanda ativa.
+- **Reservas**: `deliave_admin_status_reserva(p_id, p_status)`,
+  `deliave_admin_reagendar_reserva(p_id, p_data, p_hora, p_pessoas, p_mesa_id)`.
+- **Comandas**: `deliave_abrir_comanda(p_mesa_id, p_cliente_nome, p_observacoes)`,
+  `deliave_enviar_pedido_comanda(p_comanda_id, p_itens, p_observacoes)` (valida produtos, combos,
+  adicionais, quantidade, ponto da carne e recalcula preços),
+  `deliave_atualizar_status_pedido(p_pedido_id, p_status)`,
+  `deliave_fechar_comanda(p_comanda_id, p_forma_pagamento, p_desconto, p_observacoes)`,
+  `deliave_cancelar_comanda(p_comanda_id, p_motivo)`.
+- **Impressão**: `deliave_criar_impressora`, `deliave_regenerar_token_impressora`,
+  `deliave_agente_ping`, `deliave_agente_claim_jobs`, `deliave_agente_concluir`,
+  `deliave_reprocessar_impressao`, `deliave_cancelar_impressao`,
+  `deliave_enfileirar_reimpressao`, `deliave_enfileirar_teste`.
+
+### Permissões por papel (resumo)
+
+| Recurso | admin | gerente | garcom | cozinha |
+| --- | --- | --- | --- | --- |
+| Gestão de cardápio, configurações, relatórios, pagamentos, impressão, reservas/turnos/bloqueios, mesas, clientes | sim | sim | leitura operacional quando aplicável | não |
+| Equipe (criar/editar acessos e papéis) | sim | não | não | não |
+| Comandas, pedidos do salão, abrir/enviar/fechar | sim | sim | sim | leitura/cozinha via RPC |
+| Cozinha (novo → em preparo → pronto) | sim | sim | não pelo painel da cozinha | sim |
+| Marcar pedido pronto como entregue no salão | sim | sim | sim | não |
+| Cancelar comanda | sim | sim | não | não |
+| Cancelar pedido | sim | sim | não | não |
+
+## Controle de concorrência das reservas
+
+- `pg_advisory_xact_lock(hashtext('deliave_reserva:' || data))` em
+  `deliave_criar_reserva`, `deliave_admin_reagendar_reserva` e no trigger
+  `deliave_tg_reservas_conflito`.
+- Trigger `deliave_verificar_conflito_reserva` (BEFORE INSERT OR UPDATE): valida mesa ativa/não
+  bloqueada, bloqueios por data/hora/mesa, turno ativo, sobreposição de reservas na mesma mesa e
+  capacidade máxima por horário.
+- Reservas com status `cancelada` não ocupam mesa nem capacidade.
+
+## Realtime
+
+Tabelas adicionadas à publicação `supabase_realtime` (com `replica identity full`):
+`deliave_mesas`, `deliave_reservas`, `deliave_comandas`, `deliave_pedidos`,
+`deliave_itens_pedido`, `deliave_clientes`, `deliave_bloqueios`.
+
+O painel usa esses canais para atualizar mapa de mesas, comandas e cozinha automaticamente.
+
+## Autenticação e administrador
+
+- Site URL e Redirect URLs: URL publicada do frontend e `.../redefinir-senha` (local e produção).
+- Para o primeiro administrador: crie o usuário em **Authentication > Users** e execute no SQL
+  Editor:
 
 ```sql
 select public.deliave_promover_admin('seu-email@exemplo.com');
 ```
 
-3. Acesse `/Deliave-Experience/login` e entre com esse usuário.
+A função é restrita a `service_role`/postgres. Os demais acessos são criados em **Admin > Equipe**
+pela Edge Function `deliave-admin-usuarios`. Excluir um acesso na Deliave remove apenas o perfil
+Deliave e desativa o funcionário; a conta de autenticação compartilhada do projeto não é apagada.
 
-O trigger `deliave_guardar_papel_perfil` impede que um usuário autenticado comum altere
-o próprio papel para `admin`. A função de promoção é executável apenas por `service_role`/postgres.
-A tela **Equipe** usa a Edge Function `admin-usuarios`, que valida o administrador e usa a
-`service_role` somente no servidor.
+## Edge Functions
 
-Para remover o acesso sem a tela, use o SQL Editor (com credencial administrativa) para atualizar
-o papel para `cliente` ou excluir o perfil.
+| Função | Autenticação | Finalidade |
+| --- | --- | --- |
+| `deliave-admin-usuarios` | JWT + papel `admin` | Listar (somente perfis Deliave), criar, editar nome/e-mail/senha, definir papel e remover acesso Deliave. |
+| `deliave-infinitepay-create-payment` | token privado do pedido | Cria link do Checkout Integrado InfinitePay. |
+| `deliave-infinitepay-sync-payment` | token privado do pedido | Consulta e sincroniza pagamento. |
+| `deliave-infinitepay-webhook` | público, com validação em `/payment_check` | Recebe eventos e confirma pagamento de forma idempotente. |
+| `deliave-infinitepay-admin-status` | JWT + papel admin/gerente | Status da integração, credenciais ausentes (sem valores), teste de comunicação. |
 
-## Cardápio real publicado
+Segredos server-side (ver `supabase/.env.example`): `DELIAVE_INFINITEPAY_HANDLE`,
+`DELIAVE_INFINITEPAY_API_KEY`, `DELIAVE_APP_PUBLIC_URL` e opcional
+`DELIAVE_INFINITEPAY_WEBHOOK_URL`. `SUPABASE_URL`, `SUPABASE_ANON_KEY` e
+`SUPABASE_SERVICE_ROLE_KEY` são fornecidos pelo runtime do Supabase.
 
-O ambiente publicado usa o arquivo [`seed-cardapio-real.sql`](seed-cardapio-real.sql):
+## Impressoras (agente local)
 
-- 9 produtos reais: 4 hambúrgueres artesanais, 2 kebabs, batata frita 170g, refrigerante e suco de laranja 300ml.
-- 4 categorias ativas e 4 combos; 3 publicados e o Combo Frangolino oculto até o preço ser definido no painel.
-- Combos configuráveis com 6 grupos e 13 opções de escolha: principal e bebida obrigatórios, quantidades de batata identificadas no produto/descrição e nenhum adicional fictício.
-- Solteiro R$ 40, Casal R$ 75, Enrolado R$ 35 e Frangolino sem preço público.
-- Kebab Kafta, Kebab Tavuk, Combo Enrolado e Combo Frangolino usam placeholders ilustrativos; troque as fotos no painel administrativo.
-
-O [`seed-demo.sql`](seed-demo.sql) é o conjunto antigo de demonstração e não deve ser executado
-sobre o cardápio real. O [`cleanup-demo.sql`](cleanup-demo.sql) remove os IDs do catálogo demo e
-também não deve ser executado enquanto o cardápio real estiver ativo. A limpeza não remove o
-administrador.
-
-## Configuração de autenticação
-
-Em **Authentication > URL Configuration**:
-
-- **Site URL**: `https://startupcortex-hallen.github.io/Deliave-Experience/`
-- **Redirect URLs**:
-  - `https://startupcortex-hallen.github.io/Deliave-Experience/redefinir-senha`
-  - `http://localhost:5173/Deliave-Experience/redefinir-senha`
-
-Se o domínio ou o caminho base mudar, atualize essas URLs e o build.
-
-O cadastro público pode permanecer desabilitado em **Authentication > Providers > Email** se você
-quiser que apenas administradores criados manualmente acessem o painel. O cardápio público não
-exige login.
-
-## Tabelas criadas
-
-| Tabela                               | Finalidade                                                          |
-| ------------------------------------ | ------------------------------------------------------------------- |
-| `deliave_perfis`            | Perfil e papel (`admin`/`cliente`) vinculado a `auth.users`         |
-| `deliave_configuracoes`     | Identidade, contato, entrega, pagamentos, cores e status da loja    |
-| `deliave_horarios`          | Funcionamento por dia da semana, com suporte a virada de meia-noite |
-| `deliave_categorias`        | Categorias do cardápio                                              |
-| `deliave_produtos`          | Produtos, preços, promoções, fotos, ingredientes e disponibilidade  |
-| `deliave_adicionais`        | Complementos por produto, com grupos, obrigatoriedade e limites     |
-| `deliave_combos`            | Combos e preço especial                                             |
-| `deliave_combo_itens`       | Produtos e quantidades de cada combo                                |
-| `deliave_banners`           | Banners e capas                                                     |
-| `deliave_cupons`            | Cupons percentuais ou de valor fixo                                 |
-| `deliave_pedidos`           | Pedidos, cliente, endereço, coordenadas, valores e status           |
-| `deliave_itens_pedido`      | Itens do pedido com preço e adicionais congelados                   |
-| `deliave_historico_pedidos` | Histórico de status                                                 |
-| `deliave_avaliacoes`        | Avaliações com moderação                                            |
-
-## Funções principais
-
-| Função                                | Acesso              | Finalidade                                                                                                 |
-| ------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `deliave_place_order`        | anon/authenticated  | Cria pedido com preços e disponibilidade validados no banco; aceita latitude/longitude no JSON de endereço |
-| `deliave_get_pedido`         | anon/authenticated  | Consulta pedido somente com id + token privado                                                             |
-| `deliave_validar_cupom`      | anon/authenticated  | Valida cupom e calcula desconto                                                                            |
-| `deliave_submit_avaliacao`   | anon/authenticated  | Envia avaliação vinculada ao token do pedido                                                               |
-| `deliave_esta_aberto`        | anon/authenticated  | Calcula status pelo fuso `America/Bahia`                                                                   |
-| `deliave_e_admin`            | authenticated       | Verifica papel de administrador                                                                            |
-| `deliave_promover_admin`     | service_role        | Promove usuário por e-mail                                                                                 |
-| `deliave_admin_salvar_combo` | authenticated/admin | Salva combo e itens de forma atômica                                                                       |
-
-## RLS resumida
-
-- Público: lê configurações, categorias ativas, produtos ativos, adicionais disponíveis, combos ativos, itens de combos ativos, banners ativos, horários e avaliações aprovadas.
-- Público: não lê pedidos, itens, histórico, cupons nem perfis; pedidos são acessados apenas por RPC com token.
-- Cliente autenticado comum: vê apenas o próprio perfil; não administra o cardápio.
-- Administrador: gerencia todas as tabelas do cardápio por políticas que verificam `deliave_e_admin()`.
-- Storage: leitura pública das imagens; escrita, atualização e exclusão apenas para administrador, limitadas ao bucket e às pastas `logo`, `banners`, `categorias`, `produtos` e `combos`.
-
-## Validação realizada
-
-A migration também é executada automaticamente por `npm run test:sql` em PostgreSQL (PGlite) com
-stubs de `auth` e `storage`. Os testes cobrem:
-
-- criação das 22 tabelas atuais;
-- seed de configurações, horários, categorias e banner;
-- promoção de administrador;
-- criação de produto, adicional e cupom;
-- pedido de entrega com adicional e cupom;
-- cálculo de subtotal, desconto e total no servidor;
-- histórico automático de status;
-- consulta por token;
-- leitura anônima somente do que é público;
-- negação de escrita anônima e de cliente comum;
-- negação de autopromoção a administrador;
-- upload de storage permitido apenas para administrador;
-- múltiplos turnos de horário por dia e bloqueio para cliente comum;
-- baixa automática de estoque, bloqueio por estoque insuficiente e devolução ao cancelar;
-- resposta do estabelecimento na avaliação.
-
-Validação live no projeto Supabase real:
-
-- migration aplicada via Management API;
-- tabelas, políticas públicas + 4 de Storage, bucket e administrador verificados;
-- login real do administrador no site publicado;
-- criação e exclusão de categoria;
-- criação de produto com upload de imagem no Storage;
-- produto visível no cardápio público sem novo deploy;
-- exclusão do produto e do objeto de imagem;
-- pedido anônimo real com cupom, cálculo de valores, consulta por token e rejeição de token incorreto;
-- checkout com CEP (ViaCEP), busca de endereço (Photon), geolocalização e mapa;
-- coordenadas de entrega gravadas e retornadas por `get_pedido`;
-- pagamento pendente exibido no dashboard, confirmação de pagamento e atualização do pedido;
-- limpeza de todos os dados de teste.
-
-## O que ainda depende de ação manual
-
-- Trocar a senha do administrador inicial em **Minha conta > Segurança**.
-- Alterar o e-mail do administrador inicial em **Authentication > Users** no Supabase.
-- Configurar as URLs de autenticação.
-- O catálogo real já está aplicado. Use o painel para trocar as imagens ilustrativas dos kebabs e dos combos Enrolado/Frangolino pelas fotos oficiais. Não execute `cleanup-demo.sql` com o cardápio real ativo.
-- Se desejar tempo real, habilitar a publicação Realtime das tabelas `deliave_pedidos` e `deliave_historico_pedidos` no painel; o frontend usa polling a cada 15 segundos por padrão.
-- Revogar ou rotacionar o Personal Access Token usado no provisionamento, pois ele foi compartilhado na conversa e não foi gravado no repositório.
-
-## Pagamentos online e impressão (migrations 202611180001 e 202611190001)
-
-A migration `202611180001_deliave-experience_pagamentos_impressao.sql` adiciona:
-
-- `deliave_pagamento_config` — ativação do checkout online e último teste de comunicação.
-- `deliave_pagamentos` — tentativa idempotente por pedido, com IDs da InfinitePay, link do checkout, status e erro.
-- `deliave_pagamento_eventos` � hist�rico t�cnico sem dados de cart�o.
-- `deliave_webhooks_processados` � idempot�ncia de notifica��es.
-- `deliave_impressoras` � dispositivos, largura 58/80, token com hash e �ltimo ping.
-- `deliave_fila_impressao` � fila persistente com snapshot, tentativas, erro, reimpress�o e solicitante.
-
-Fun��es principais:
-
-- `deliave_pagamento_publico()` — informa ao checkout se o pagamento online está habilitado.
-- `deliave_get_pedido()` � agora inclui o resumo do pagamento online.
-- RPCs do agente: `deliave_agente_ping`, `deliave_agente_claim_jobs`, `deliave_agente_concluir`.
-- RPCs administrativas de impressora, teste, reimpress�o, reprocessamento e cancelamento.
-
-A migration é não destrutiva. Edge Functions da InfinitePay ficam em `supabase/functions/` e os segredos devem ser cadastrados via `supabase secrets set`; consulte `docs/infinitepay.md` e `docs/impressao.md`. A migration `202611190001_deliave-experience_infinitepay.sql` remove as tentativas do provedor anterior e renomeia os campos para o novo gateway.
-
-### RLS das novas tabelas
-
-- Pagamentos, eventos e webhooks: somente administrador l�; escrita apenas por `service_role` (Edge Functions).
-- Configura��o de pagamento: administrador l�/atualiza a linha �nica; p�blico consulta apenas o RPC sanitizado.
-- Impressoras: administrador gerencia; agente usa RPC com token de dispositivo.
-- Fila: administrador l� e opera por RPC; frontend n�o insere trabalhos diretamente.
+O agente em `print-agent/` continua compatível. Use a chave pública anon do projeto, a URL do
+Supabase e o token de dispositivo gerado em **Admin > Impressão** (tabelas `deliave_impressoras`,
+`deliave_fila_impressao` e RPCs `deliave_agente_*`).

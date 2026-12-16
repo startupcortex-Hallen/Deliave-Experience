@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Crown, Mail, Pencil, Plus, Shield, Trash2, UserRound, Users } from "lucide-react";
+import { ChefHat, Crown, Mail, Pencil, Plus, Shield, Trash2, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/ui";
 import { Badge, EstadoErro, EstadoVazio, Skeleton } from "@/components/ui/feedback";
@@ -15,6 +15,7 @@ import {
   criarUsuarioAdmin,
   definirPapelUsuario,
   excluirUsuarioAdmin,
+  type PapelEquipe,
   type UsuarioAdmin,
 } from "@/lib/admin-users";
 import { sair } from "@/lib/auth";
@@ -27,7 +28,15 @@ export const Route = createFileRoute("/_authenticated/admin/equipe")({
   component: EquipePage,
 });
 
-type Papel = "admin" | "cliente";
+type Papel = PapelEquipe;
+
+const PAPEL_ROTULO: Record<Papel, string> = {
+  admin: "Administrador",
+  gerente: "Gerente",
+  garcom: "Garçom",
+  cozinha: "Cozinha",
+  cliente: "Cliente",
+};
 
 type FormularioUsuario = {
   nome: string;
@@ -40,7 +49,7 @@ const FORMULARIO_VAZIO: FormularioUsuario = {
   nome: "",
   email: "",
   senha: "",
-  papel: "admin",
+  papel: "garcom",
 };
 
 function EquipePage() {
@@ -187,7 +196,7 @@ function EquipePage() {
     <div className="space-y-6">
       <AdminPageHeader
         titulo="Equipe"
-        descricao="Crie acessos, promova administradores e altere e-mails e senhas. O sistema exige pelo menos um administrador."
+        descricao="Crie acessos para administrador, gerente, garçom e cozinha. Cada perfil tem permissões próprias no painel."
         acao={
           <Button onClick={abrirCriacao}>
             <Plus className="h-4 w-4" /> Novo acesso
@@ -200,8 +209,7 @@ function EquipePage() {
           <Shield className="h-4 w-4 text-gold" /> {administradores} administrador(es)
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          Administradores acessam o painel, pedidos, pagamentos, impressão e configurações. Clientes
-          não acessam o painel.
+          Administrador e gerente cuidam do cardápio, reservas, mesas, relatórios e configurações. Garçom atende mesas e comandas. Cozinha acompanha e prepara os pedidos. Clientes não acessam o painel.
         </p>
       </div>
 
@@ -221,6 +229,10 @@ function EquipePage() {
               <div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground">
                 {usuario.papel === "admin" ? (
                   <Crown className="h-5 w-5 text-gold" />
+                ) : usuario.papel === "cozinha" ? (
+                  <ChefHat className="h-5 w-5 text-gold" />
+                ) : usuario.papel === "gerente" ? (
+                  <Shield className="h-5 w-5 text-gold" />
                 ) : (
                   <UserRound className="h-5 w-5" />
                 )}
@@ -228,8 +240,8 @@ function EquipePage() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="truncate font-medium">{usuario.nome || "Sem nome"}</p>
-                  <Badge cor={usuario.papel === "admin" ? "accent" : "neutral"}>
-                    {usuario.papel === "admin" ? "Administrador" : "Cliente"}
+                  <Badge cor={usuario.papel === "admin" ? "accent" : usuario.papel === "cliente" ? "neutral" : "success"}>
+                    {PAPEL_ROTULO[usuario.papel]}
                   </Badge>
                   {usuario.eu ? <Badge cor="success">Você</Badge> : null}
                 </div>
@@ -301,6 +313,9 @@ function EquipePage() {
             onChange={(event) => setForm({ ...form, papel: event.target.value as Papel })}
           >
             <option value="admin">Administrador</option>
+            <option value="gerente">Gerente</option>
+            <option value="garcom">Garçom</option>
+            <option value="cozinha">Cozinha</option>
             <option value="cliente">Cliente</option>
           </Select>
           {erroForm ? (
@@ -348,6 +363,9 @@ function EquipePage() {
               disabled={editando.eu}
             >
               <option value="admin">Administrador</option>
+              <option value="gerente">Gerente</option>
+              <option value="garcom">Garçom</option>
+              <option value="cozinha">Cozinha</option>
               <option value="cliente">Cliente</option>
             </Select>
             {editando.eu ? (

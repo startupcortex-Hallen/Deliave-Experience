@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/form";
-import { entrar, mensagemErro, sair, verificarAcessoAdmin } from "@/lib/auth";
+import { entrar, mensagemErro, rotaInicialPorPapel, sair, verificarAcessoAdmin } from "@/lib/auth";
 import { urlDoApp } from "@/integrations/supabase/client";
 import { useTitulo } from "@/lib/page-title";
 
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  useTitulo("Entrar", "Acesso administrativo da DELIAVE EXPERIENCE.");
+  useTitulo("Entrar", "Acesso da equipe DELIAVE EXPERIENCE.");
   const search = Route.useSearch();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
@@ -48,17 +48,18 @@ function LoginPage() {
         await sair();
         setErro(
           acesso.erroConfiguracao
-            ? "O banco do cardápio ainda não está configurado. Execute a migration no Supabase e tente novamente."
-            : "Esta conta não tem permissão de administrador. Fale com o responsável pelo estabelecimento.",
+            ? "O banco da Deliave ainda não está configurado. Execute a migration no Supabase e tente novamente."
+            : "Esta conta não tem acesso ao painel da equipe. Fale com o responsável pelo estabelecimento.",
         );
         return;
       }
       toast.success("Bem-vindo de volta!");
       const base = import.meta.env.BASE_URL.replace(/\/+$/, "");
+      const inicial = rotaInicialPorPapel(acesso.papel);
       let destino = search.redirect && search.redirect.startsWith("/") && !search.redirect.startsWith("//")
         ? search.redirect
-        : "/admin";
-      if (base && (destino === base || destino.startsWith(`${base}/`))) destino = destino.slice(base.length) || "/admin";
+        : inicial;
+      if (base && (destino === base || destino.startsWith(`${base}/`))) destino = destino.slice(base.length) || inicial;
       window.location.assign(urlDoApp(destino));
     } catch (erroLogin) {
       setErro(mensagemErro(erroLogin));

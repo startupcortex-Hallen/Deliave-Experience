@@ -1,6 +1,19 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase, supabaseConfigurado } from "@/integrations/supabase/client";
 import { listarUsuariosAdmin } from "./admin-users";
+import {
+  carregarBloqueios,
+  carregarClientes,
+  carregarComandaDetalhe,
+  carregarComandas,
+  carregarDadosRelatorios,
+  carregarFuncionarios,
+  carregarMapaMesas,
+  carregarMesas,
+  carregarPedidosCozinha,
+  carregarReservas,
+  carregarTurnosReserva,
+} from "./operacao";
 import { estaAbertoLocal } from "./hours";
 import { estoqueBaixo, estoqueDisponivel } from "./stock";
 import {
@@ -80,6 +93,17 @@ export const chaves = {
   adminFilaImpressao: ["admin", "fila-impressao"] as const,
   adminPagamentoConfig: ["admin", "pagamento-config"] as const,
   pagamentoPublico: ["pagamento-publico"] as const,
+  adminReservas: ["admin", "reservas"] as const,
+  adminMesas: ["admin", "mesas"] as const,
+  adminMapaMesas: ["admin", "mapa-mesas"] as const,
+  adminTurnos: ["admin", "turnos-reserva"] as const,
+  adminBloqueios: ["admin", "bloqueios"] as const,
+  adminComandas: ["admin", "comandas"] as const,
+  adminComandaDetalhe: ["admin", "comanda-detalhe"] as const,
+  adminCozinha: ["admin", "cozinha"] as const,
+  adminClientes: ["admin", "clientes"] as const,
+  adminFuncionarios: ["admin", "funcionarios"] as const,
+  adminRelatorios: ["admin", "relatorios"] as const,
 };
 
 export async function carregarConfiguracoes(): Promise<Configuracoes> {
@@ -754,4 +778,56 @@ export const adminFilaImpressaoQuery = queryOptions({
   queryKey: chaves.adminFilaImpressao,
   queryFn: carregarAdminFilaImpressao,
   refetchInterval: 10_000,
+});
+
+export const adminReservasQuery = queryOptions({
+  queryKey: chaves.adminReservas,
+  queryFn: carregarReservas,
+  refetchInterval: 30_000,
+});
+export const adminMesasQuery = queryOptions({
+  queryKey: chaves.adminMesas,
+  queryFn: carregarMesas,
+});
+export const adminMapaMesasQuery = queryOptions({
+  queryKey: chaves.adminMapaMesas,
+  queryFn: carregarMapaMesas,
+  refetchInterval: 20_000,
+});
+export const adminTurnosQuery = queryOptions({
+  queryKey: chaves.adminTurnos,
+  queryFn: carregarTurnosReserva,
+});
+export const adminBloqueiosQuery = queryOptions({
+  queryKey: chaves.adminBloqueios,
+  queryFn: carregarBloqueios,
+});
+export const adminComandasQuery = queryOptions({
+  queryKey: chaves.adminComandas,
+  queryFn: () => carregarComandas(),
+  refetchInterval: 15_000,
+});
+export const adminComandaDetalheQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...chaves.adminComandaDetalhe, id] as const,
+    queryFn: () => carregarComandaDetalhe(id),
+    refetchInterval: 10_000,
+    enabled: Boolean(id),
+  });
+export const adminCozinhaQuery = queryOptions({
+  queryKey: chaves.adminCozinha,
+  queryFn: carregarPedidosCozinha,
+  refetchInterval: 10_000,
+});
+export const adminClientesQuery = queryOptions({
+  queryKey: chaves.adminClientes,
+  queryFn: carregarClientes,
+});
+export const adminFuncionariosQuery = queryOptions({
+  queryKey: chaves.adminFuncionarios,
+  queryFn: carregarFuncionarios,
+});
+export const adminRelatoriosQuery = queryOptions({
+  queryKey: chaves.adminRelatorios,
+  queryFn: () => carregarDadosRelatorios(30),
 });

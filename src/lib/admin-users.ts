@@ -1,17 +1,19 @@
 import { supabase } from "@/integrations/supabase/client";
 
+export type PapelEquipe = "admin" | "gerente" | "garcom" | "cozinha" | "cliente";
+
 export type UsuarioAdmin = {
   id: string;
   email: string;
   nome: string;
-  papel: "admin" | "cliente";
+  papel: PapelEquipe;
   criado_em: string;
   ultimo_acesso_em: string | null;
   eu: boolean;
 };
 
 async function chamar<T>(corpo: Record<string, unknown>): Promise<T> {
-  const { data, error } = await supabase.functions.invoke("admin-usuarios", { body: corpo });
+  const { data, error } = await supabase.functions.invoke("deliave-admin-usuarios", { body: corpo });
   if (error) {
     let mensagem = error.message || "Não foi possível falar com o servidor.";
     try {
@@ -35,7 +37,7 @@ export async function criarUsuarioAdmin(entrada: {
   nome: string;
   email: string;
   senha: string;
-  papel: "admin" | "cliente";
+  papel: PapelEquipe;
 }): Promise<void> {
   await chamar({ acao: "criar", ...entrada });
 }
@@ -52,7 +54,7 @@ export async function atualizarSenhaUsuario(id: string, senha: string): Promise<
   await chamar({ acao: "atualizar_senha", id, senha });
 }
 
-export async function definirPapelUsuario(id: string, papel: "admin" | "cliente"): Promise<void> {
+export async function definirPapelUsuario(id: string, papel: PapelEquipe): Promise<void> {
   await chamar({ acao: "definir_papel", id, papel });
 }
 

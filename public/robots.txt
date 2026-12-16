@@ -1,7 +1,2 @@
 User-agent: *
 Allow: /
-Disallow: /Deliave-Experience/admin
-Disallow: /Deliave-Experience/login
-Disallow: /Deliave-Experience/recuperar-senha
-Disallow: /Deliave-Experience/redefinir-senha
-Disallow: /Deliave-Experience/pedido

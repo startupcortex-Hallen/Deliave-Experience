@@ -73,6 +73,13 @@ export function mapConfig(row: Row): Configuracoes {
     formas_pagamento: listaTexto(row.formas_pagamento),
     mensagem_boas_vindas: texto(row.mensagem_boas_vindas),
     rodape: texto(row.rodape),
+    reserva_ativa: row.reserva_ativa !== false,
+    reserva_duracao_min: numero(row.reserva_duracao_min) || 90,
+    reserva_intervalo_min: numero(row.reserva_intervalo_min) || 30,
+    reserva_antecedencia_min: numero(row.reserva_antecedencia_min),
+    reserva_antecedencia_max_dias: numero(row.reserva_antecedencia_max_dias) || 60,
+    reserva_confirmacao_automatica: row.reserva_confirmacao_automatica !== false,
+    reserva_max_pessoas: numero(row.reserva_max_pessoas) || 20,
     updated_at: textoOu(row.updated_at, new Date().toISOString()),
   };
 }
@@ -86,6 +93,7 @@ export function mapCategoria(row: Row): Categoria {
     ordem: numero(row.ordem),
     ativo: row.ativo !== false,
     destaque: booleano(row.destaque),
+    permite_ponto_carne: booleano(row.permite_ponto_carne),
     created_at: textoOu(row.created_at),
     updated_at: textoOu(row.updated_at),
   };
@@ -253,6 +261,7 @@ export function mapItemPedido(row: Row): ItemPedido {
     quantidade: numero(row.quantidade),
     adicionais,
     observacao: texto(row.observacao),
+    ponto_carne: texto(row.ponto_carne),
     created_at: textoOu(row.created_at),
   };
 }
@@ -282,6 +291,10 @@ export function mapPedido(
     cliente_telefone: textoOu(row.cliente_telefone),
     cliente_email: texto(row.cliente_email),
     modalidade: (texto(row.modalidade) as Pedido["modalidade"]) ?? "delivery",
+    origem: (texto(row.origem) as Pedido["origem"]) ?? "site",
+    comanda_id: texto(row.comanda_id),
+    mesa_id: texto(row.mesa_id),
+    garcom_id: texto(row.garcom_id),
     cep: texto(row.cep),
     endereco: texto(row.endereco),
     numero_endereco: texto(row.numero_endereco),

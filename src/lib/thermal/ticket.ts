@@ -9,6 +9,15 @@ export type TicketItem = {
   preco_unitario?: number | null;
   adicionais?: TicketAdicional[] | null;
   observacao?: string | null;
+  ponto_carne?: string | null;
+};
+
+const PONTO_CARNE_LABEL: Record<string, string> = {
+  mal_passado: "Mal passado",
+  ao_ponto_para_malpassado: "Ao ponto para mal passado",
+  ao_ponto: "Ao ponto",
+  ao_ponto_para_bem_passado: "Ao ponto para bem passado",
+  bem_passado: "Bem passado",
 };
 
 export type TicketEstabelecimento = {
@@ -202,6 +211,10 @@ function itemLinhas(item: TicketItem, largura: number): string[] {
   const linhas: string[] = [];
   const quantidade = Number(item?.quantidade ?? 0);
   linhas.push(...quebrar(`${quantidade}x ${texto(item?.nome).toUpperCase()}`, largura));
+  const pontoCarne = texto(item?.ponto_carne);
+  if (pontoCarne) {
+    linhas.push(...quebrar(`Ponto: ${PONTO_CARNE_LABEL[pontoCarne] ?? pontoCarne}`, largura));
+  }
 
   const adicionais = Array.isArray(item?.adicionais) ? item.adicionais : [];
   if (adicionais.length) {
@@ -273,7 +286,13 @@ export function formatTicket(payload: TicketPayload, printerWidthMm = 80): strin
   push(payload?.cliente_telefone || "—");
   linhas.push("");
   linhas.push("MODALIDADE:");
-  linhas.push(payload?.modalidade === "retirada" ? "RETIRADA" : "ENTREGA");
+  linhas.push(
+    payload?.modalidade === "retirada"
+      ? "RETIRADA"
+      : payload?.modalidade === "mesa"
+        ? "MESA"
+        : "ENTREGA",
+  );
   linhas.push(sep);
   linhas.push("");
   linhas.push("ITENS DO PEDIDO");
@@ -296,8 +315,8 @@ export function formatTicket(payload: TicketPayload, printerWidthMm = 80): strin
   linhas.push(sep);
   linhas.push("");
 
-  if (payload?.modalidade === "retirada") {
-    linhas.push("RETIRADA NO ESTABELECIMENTO");
+  if (payload?.modalidade === "retirada" || payload?.modalidade === "mesa") {
+    linhas.push(payload?.modalidade === "mesa" ? "CONSUMO NO LOCAL" : "RETIRADA NO ESTABELECIMENTO");
     const enderecoLoja = [
       payload?.estabelecimento?.endereco,
       payload?.estabelecimento?.bairro,
@@ -341,6 +360,8 @@ export function formatTicket(payload: TicketPayload, printerWidthMm = 80): strin
 
   if (payload?.modalidade === "retirada") {
     linhas.push(centralizar("*** RETIRADA ***", largura));
+  } else if (payload?.modalidade === "mesa") {
+    linhas.push(centralizar("*** MESA ***", largura));
   } else {
     linhas.push(centralizar("*** ENTREGA ***", largura));
   }

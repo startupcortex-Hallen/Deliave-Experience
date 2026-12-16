@@ -139,11 +139,11 @@ export type ConfiguracaoPagamento = {
   updated_at: string;
 };
 
-export type Modalidade = "delivery" | "retirada";
+export type Modalidade = "delivery" | "retirada" | "mesa";
 export type FormaPagamento = "pix" | "dinheiro" | "cartao";
 export type StatusPagamento = "pendente" | "pago" | "cancelado";
 export type TipoCupom = "percentual" | "valor_fixo";
-export type Papel = "admin" | "cliente";
+export type Papel = "admin" | "gerente" | "garcom" | "cozinha" | "cliente";
 
 export type Configuracoes = {
   id: number;
@@ -179,6 +179,13 @@ export type Configuracoes = {
   formas_pagamento: string[];
   mensagem_boas_vindas: string | null;
   rodape: string | null;
+  reserva_ativa: boolean;
+  reserva_duracao_min: number;
+  reserva_intervalo_min: number;
+  reserva_antecedencia_min: number;
+  reserva_antecedencia_max_dias: number;
+  reserva_confirmacao_automatica: boolean;
+  reserva_max_pessoas: number;
   updated_at: string;
 };
 
@@ -190,6 +197,7 @@ export type Categoria = {
   ordem: number;
   ativo: boolean;
   destaque: boolean;
+  permite_ponto_carne: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -335,6 +343,7 @@ export type ItemPedido = {
   quantidade: number;
   adicionais: ItemAdicional[];
   observacao: string | null;
+  ponto_carne: string | null;
   created_at: string;
 };
 
@@ -367,6 +376,10 @@ export type Pedido = {
   cliente_telefone: string;
   cliente_email: string | null;
   modalidade: Modalidade;
+  origem: "site" | "garcom" | "admin";
+  comanda_id: string | null;
+  mesa_id: string | null;
+  garcom_id: string | null;
   cep: string | null;
   endereco: string | null;
   numero_endereco: string | null;
@@ -439,3 +452,159 @@ export type ResultadoPedido = {
   desconto: number;
   total: number;
 };
+
+export type StatusMesa = "livre" | "reservada" | "ocupada" | "bloqueada";
+
+export type Mesa = {
+  id: string;
+  nome: string;
+  capacidade: number;
+  area: string | null;
+  posicao_x: number;
+  posicao_y: number;
+  bloqueada: boolean;
+  motivo_bloqueio: string | null;
+  ativa: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type MapaMesa = Mesa & {
+  status: StatusMesa;
+  reserva_id: string | null;
+  reserva_codigo: string | null;
+  reserva_hora: string | null;
+  reserva_cliente: string | null;
+  reserva_pessoas: number | null;
+  reserva_status: string | null;
+  comanda_id: string | null;
+  comanda_numero: number | null;
+  comanda_total: number | null;
+  comanda_aberta_em: string | null;
+  comanda_garcom: string | null;
+};
+
+export type TurnoReserva = {
+  id: string;
+  nome: string;
+  dia_semana: number;
+  abre: string;
+  fecha: string;
+  intervalo_min: number;
+  duracao_min: number;
+  capacidade_por_horario: number | null;
+  ativo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BloqueioReserva = {
+  id: string;
+  data: string;
+  hora_inicio: string | null;
+  hora_fim: string | null;
+  mesa_id: string | null;
+  motivo: string | null;
+  created_at: string;
+};
+
+export type StatusReserva = "pendente" | "confirmada" | "cancelada" | "concluida";
+
+export type Reserva = {
+  id: string;
+  codigo: string;
+  cliente_id: string | null;
+  cliente_nome: string;
+  cliente_telefone: string;
+  cliente_email: string | null;
+  data: string;
+  hora: string;
+  duracao_min: number;
+  pessoas: number;
+  mesa_id: string;
+  mesa_nome?: string | null;
+  status: StatusReserva;
+  observacoes: string | null;
+  origem: "site" | "admin" | "whatsapp";
+  criado_por: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type HorarioDisponivel = {
+  horario: string;
+  disponivel: boolean;
+  motivo: string | null;
+  mesas_disponiveis: number;
+  capacidade_restante: number | null;
+};
+
+export type ReservaPublica = {
+  id: string;
+  codigo: string;
+  status: StatusReserva;
+  data: string;
+  hora: string;
+  duracao_min: number;
+  pessoas: number;
+  cliente_nome: string;
+  observacoes: string | null;
+  mesa_nome: string;
+  mesa_capacidade: number;
+  criado_em: string;
+};
+
+export type StatusComanda = "aberta" | "fechada" | "cancelada";
+
+export type Comanda = {
+  id: string;
+  numero: number;
+  mesa_id: string;
+  mesa_nome?: string | null;
+  mesa_capacidade?: number | null;
+  reserva_id: string | null;
+  garcom_id: string | null;
+  garcom_nome?: string | null;
+  cliente_id: string | null;
+  cliente_nome: string | null;
+  status: StatusComanda;
+  aberta_em: string;
+  fechada_em: string | null;
+  subtotal: number;
+  desconto: number;
+  total: number;
+  forma_pagamento: string | null;
+  observacoes: string | null;
+  created_at: string;
+  updated_at: string;
+  pedidos?: Pedido[];
+};
+
+export type Cliente = {
+  id: string;
+  nome: string;
+  telefone: string;
+  email: string | null;
+  observacoes: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Funcionario = {
+  id: string;
+  usuario_id: string | null;
+  nome: string;
+  email: string | null;
+  telefone: string | null;
+  papel: Exclude<Papel, "cliente">;
+  ativo: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PontoCarne =
+  | "mal_passado"
+  | "ao_ponto_para_malpassado"
+  | "ao_ponto"
+  | "ao_ponto_para_bem_passado"
+  | "bem_passado";

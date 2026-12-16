@@ -24,7 +24,7 @@ export function getAdminClient() {
   return clienteAdmin;
 }
 
-export async function requireAdmin(req) {
+export async function requireAdmin(req, { pleno = false } = {}) {
   const cabecalho = req.headers.get("Authorization") ?? "";
   const token = cabecalho.replace(/^Bearer\s+/i, "").trim();
   if (!token) throw new HttpError("Sessão administrativa ausente.", 401);
@@ -39,9 +39,11 @@ export async function requireAdmin(req) {
     .eq("id", auth.user.id)
     .maybeSingle();
   if (perfilError) throw new HttpError("Não foi possível verificar o perfil administrativo.", 500);
-  if (perfil?.papel !== "admin") throw new HttpError("Acesso restrito ao administrador.", 403);
+  const papel = perfil?.papel ?? "";
+  const permitido = pleno ? papel === "admin" : papel === "admin" || papel === "gerente";
+  if (!permitido) throw new HttpError("Acesso restrito à gestão do restaurante.", 403);
 
-  return { admin, user: auth.user };
+  return { admin, user: auth.user, papel };
 }
 
 export function getSupabaseUrl() {

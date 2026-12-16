@@ -23,11 +23,11 @@ export function AuthLayout({ children, titulo, subtitulo }: { children: ReactNod
               a cozinha tranquila.
             </h1>
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-muted-foreground">
-              Atualize o cardápio, acompanhe pedidos e cuide da sua marca em um só lugar.
+              Atualize o cardápio, acompanhe reservas, mesas e pedidos em um só lugar.
             </p>
           </div>
           <div className="relative text-xs text-muted-foreground">
-            <p>DELIAVE EXPERIENCE • Acesso do estabelecimento</p>
+            <p>DELIAVE EXPERIENCE • Acesso da equipe</p>
           </div>
         </div>
 
