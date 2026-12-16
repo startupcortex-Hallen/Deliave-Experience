@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BOM PA POXA</title>
+    <script>
+      (function () {
+        var base = "/bompapoxa";
+        var path = location.pathname;
+        if (path.indexOf(base) === 0) path = path.slice(base.length);
+        try {
+          sessionStorage.setItem("bompapoxa.redirect", path + location.search + location.hash);
+        } catch (_) {}
+        location.replace(base + "/");
+      })();
+    </script>
+  </head>
+  <body style="font-family:system-ui,sans-serif;padding:2rem">
+    <p>Redirecionando para o cardápio…</p>
+  </body>
+</html>

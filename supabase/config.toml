@@ -1,0 +1,18 @@
+project_id = "tbckigurtfwpgnuhrapr"
+
+# As funções validam o JWT administrativo ou o token privado do pedido/impressora
+# dentro do próprio código. O webhook público da InfinitePay não exige JWT.
+[functions.infinitepay-create-payment]
+verify_jwt = false
+
+[functions.infinitepay-sync-payment]
+verify_jwt = false
+
+[functions.infinitepay-webhook]
+verify_jwt = false
+
+[functions.infinitepay-admin-status]
+verify_jwt = false
+
+[functions.admin-usuarios]
+verify_jwt = true
