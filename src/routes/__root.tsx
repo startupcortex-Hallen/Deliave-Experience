@@ -15,7 +15,7 @@ function NaoEncontrado() {
   return (
     <div className="grid min-h-screen place-items-center bg-background px-5">
       <div className="max-w-md text-center">
-        <p className="eyebrow">BOM PA POXA</p>
+        <p className="eyebrow">DELIAVE EXPERIENCE</p>
         <h1 className="mt-3 text-5xl">Página não encontrada</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           O endereço que você tentou abrir não existe ou foi movido.
@@ -36,7 +36,7 @@ function Erro({ error, reset }: ErrorComponentProps) {
   return (
     <div className="grid min-h-screen place-items-center bg-background px-5">
       <div className="max-w-md text-center">
-        <p className="eyebrow">BOM PA POXA</p>
+        <p className="eyebrow">DELIAVE EXPERIENCE</p>
         <h1 className="mt-3 text-4xl">Esta página não carregou</h1>
         <p className="mt-3 text-sm text-muted-foreground">{error instanceof Error ? error.message : "Erro inesperado."}</p>
         <Button

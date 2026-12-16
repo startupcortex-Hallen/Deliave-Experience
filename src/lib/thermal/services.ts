@@ -49,8 +49,8 @@ export const PRINTER_WRITE_CHARACTERISTICS = [
   "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f",
 ] as const;
 
-export const STORAGE_KEY = "bompapoxa.impressora.bluetooth.v1";
-export const PRINTER_CONFIG_EVENT = "bompapoxa:impressora";
+export const STORAGE_KEY = "deliave-experience.impressora.bluetooth.v1";
+export const PRINTER_CONFIG_EVENT = "deliave-experience:impressora";
 
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));

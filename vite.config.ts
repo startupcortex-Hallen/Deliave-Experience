@@ -5,7 +5,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 export default defineConfig(({ mode }) => ({
-  base: mode === "capacitor" ? "/" : "/bompapoxa/",
+  base: mode === "capacitor" ? "/" : "/Deliave-Experience/",
   plugins: [
     tanstackRouter({
       target: "react",

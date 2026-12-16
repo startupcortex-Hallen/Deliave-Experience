@@ -1,44 +1,44 @@
--- BOM PA POXA — coordenadas do endereço de entrega
+-- DELIAVE EXPERIENCE — coordenadas do endereço de entrega
 -- Evolução não destrutiva para pedidos existentes.
 
-alter table public.cardapio_exemplo_pedidos
+alter table public.deliave_pedidos
   add column if not exists latitude numeric(10,7);
 
-alter table public.cardapio_exemplo_pedidos
+alter table public.deliave_pedidos
   add column if not exists longitude numeric(10,7);
 
 do $$
 begin
   if not exists (
     select 1 from pg_constraint
-    where conname = 'cardapio_exemplo_pedidos_latitude_check'
-      and conrelid = 'public.cardapio_exemplo_pedidos'::regclass
+    where conname = 'deliave_pedidos_latitude_check'
+      and conrelid = 'public.deliave_pedidos'::regclass
   ) then
-    alter table public.cardapio_exemplo_pedidos
-      add constraint cardapio_exemplo_pedidos_latitude_check
+    alter table public.deliave_pedidos
+      add constraint deliave_pedidos_latitude_check
       check (latitude is null or latitude between -90 and 90);
   end if;
 
   if not exists (
     select 1 from pg_constraint
-    where conname = 'cardapio_exemplo_pedidos_longitude_check'
-      and conrelid = 'public.cardapio_exemplo_pedidos'::regclass
+    where conname = 'deliave_pedidos_longitude_check'
+      and conrelid = 'public.deliave_pedidos'::regclass
   ) then
-    alter table public.cardapio_exemplo_pedidos
-      add constraint cardapio_exemplo_pedidos_longitude_check
+    alter table public.deliave_pedidos
+      add constraint deliave_pedidos_longitude_check
       check (longitude is null or longitude between -180 and 180);
   end if;
 end;
 $$;
 
-create or replace function public.cardapio_exemplo_place_order(
+create or replace function public.deliave_place_order(
   p_cliente_nome text,
   p_cliente_telefone text,
   p_cliente_email text,
-  p_modalidade public.cardapio_exemplo_modalidade,
+  p_modalidade public.deliave_modalidade,
   p_endereco jsonb,
   p_itens jsonb,
-  p_forma_pagamento public.cardapio_exemplo_forma_pagamento,
+  p_forma_pagamento public.deliave_forma_pagamento,
   p_troco_para numeric,
   p_observacoes text,
   p_cupom text
@@ -57,14 +57,14 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_cfg public.cardapio_exemplo_configuracoes%rowtype;
+  v_cfg public.deliave_configuracoes%rowtype;
   v_pedido_id uuid;
   v_numero bigint;
   v_token uuid;
   v_item jsonb;
   v_qtd integer;
-  v_produto public.cardapio_exemplo_produtos%rowtype;
-  v_combo public.cardapio_exemplo_combos%rowtype;
+  v_produto public.deliave_produtos%rowtype;
+  v_combo public.deliave_combos%rowtype;
   v_addon_ids uuid[];
   v_addons jsonb;
   v_soma_adicionais numeric;
@@ -73,7 +73,7 @@ declare
   v_taxa numeric := 0;
   v_desconto numeric := 0;
   v_total numeric := 0;
-  v_cupom public.cardapio_exemplo_cupons%rowtype;
+  v_cupom public.deliave_cupons%rowtype;
   v_grupo record;
   v_grupo_qtd integer;
   v_qtd_adicionais integer;
@@ -90,10 +90,10 @@ declare
   v_obs text;
   v_cupom_codigo text;
 begin
-  select * into v_cfg from public.cardapio_exemplo_configuracoes where id = 1;
+  select * into v_cfg from public.deliave_configuracoes where id = 1;
   if not found then raise exception 'Cardápio ainda não configurado.'; end if;
   if not v_cfg.aceitando_pedidos then raise exception 'Os pedidos estão pausados neste momento.'; end if;
-  if not public.cardapio_exemplo_esta_aberto() then raise exception 'A loja está fechada neste momento.'; end if;
+  if not public.deliave_esta_aberto() then raise exception 'A loja está fechada neste momento.'; end if;
 
   if p_cliente_nome is null or char_length(trim(p_cliente_nome)) < 2 then
     raise exception 'Informe seu nome completo.';
@@ -138,7 +138,7 @@ begin
   v_obs := nullif(trim(p_observacoes), '');
   if v_obs is not null and char_length(v_obs) > 1000 then raise exception 'As observações são longas demais.'; end if;
 
-  insert into public.cardapio_exemplo_pedidos (
+  insert into public.deliave_pedidos (
     cliente_nome, cliente_telefone, cliente_email, modalidade,
     cep, endereco, numero_endereco, complemento, bairro, cidade, referencia,
     latitude, longitude, forma_pagamento, observacoes
@@ -147,7 +147,7 @@ begin
     v_cep, v_endereco, v_numero_endereco, v_complemento, v_bairro, v_cidade, v_referencia,
     v_latitude, v_longitude, p_forma_pagamento, v_obs
   )
-  returning cardapio_exemplo_pedidos.id, cardapio_exemplo_pedidos.numero, cardapio_exemplo_pedidos.tracking_token
+  returning deliave_pedidos.id, deliave_pedidos.numero, deliave_pedidos.tracking_token
   into v_pedido_id, v_numero, v_token;
 
   for v_item in select * from jsonb_array_elements(p_itens)
@@ -161,8 +161,8 @@ begin
 
     if nullif(v_item->>'produto_id', '') is not null then
       select p.* into v_produto
-      from public.cardapio_exemplo_produtos p
-      join public.cardapio_exemplo_categorias c on c.id = p.categoria_id
+      from public.deliave_produtos p
+      join public.deliave_categorias c on c.id = p.categoria_id
       where p.id = (v_item->>'produto_id')::uuid
         and p.ativo
         and c.ativo;
@@ -178,7 +178,7 @@ begin
       if v_qtd_adicionais > v_produto.max_adicionais then raise exception 'Adicionais demais em %.', v_produto.nome; end if;
 
       select count(*) into v_grupo_qtd
-      from public.cardapio_exemplo_adicionais a
+      from public.deliave_adicionais a
       where a.id = any(v_addon_ids)
         and a.produto_id = v_produto.id
         and a.disponivel;
@@ -188,12 +188,12 @@ begin
 
       for v_grupo in
         select a.grupo, max(a.min_qtd) as min_qtd, max(a.max_qtd) as max_qtd, bool_or(a.obrigatorio) as obrigatorio
-        from public.cardapio_exemplo_adicionais a
+        from public.deliave_adicionais a
         where a.produto_id = v_produto.id and a.disponivel
         group by a.grupo
       loop
         select count(*) into v_grupo_qtd
-        from public.cardapio_exemplo_adicionais a
+        from public.deliave_adicionais a
         where a.produto_id = v_produto.id
           and a.disponivel
           and a.grupo = v_grupo.grupo
@@ -209,37 +209,37 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'preco', a.preco) order by a.ordem), '[]'::jsonb),
              coalesce(sum(a.preco), 0)
         into v_addons, v_soma_adicionais
-      from public.cardapio_exemplo_adicionais a
+      from public.deliave_adicionais a
       where a.id = any(v_addon_ids)
         and a.produto_id = v_produto.id
         and a.disponivel;
 
       v_preco_unitario := coalesce(v_produto.preco_promocional, v_produto.preco) + v_soma_adicionais;
-      insert into public.cardapio_exemplo_itens_pedido
+      insert into public.deliave_itens_pedido
         (pedido_id, produto_id, nome, preco_unitario, quantidade, adicionais, observacao)
       values
         (v_pedido_id, v_produto.id, v_produto.nome, v_preco_unitario, v_qtd, v_addons, left(nullif(trim(v_item->>'observacao'), ''), 200));
 
     elsif nullif(v_item->>'combo_id', '') is not null then
       select c.* into v_combo
-      from public.cardapio_exemplo_combos c
+      from public.deliave_combos c
       where c.id = (v_item->>'combo_id')::uuid and c.ativo;
       if not found then raise exception 'Um dos combos não está mais disponível.'; end if;
       if not v_combo.disponivel then raise exception 'O combo % está esgotado.', v_combo.nome; end if;
-      if not exists (select 1 from public.cardapio_exemplo_combo_itens ci where ci.combo_id = v_combo.id) then
+      if not exists (select 1 from public.deliave_combo_itens ci where ci.combo_id = v_combo.id) then
         raise exception 'O combo % está indisponível.', v_combo.nome;
       end if;
 
       select count(*) into v_grupo_qtd
-      from public.cardapio_exemplo_combo_itens ci
-      join public.cardapio_exemplo_produtos p on p.id = ci.produto_id
-      join public.cardapio_exemplo_categorias cat on cat.id = p.categoria_id
+      from public.deliave_combo_itens ci
+      join public.deliave_produtos p on p.id = ci.produto_id
+      join public.deliave_categorias cat on cat.id = p.categoria_id
       where ci.combo_id = v_combo.id
         and (not p.ativo or not p.disponivel or not cat.ativo);
       if v_grupo_qtd > 0 then raise exception 'O combo % possui um item indisponível.', v_combo.nome; end if;
 
       v_preco_unitario := v_combo.preco;
-      insert into public.cardapio_exemplo_itens_pedido
+      insert into public.deliave_itens_pedido
         (pedido_id, combo_id, nome, preco_unitario, quantidade, adicionais, observacao)
       values
         (v_pedido_id, v_combo.id, v_combo.nome, v_preco_unitario, v_qtd, '[]'::jsonb, left(nullif(trim(v_item->>'observacao'), ''), 200));
@@ -266,7 +266,7 @@ begin
   v_cupom_codigo := nullif(upper(trim(p_cupom)), '');
   if v_cupom_codigo is not null then
     select * into v_cupom
-    from public.cardapio_exemplo_cupons
+    from public.deliave_cupons
     where codigo = v_cupom_codigo
     for update;
     if found then
@@ -284,7 +284,7 @@ begin
       if v_cupom.desconto_maximo is not null then v_desconto := least(v_desconto, v_cupom.desconto_maximo); end if;
       v_desconto := least(v_desconto, v_subtotal);
 
-      update public.cardapio_exemplo_cupons
+      update public.deliave_cupons
       set usos = usos + 1,
           ativo = case when usos_maximos is not null and usos + 1 >= usos_maximos then false else ativo end
       where id = v_cupom.id;
@@ -299,7 +299,7 @@ begin
     raise exception 'O valor para troco é menor que o total do pedido.';
   end if;
 
-  update public.cardapio_exemplo_pedidos
+  update public.deliave_pedidos
   set subtotal = v_subtotal,
       taxa_entrega = v_taxa,
       desconto = v_desconto,
@@ -312,10 +312,10 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_place_order(text, text, text, public.cardapio_exemplo_modalidade, jsonb, jsonb, public.cardapio_exemplo_forma_pagamento, numeric, text, text) from public;
-grant execute on function public.cardapio_exemplo_place_order(text, text, text, public.cardapio_exemplo_modalidade, jsonb, jsonb, public.cardapio_exemplo_forma_pagamento, numeric, text, text) to anon, authenticated, service_role;
+revoke all on function public.deliave_place_order(text, text, text, public.deliave_modalidade, jsonb, jsonb, public.deliave_forma_pagamento, numeric, text, text) from public;
+grant execute on function public.deliave_place_order(text, text, text, public.deliave_modalidade, jsonb, jsonb, public.deliave_forma_pagamento, numeric, text, text) to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_get_pedido(p_pedido_id uuid, p_token uuid)
+create or replace function public.deliave_get_pedido(p_pedido_id uuid, p_token uuid)
 returns jsonb
 language sql
 stable
@@ -350,24 +350,24 @@ as $$
         'id', i.id, 'nome', i.nome, 'preco_unitario', i.preco_unitario,
         'quantidade', i.quantidade, 'adicionais', i.adicionais, 'observacao', i.observacao
       ) order by i.created_at)
-      from public.cardapio_exemplo_itens_pedido i where i.pedido_id = o.id
+      from public.deliave_itens_pedido i where i.pedido_id = o.id
     ), '[]'::jsonb),
     'historico', coalesce((
       select jsonb_agg(jsonb_build_object(
         'status_anterior', h.status_anterior, 'status_novo', h.status_novo, 'created_at', h.created_at
       ) order by h.created_at)
-      from public.cardapio_exemplo_historico_pedidos h where h.pedido_id = o.id
+      from public.deliave_historico_pedidos h where h.pedido_id = o.id
     ), '[]'::jsonb),
     'avaliacao', (
       select jsonb_build_object('nota', a.nota, 'comentario', a.comentario, 'aprovado', a.aprovado)
-      from public.cardapio_exemplo_avaliacoes a where a.pedido_id = o.id
+      from public.deliave_avaliacoes a where a.pedido_id = o.id
     )
   )
-  from public.cardapio_exemplo_pedidos o
+  from public.deliave_pedidos o
   where o.id = p_pedido_id and o.tracking_token = p_token;
 $$;
 
-revoke all on function public.cardapio_exemplo_get_pedido(uuid, uuid) from public;
-grant execute on function public.cardapio_exemplo_get_pedido(uuid, uuid) to anon, authenticated, service_role;
+revoke all on function public.deliave_get_pedido(uuid, uuid) from public;
+grant execute on function public.deliave_get_pedido(uuid, uuid) to anon, authenticated, service_role;
 
 notify pgrst, 'reload schema';

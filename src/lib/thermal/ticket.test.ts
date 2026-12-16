@@ -36,7 +36,7 @@ const payload: TicketPayload = {
   desconto: 0,
   total: 64,
   estabelecimento: {
-    nome: "BOM PA POXA",
+    nome: "DELIAVE EXPERIENCE",
     endereco: "Rua X",
     bairro: "Centro",
     cidade: "Salvador",

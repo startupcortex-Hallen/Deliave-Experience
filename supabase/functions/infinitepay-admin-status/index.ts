@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: db, error: dbError } = await admin
-      .from("cardapio_exemplo_pagamento_config")
+      .from("deliave_pagamento_config")
       .select("*")
       .eq("id", 1)
       .maybeSingle();
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
           await pingApi();
           const agora = new Date().toISOString();
           const { data: atualizado, error: updateError } = await admin
-            .from("cardapio_exemplo_pagamento_config")
+            .from("deliave_pagamento_config")
             .update({
               ultimo_teste_ok: true,
               ultimo_teste_em: agora,
@@ -81,7 +81,7 @@ Deno.serve(async (req) => {
         } catch (error) {
           const mensagem = safeErrorMessage(error, "Falha ao testar a comunicação com a InfinitePay.");
           const { data: atualizado } = await admin
-            .from("cardapio_exemplo_pagamento_config")
+            .from("deliave_pagamento_config")
             .update({
               ultimo_teste_ok: false,
               ultimo_teste_em: new Date().toISOString(),

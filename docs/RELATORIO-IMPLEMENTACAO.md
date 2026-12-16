@@ -32,8 +32,8 @@ Atualizado em 19/11/2026 após a auditoria e substituição do provedor de pagam
 
 ### Pagamentos
 
-- `supabase/migrations/202611180001_bompapoxa_pagamentos_impressao.sql`
-- `supabase/migrations/202611190001_bompapoxa_infinitepay.sql`
+- `supabase/migrations/202611180001_deliave-experience_pagamentos_impressao.sql`
+- `supabase/migrations/202611190001_deliave-experience_infinitepay.sql`
 - `supabase/functions/infinitepay-create-payment/index.ts`
 - `supabase/functions/infinitepay-sync-payment/index.ts`
 - `supabase/functions/infinitepay-webhook/index.ts`
@@ -68,12 +68,12 @@ Atualizado em 19/11/2026 após a auditoria e substituição do provedor de pagam
 
 ### Tabelas
 
-- `cardapio_exemplo_pagamento_config`
-- `cardapio_exemplo_pagamentos`
-- `cardapio_exemplo_pagamento_eventos`
-- `cardapio_exemplo_webhooks_processados`
-- `cardapio_exemplo_impressoras`
-- `cardapio_exemplo_fila_impressao`
+- `deliave_pagamento_config`
+- `deliave_pagamentos`
+- `deliave_pagamento_eventos`
+- `deliave_webhooks_processados`
+- `deliave_impressoras`
+- `deliave_fila_impressao`
 
 ### Campos neutros do gateway
 
@@ -92,18 +92,18 @@ Atualizado em 19/11/2026 após a auditoria e substituição do provedor de pagam
 
 ### RPCs
 
-- `cardapio_exemplo_pagamento_publico()`
-- `cardapio_exemplo_get_pedido()` com resumo do pagamento online
-- `cardapio_exemplo_criar_impressora`
-- `cardapio_exemplo_regenerar_token_impressora`
-- `cardapio_exemplo_agente_ping`
-- `cardapio_exemplo_agente_claim_jobs`
-- `cardapio_exemplo_agente_concluir`
-- `cardapio_exemplo_reprocessar_impressao`
-- `cardapio_exemplo_cancelar_impressao`
-- `cardapio_exemplo_enfileirar_reimpressao`
-- `cardapio_exemplo_enfileirar_teste`
-- `cardapio_exemplo_atualizar_payload_fila_pedido` (service role)
+- `deliave_pagamento_publico()`
+- `deliave_get_pedido()` com resumo do pagamento online
+- `deliave_criar_impressora`
+- `deliave_regenerar_token_impressora`
+- `deliave_agente_ping`
+- `deliave_agente_claim_jobs`
+- `deliave_agente_concluir`
+- `deliave_reprocessar_impressao`
+- `deliave_cancelar_impressao`
+- `deliave_enfileirar_reimpressao`
+- `deliave_enfileirar_teste`
+- `deliave_atualizar_payload_fila_pedido` (service role)
 
 ### Triggers
 

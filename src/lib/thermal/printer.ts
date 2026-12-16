@@ -231,7 +231,7 @@ export async function imprimirTeste(printer: SavedPrinter, nomeEstabelecimento: 
     {
       teste: true,
       gerado_em: new Date().toISOString(),
-      estabelecimento: { nome: nomeEstabelecimento || "BOM PA POXA" },
+      estabelecimento: { nome: nomeEstabelecimento || "DELIAVE EXPERIENCE" },
     },
     printer.width,
   );

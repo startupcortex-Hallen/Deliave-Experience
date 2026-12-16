@@ -1,6 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 
-const BUCKET = "cardapio-exemplo-imagens";
+const BUCKET = "deliave-imagens";
 export type PastaImagem = "logo" | "banners" | "categorias" | "produtos" | "combos";
 
 function idUnico(): string {

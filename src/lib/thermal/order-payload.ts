@@ -51,7 +51,7 @@ export function montarPayloadImpressao(pedido: Pedido, config?: Configuracoes): 
     total: pedido.total,
     cupom_codigo: pedido.cupom_codigo,
     estabelecimento: {
-      nome: config?.nome_estabelecimento ?? "BOM PA POXA",
+      nome: config?.nome_estabelecimento ?? "DELIAVE EXPERIENCE",
       endereco: config?.endereco ?? null,
       bairro: config?.bairro ?? null,
       cidade: config?.cidade ?? null,

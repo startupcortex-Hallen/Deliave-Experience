@@ -123,7 +123,7 @@ export function ComboModal({
   return (
     <Modal aberto={aberto} aoFechar={aoFechar} titulo={combo.nome} largura="max-w-2xl" className="theme-cinema">
       <div className="grid gap-6 sm:grid-cols-[0.9fr_1.1fr]">
-        <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0b]">
+        <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-white/10 bg-[#1D1B17]">
           <ImagemProduto url={combo.imagem_url} nome={combo.nome} />
         </div>
         <div>

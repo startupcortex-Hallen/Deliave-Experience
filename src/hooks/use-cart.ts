@@ -8,7 +8,7 @@ import {
   type ItemCarrinho,
 } from "@/lib/cart";
 
-const CHAVE = "bompapoxa.carrinho.v1";
+const CHAVE = "deliave-experience.carrinho.v1";
 
 function carregar(): ItemCarrinho[] {
   try {
@@ -63,7 +63,7 @@ export function useCarrinho() {
   return { itens, adicionar, alterar, remover, limpar, subtotal, quantidade };
 }
 
-export const chaveUltimoPedido = "bompapoxa.ultimoPedido.v1";
+export const chaveUltimoPedido = "deliave-experience.ultimoPedido.v1";
 
 export type UltimoPedido = { id: string; token: string; numero: number; criadoEm: string };
 

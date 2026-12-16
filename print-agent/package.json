@@ -1,9 +1,9 @@
 {
-  "name": "bompapoxa-print-agent",
+  "name": "deliave-experience-print-agent",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Agente local de impressão ESC/POS do BOM PA POXA",
+  "description": "Agente local de impressão ESC/POS do DELIAVE EXPERIENCE",
   "engines": {
     "node": ">=20"
   },

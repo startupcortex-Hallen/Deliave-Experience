@@ -1,24 +1,24 @@
-# BOM PA POXA — Cardápio digital
+# DELIAVE EXPERIENCE — Cardápio digital
 
-Sistema de cardápio digital e pedidos para a BOM PA POXA, em português brasileiro, com
+Sistema de cardápio digital e pedidos para a DELIAVE EXPERIENCE, em português brasileiro, com
 identidade visual própria, banco no Supabase e publicação estática no GitHub Pages.
 
-- Repositório: https://github.com/startupcortex-Hallen/bompapoxa
-- Publicação: https://startupcortex-hallen.github.io/bompapoxa/
+- Repositório: https://github.com/startupcortex-Hallen/Deliave-Experience
+- Publicação: https://startupcortex-hallen.github.io/Deliave-Experience/
 - Instagram informado: https://www.instagram.com/bom_pa_poxa/
 
 ## Estado da entrega
 
 O código está pronto, testado e publicado em
-https://startupcortex-hallen.github.io/bompapoxa/.
+https://startupcortex-hallen.github.io/Deliave-Experience/.
 
 O banco também foi provisionado no projeto Supabase `tbckigurtfwpgnuhrapr` via Management API:
 14 tabelas prefixadas, funções, triggers, 25 policies públicas + 4 policies de Storage, bucket
-`cardapio-exemplo-imagens` e um administrador inicial. Nenhuma credencial administrativa,
+`deliave-imagens` e um administrador inicial. Nenhuma credencial administrativa,
 Service Role Key ou Personal Access Token foi incluída no repositório.
 
 A página pública está no ar e carrega o Supabase real sem erros. Ela exibe o cardápio real da
-**BOM PA POXA – Hamburgueria & Kebaberia**, com preços e descrições informados pelo estabelecimento.
+**DELIAVE EXPERIENCE – Hamburgueria & Kebaberia**, com preços e descrições informados pelo estabelecimento.
 
 ## Cardápio real publicado
 
@@ -36,7 +36,7 @@ Arquivos:
 - [`supabase/seed-cardapio-real.sql`](supabase/seed-cardapio-real.sql) — fonte do catálogo real publicado.
 - [`supabase/seed-demo.sql`](supabase/seed-demo.sql) — conjunto antigo de demonstração; não execute sobre o cardápio real.
 - [`supabase/cleanup-demo.sql`](supabase/cleanup-demo.sql) — limpeza do conjunto de demonstração; não execute enquanto o cardápio real estiver ativo.
-- As imagens ficam no bucket `cardapio-exemplo-imagens`, nas pastas `produtos/`, `combos/` e `banners/`.
+- As imagens ficam no bucket `deliave-imagens`, nas pastas `produtos/`, `combos/` e `banners/`.
 
 Para trocar fotos, descrições, preços, gramaturas, grupos de escolha ou disponibilidade, use o
 painel administrativo. O upload de imagens de produtos e combos continua disponível no CRUD.
@@ -66,7 +66,7 @@ O cardápio público foi reestruturado como uma experiência cinematográfica in
 - Busca, modais, sacola, checkout e mapa noturno restilizados sem alterar a lógica de negócio existente.
 
 Cores, tipografia, logo e capa são configuráveis pelo painel. Enquanto a logo oficial não for
-enviada, o sistema usa um fallback tipográfico com o nome BOM PA POXA.
+enviada, o sistema usa um fallback tipográfico com o nome DELIAVE EXPERIENCE.
 
 ## O que o sistema faz
 
@@ -124,7 +124,7 @@ A integração está pronta para receber credenciais oficiais, mas **não foi ho
 
 ### Impressão automática ESC/POS
 
-- Fila persistente `cardapio_exemplo_fila_impressao`, alimentada por trigger após a criação bem-sucedida do pedido.
+- Fila persistente `deliave_fila_impressao`, alimentada por trigger após a criação bem-sucedida do pedido.
 - Snapshot completo do pedido, incluindo itens, adicionais, escolhas de combo, observações, endereço, pagamento, desconto e troco.
 - Agente local Node.js em `print-agent/`, com ESC/POS para 58 mm e 80 mm, USB via driver Windows ou rede TCP 9100.
 - Agente verifica a impressora antes de retirar a fila; se estiver desligada, os trabalhos permanecem pendentes.
@@ -186,7 +186,7 @@ src/
   lib/               tipos, consultas, mutações, formato, horários, tema e utilidades
   routes/            rotas TanStack Router
 supabase/
-  migrations/        migrations versionadas do BOM PA POXA
+  migrations/        migrations versionadas do DELIAVE EXPERIENCE
   README.md          passo a passo do banco, RLS, storage e administrador
 ```
 
@@ -207,8 +207,8 @@ VITE_SUPABASE_URL="https://tbckigurtfwpgnuhrapr.supabase.co"
 VITE_SUPABASE_ANON_KEY="sua-chave-publica-anon"
 ```
 
-A aplicação local fica em `http://localhost:5173/bompapoxa/` porque o build usa o caminho base
-`/bompapoxa/`.
+A aplicação local fica em `http://localhost:5173/Deliave-Experience/` porque o build usa o caminho base
+`/Deliave-Experience/`.
 
 Scripts:
 
@@ -241,17 +241,17 @@ o build do GitHub Pages.
 
 - Project ID: `tbckigurtfwpgnuhrapr`
 - URL: `https://tbckigurtfwpgnuhrapr.supabase.co`
-- Prefixo obrigatório de todos os objetos do cardápio: `cardapio_exemplo_`
-- Bucket: `cardapio-exemplo-imagens`
+- Prefixo obrigatório de todos os objetos do cardápio: `deliave_`
+- Bucket: `deliave-imagens`
 - Migrations:
-  - `supabase/migrations/202611170001_bompapoxa.sql` — schema principal, RLS, RPCs, Storage e seed inicial.
-  - `supabase/migrations/202611170002_bompapoxa_endereco_mapa.sql` — coordenadas de entrega e evolução das RPCs de pedido.
-  - `supabase/migrations/202611170003_bompapoxa_tipografia_cinema.sql` — opção de tipografia `bebas_figtree` na configuração pública.
-  - `supabase/migrations/202611170004_bompapoxa_combos_configuraveis.sql` — grupos e opções de escolha para combos configuráveis.
-  - `supabase/migrations/202611180001_bompapoxa_pagamentos_impressao.sql` — pagamentos online, eventos, webhooks, impressoras e fila de impressão.
-  - `supabase/migrations/202611190001_bompapoxa_infinitepay.sql` — transição do provedor de pagamentos online para a InfinitePay.
-  - `supabase/migrations/202611220001_bompapoxa_protege_pagamento_online.sql` — bloqueia confirmação manual de pagamentos online.
-  - `supabase/migrations/202612030001_bompapoxa_crud_admin.sql` — múltiplos turnos de horário, resposta de avaliações, estoque e triggers de baixa/devolução.
+  - `supabase/migrations/202611170001_deliave-experience.sql` — schema principal, RLS, RPCs, Storage e seed inicial.
+  - `supabase/migrations/202611170002_deliave-experience_endereco_mapa.sql` — coordenadas de entrega e evolução das RPCs de pedido.
+  - `supabase/migrations/202611170003_deliave-experience_tipografia_cinema.sql` — opção de tipografia `bebas_figtree` na configuração pública.
+  - `supabase/migrations/202611170004_deliave-experience_combos_configuraveis.sql` — grupos e opções de escolha para combos configuráveis.
+  - `supabase/migrations/202611180001_deliave-experience_pagamentos_impressao.sql` — pagamentos online, eventos, webhooks, impressoras e fila de impressão.
+  - `supabase/migrations/202611190001_deliave-experience_infinitepay.sql` — transição do provedor de pagamentos online para a InfinitePay.
+  - `supabase/migrations/202611220001_deliave-experience_protege_pagamento_online.sql` — bloqueia confirmação manual de pagamentos online.
+  - `supabase/migrations/202612030001_deliave-experience_crud_admin.sql` — múltiplos turnos de horário, resposta de avaliações, estoque e triggers de baixa/devolução.
 
 A migration não altera nem remove objetos de outros aplicativos do mesmo projeto. Ela cria
 tabelas, tipos, funções, triggers, índices, políticas RLS, bucket e dados iniciais mínimos com
@@ -283,10 +283,10 @@ Configuração necessária no GitHub:
 
 O build usa:
 
-- base `/bompapoxa/`
+- base `/Deliave-Experience/`
 - fallback de rotas em `public/404.html`
 - `.nojekyll`
-- `og:image` e links absolutos para `https://startupcortex-hallen.github.io/bompapoxa/`
+- `og:image` e links absolutos para `https://startupcortex-hallen.github.io/Deliave-Experience/`
 
 Se o repositório for renomeado, atualize `base` em `vite.config.ts`, o script de `public/404.html`,
 o `index.html` e as URLs absolutas do README.
@@ -338,5 +338,5 @@ o `index.html` e as URLs absolutas do README.
 ## Créditos
 
 Base funcional inicial: [THAAL](https://github.com/rummanhassan13/thaal), de Rumman Hassan.
-Adaptação para BOM PA POXA, tradução, identidade, banco no Supabase e publicação estática
+Adaptação para DELIAVE EXPERIENCE, tradução, identidade, banco no Supabase e publicação estática
 realizados neste repositório.

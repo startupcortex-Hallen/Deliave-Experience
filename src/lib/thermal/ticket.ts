@@ -233,7 +233,7 @@ function itemLinhas(item: TicketItem, largura: number): string[] {
 export function formatTicket(payload: TicketPayload, printerWidthMm = 80): string {
   const largura = larguraColunas(printerWidthMm);
   const sep = "-".repeat(largura);
-  const estabelecimento = texto(payload?.estabelecimento?.nome) || "BOM PA POXA";
+  const estabelecimento = texto(payload?.estabelecimento?.nome) || "DELIAVE EXPERIENCE";
   const linhas: string[] = [];
 
   const push = (...vals: unknown[]) => {
@@ -250,7 +250,7 @@ export function formatTicket(payload: TicketPayload, printerWidthMm = 80): strin
     linhas.push(sep);
     push("Se você está lendo este cupom, a impressora Bluetooth está funcionando.");
     linhas.push("");
-    linhas.push(centralizar("BOM PA POXA", largura));
+    linhas.push(centralizar("DELIAVE EXPERIENCE", largura));
     linhas.push(centralizar("Bom trabalho!", largura));
     linhas.push("");
     linhas.push("");

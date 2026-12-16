@@ -1,4 +1,4 @@
-# Impressão automática ESC/POS — BOM PA POXA
+# Impressão automática ESC/POS — DELIAVE EXPERIENCE
 
 > Impressão Bluetooth no celular/tablet: consulte [`impressao-bluetooth.md`](./impressao-bluetooth.md). O agente local descrito abaixo continua sendo a opção de impressão automática em um PC.
 
@@ -15,7 +15,7 @@ Pedido criado no PostgreSQL
 Trigger enfileira trabalho único
         │
         ▼
-cardapio_exemplo_fila_impressao (persistente)
+deliave_fila_impressao (persistente)
         │
         ▼
 Agente local no Windows consulta a fila
@@ -31,13 +31,13 @@ O painel administrativo lê a fila, mostra o estado da impressora, permite testa
 
 ## 2. Banco de dados
 
-Migration: `supabase/migrations/202611180001_bompapoxa_pagamentos_impressao.sql`.
+Migration: `supabase/migrations/202611180001_deliave-experience_pagamentos_impressao.sql`.
 
 ### Tabelas
 
-- `cardapio_exemplo_impressoras`
+- `deliave_impressoras`
   - nome, setor, largura (58/80), ativo, hash do token, último ping e informações do agente.
-- `cardapio_exemplo_fila_impressao`
+- `deliave_fila_impressao`
   - pedido, impressora, tipo, setor, `job_key` único, status, largura, snapshot JSON, tentativas, erro, reimpressão e datas.
 
 ### Estados da fila
@@ -66,20 +66,20 @@ Se o enfileiramento falhar, o trigger registra um `WARNING` e não impede a cria
 
 ### RPCs do agente
 
-- `cardapio_exemplo_agente_ping(token, info)` — valida token, atualiza último contato e informações da impressora.
-- `cardapio_exemplo_agente_claim_jobs(token, limite)` — retira trabalhos com `FOR UPDATE SKIP LOCKED`, marca `processando`, incrementa tentativas e devolve o payload.
-- `cardapio_exemplo_agente_concluir(token, job, sucesso, erro)` — marca `impresso` ou `erro`.
+- `deliave_agente_ping(token, info)` — valida token, atualiza último contato e informações da impressora.
+- `deliave_agente_claim_jobs(token, limite)` — retira trabalhos com `FOR UPDATE SKIP LOCKED`, marca `processando`, incrementa tentativas e devolve o payload.
+- `deliave_agente_concluir(token, job, sucesso, erro)` — marca `impresso` ou `erro`.
 
 As RPCs são `SECURITY DEFINER`, recebem apenas o token do dispositivo e não dão acesso direto às tabelas.
 
 ### RPCs administrativas
 
-- `cardapio_exemplo_criar_impressora(nome, largura, setor)` — gera token aleatório e devolve uma única vez.
-- `cardapio_exemplo_regenerar_token_impressora(id)` — invalida o token antigo.
-- `cardapio_exemplo_enfileirar_teste(impressora_id)` — cria cupom de teste.
-- `cardapio_exemplo_enfileirar_reimpressao(pedido_id)` — cria novo trabalho, marca `reimpressao` e grava `auth.uid()`.
-- `cardapio_exemplo_reprocessar_impressao(job_id)` — devolve trabalho com erro/cancelado para pendente.
-- `cardapio_exemplo_cancelar_impressao(job_id)` — cancela trabalho.
+- `deliave_criar_impressora(nome, largura, setor)` — gera token aleatório e devolve uma única vez.
+- `deliave_regenerar_token_impressora(id)` — invalida o token antigo.
+- `deliave_enfileirar_teste(impressora_id)` — cria cupom de teste.
+- `deliave_enfileirar_reimpressao(pedido_id)` — cria novo trabalho, marca `reimpressao` e grava `auth.uid()`.
+- `deliave_reprocessar_impressao(job_id)` — devolve trabalho com erro/cancelado para pendente.
+- `deliave_cancelar_impressao(job_id)` — cancela trabalho.
 
 ## 3. Conteúdo do cupom
 
@@ -183,7 +183,7 @@ Test-NetConnection 192.168.0.50 -Port 9100
 powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 ```
 
-O script cria uma tarefa agendada `BOM PA POXA - Impressora` com `ONLOGON`.
+O script cria uma tarefa agendada `DELIAVE EXPERIENCE - Impressora` com `ONLOGON`.
 
 Para remover:
 

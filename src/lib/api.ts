@@ -160,7 +160,7 @@ export async function fazerPedido(entrada: {
   observacoes?: string;
   cupom?: string;
 }): Promise<ResultadoPedido> {
-  const { data, error } = await supabase.rpc("cardapio_exemplo_place_order", {
+  const { data, error } = await supabase.rpc("deliave_place_order", {
     p_cliente_nome: entrada.clienteNome,
     p_cliente_telefone: entrada.clienteTelefone,
     p_cliente_email: entrada.clienteEmail ?? null,
@@ -193,7 +193,7 @@ export async function consultarPedido(
   pedidoId: string,
   token: string,
 ): Promise<StatusPedidoRastreio | null> {
-  const { data, error } = await supabase.rpc("cardapio_exemplo_get_pedido", {
+  const { data, error } = await supabase.rpc("deliave_get_pedido", {
     p_pedido_id: pedidoId,
     p_token: token,
   });
@@ -202,7 +202,7 @@ export async function consultarPedido(
 }
 
 export async function validarCupom(codigo: string, subtotal: number) {
-  const { data, error } = await supabase.rpc("cardapio_exemplo_validar_cupom", {
+  const { data, error } = await supabase.rpc("deliave_validar_cupom", {
     p_codigo: codigo,
     p_subtotal: subtotal,
   });
@@ -222,7 +222,7 @@ export async function avaliarPedido(entrada: {
   nota: number;
   comentario: string;
 }): Promise<void> {
-  const { error } = await supabase.rpc("cardapio_exemplo_submit_avaliacao", {
+  const { error } = await supabase.rpc("deliave_submit_avaliacao", {
     p_pedido_id: entrada.pedidoId,
     p_token: entrada.token,
     p_nome: entrada.nome,
@@ -246,7 +246,7 @@ export async function salvarCategoria(
   let imagemAnterior: string | null = null;
   if (dados.id) {
     const { data: anterior } = await supabase
-      .from("cardapio_exemplo_categorias")
+      .from("deliave_categorias")
       .select("imagem_url")
       .eq("id", dados.id)
       .maybeSingle();
@@ -254,12 +254,12 @@ export async function salvarCategoria(
   }
   const resposta = dados.id
     ? await supabase
-        .from("cardapio_exemplo_categorias")
+        .from("deliave_categorias")
         .update(registro)
         .eq("id", dados.id)
         .select("*")
         .single()
-    : await supabase.from("cardapio_exemplo_categorias").insert(registro).select("*").single();
+    : await supabase.from("deliave_categorias").insert(registro).select("*").single();
   if (resposta.error) falhar(resposta.error);
   if (imagemAnterior && imagemAnterior !== registro.imagem_url)
     await removerImagens([imagemAnterior]);
@@ -268,11 +268,11 @@ export async function salvarCategoria(
 
 export async function excluirCategoria(id: string): Promise<void> {
   const { data: anterior } = await supabase
-    .from("cardapio_exemplo_categorias")
+    .from("deliave_categorias")
     .select("imagem_url")
     .eq("id", id)
     .maybeSingle();
-  const { error } = await supabase.from("cardapio_exemplo_categorias").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_categorias").delete().eq("id", id);
   if (error) falhar(error);
   const imagem = (anterior as { imagem_url?: string | null } | null)?.imagem_url;
   if (imagem) await removerImagens([imagem]);
@@ -301,7 +301,7 @@ export async function salvarProduto(
   let anterior: { imagem_url: string | null; galeria: string[] | null } | null = null;
   if (dados.id) {
     const { data } = await supabase
-      .from("cardapio_exemplo_produtos")
+      .from("deliave_produtos")
       .select("imagem_url, galeria")
       .eq("id", dados.id)
       .maybeSingle();
@@ -309,12 +309,12 @@ export async function salvarProduto(
   }
   const resposta = dados.id
     ? await supabase
-        .from("cardapio_exemplo_produtos")
+        .from("deliave_produtos")
         .update(registro)
         .eq("id", dados.id)
         .select("*")
         .single()
-    : await supabase.from("cardapio_exemplo_produtos").insert(registro).select("*").single();
+    : await supabase.from("deliave_produtos").insert(registro).select("*").single();
   if (resposta.error) falhar(resposta.error);
   if (anterior) {
     const novas = new Set(
@@ -330,17 +330,17 @@ export async function salvarProduto(
 }
 
 export async function atualizarProduto(id: string, patch: Partial<Produto>): Promise<void> {
-  const { error } = await supabase.from("cardapio_exemplo_produtos").update(patch).eq("id", id);
+  const { error } = await supabase.from("deliave_produtos").update(patch).eq("id", id);
   if (error) falhar(error);
 }
 
 export async function excluirProduto(id: string): Promise<void> {
   const { data: anterior } = await supabase
-    .from("cardapio_exemplo_produtos")
+    .from("deliave_produtos")
     .select("imagem_url, galeria")
     .eq("id", id)
     .maybeSingle();
-  const { error } = await supabase.from("cardapio_exemplo_produtos").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_produtos").delete().eq("id", id);
   if (error) falhar(error);
   const registro = anterior as { imagem_url: string | null; galeria: string[] | null } | null;
   if (registro) await removerImagens([registro.imagem_url, ...(registro.galeria ?? [])]);
@@ -365,7 +365,7 @@ export async function salvarAdicional(
   let imagemAnterior: string | null = null;
   if (dados.id) {
     const { data: anterior } = await supabase
-      .from("cardapio_exemplo_adicionais")
+      .from("deliave_adicionais")
       .select("imagem_url")
       .eq("id", dados.id)
       .maybeSingle();
@@ -373,12 +373,12 @@ export async function salvarAdicional(
   }
   const resposta = dados.id
     ? await supabase
-        .from("cardapio_exemplo_adicionais")
+        .from("deliave_adicionais")
         .update(registro)
         .eq("id", dados.id)
         .select("*")
         .single()
-    : await supabase.from("cardapio_exemplo_adicionais").insert(registro).select("*").single();
+    : await supabase.from("deliave_adicionais").insert(registro).select("*").single();
   if (resposta.error) falhar(resposta.error);
   if (imagemAnterior && imagemAnterior !== registro.imagem_url)
     await removerImagens([imagemAnterior]);
@@ -387,11 +387,11 @@ export async function salvarAdicional(
 
 export async function excluirAdicional(id: string): Promise<void> {
   const { data: anterior } = await supabase
-    .from("cardapio_exemplo_adicionais")
+    .from("deliave_adicionais")
     .select("imagem_url")
     .eq("id", id)
     .maybeSingle();
-  const { error } = await supabase.from("cardapio_exemplo_adicionais").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_adicionais").delete().eq("id", id);
   if (error) falhar(error);
   const imagem = (anterior as { imagem_url?: string | null } | null)?.imagem_url;
   if (imagem) await removerImagens([imagem]);
@@ -419,13 +419,13 @@ export async function salvarCombo(
   let imagemAnterior: string | null = null;
   if (dados.id) {
     const { data: anterior } = await supabase
-      .from("cardapio_exemplo_combos")
+      .from("deliave_combos")
       .select("imagem_url")
       .eq("id", dados.id)
       .maybeSingle();
     imagemAnterior = (anterior as { imagem_url?: string | null } | null)?.imagem_url ?? null;
   }
-  const { data, error } = await supabase.rpc("cardapio_exemplo_admin_salvar_combo", {
+  const { data, error } = await supabase.rpc("deliave_admin_salvar_combo", {
     p_combo: {
       id: dados.id ?? null,
       nome: dados.nome,
@@ -443,14 +443,14 @@ export async function salvarCombo(
   const comboId = String(data);
 
   const { error: limparGruposError } = await supabase
-    .from("cardapio_exemplo_combo_grupos")
+    .from("deliave_combo_grupos")
     .delete()
     .eq("combo_id", comboId);
   if (limparGruposError) falhar(limparGruposError);
 
   for (const grupo of grupos) {
     const { data: grupoCriado, error: grupoError } = await supabase
-      .from("cardapio_exemplo_combo_grupos")
+      .from("deliave_combo_grupos")
       .insert({
         combo_id: comboId,
         nome: grupo.nome.trim(),
@@ -466,7 +466,7 @@ export async function salvarCombo(
 
     const opcoes = grupo.opcoes.filter((opcao) => Boolean(opcao.produto_id));
     if (!opcoes.length) continue;
-    const { error: opcoesError } = await supabase.from("cardapio_exemplo_combo_opcoes").insert(
+    const { error: opcoesError } = await supabase.from("deliave_combo_opcoes").insert(
       opcoes.map((opcao, indice) => ({
         grupo_id: String(grupoCriado.id),
         produto_id: opcao.produto_id,
@@ -485,11 +485,11 @@ export async function salvarCombo(
 
 export async function excluirCombo(id: string): Promise<void> {
   const { data: anterior } = await supabase
-    .from("cardapio_exemplo_combos")
+    .from("deliave_combos")
     .select("imagem_url")
     .eq("id", id)
     .maybeSingle();
-  const { error } = await supabase.from("cardapio_exemplo_combos").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_combos").delete().eq("id", id);
   if (error) falhar(error);
   const imagem = (anterior as { imagem_url?: string | null } | null)?.imagem_url;
   if (imagem) await removerImagens([imagem]);
@@ -507,7 +507,7 @@ export async function salvarBanner(dados: Partial<Banner> & { titulo: string }):
   let imagemAnterior: string | null = null;
   if (dados.id) {
     const { data: anterior } = await supabase
-      .from("cardapio_exemplo_banners")
+      .from("deliave_banners")
       .select("imagem_url")
       .eq("id", dados.id)
       .maybeSingle();
@@ -515,12 +515,12 @@ export async function salvarBanner(dados: Partial<Banner> & { titulo: string }):
   }
   const resposta = dados.id
     ? await supabase
-        .from("cardapio_exemplo_banners")
+        .from("deliave_banners")
         .update(registro)
         .eq("id", dados.id)
         .select("*")
         .single()
-    : await supabase.from("cardapio_exemplo_banners").insert(registro).select("*").single();
+    : await supabase.from("deliave_banners").insert(registro).select("*").single();
   if (resposta.error) falhar(resposta.error);
   if (imagemAnterior && imagemAnterior !== registro.imagem_url)
     await removerImagens([imagemAnterior]);
@@ -529,11 +529,11 @@ export async function salvarBanner(dados: Partial<Banner> & { titulo: string }):
 
 export async function excluirBanner(id: string): Promise<void> {
   const { data: anterior } = await supabase
-    .from("cardapio_exemplo_banners")
+    .from("deliave_banners")
     .select("imagem_url")
     .eq("id", id)
     .maybeSingle();
-  const { error } = await supabase.from("cardapio_exemplo_banners").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_banners").delete().eq("id", id);
   if (error) falhar(error);
   const imagem = (anterior as { imagem_url?: string | null } | null)?.imagem_url;
   if (imagem) await removerImagens([imagem]);
@@ -555,29 +555,29 @@ export async function salvarCupom(
   };
   const resposta = dados.id
     ? await supabase
-        .from("cardapio_exemplo_cupons")
+        .from("deliave_cupons")
         .update(registro)
         .eq("id", dados.id)
         .select("*")
         .single()
-    : await supabase.from("cardapio_exemplo_cupons").insert(registro).select("*").single();
+    : await supabase.from("deliave_cupons").insert(registro).select("*").single();
   if (resposta.error) falhar(resposta.error);
   return mapCupom(resposta.data as Row);
 }
 
 export async function excluirCupom(id: string): Promise<void> {
-  const { error } = await supabase.from("cardapio_exemplo_cupons").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_cupons").delete().eq("id", id);
   if (error) falhar(error);
 }
 
 export async function salvarConfiguracoes(patch: Partial<Configuracoes>): Promise<Configuracoes> {
   const { data: anterior } = await supabase
-    .from("cardapio_exemplo_configuracoes")
+    .from("deliave_configuracoes")
     .select("logo_url, banner_url")
     .eq("id", 1)
     .maybeSingle();
   const resposta = await supabase
-    .from("cardapio_exemplo_configuracoes")
+    .from("deliave_configuracoes")
     .update(patch)
     .eq("id", 1)
     .select("*")
@@ -602,7 +602,7 @@ export async function salvarHorarios(
     fecha: string | null;
   }[],
 ): Promise<Horario[]> {
-  const { data, error } = await supabase.rpc("cardapio_exemplo_salvar_horarios", {
+  const { data, error } = await supabase.rpc("deliave_salvar_horarios", {
     p_horarios: horarios,
   });
   if (error) falhar(error);
@@ -610,7 +610,7 @@ export async function salvarHorarios(
 }
 
 export async function atualizarStatusPedido(id: string, status: StatusPedido): Promise<void> {
-  const { error } = await supabase.from("cardapio_exemplo_pedidos").update({ status }).eq("id", id);
+  const { error } = await supabase.from("deliave_pedidos").update({ status }).eq("id", id);
   if (error) falhar(error);
 }
 
@@ -619,34 +619,34 @@ export async function atualizarPagamentoPedido(
   status_pagamento: StatusPagamento,
 ): Promise<void> {
   const { error } = await supabase
-    .from("cardapio_exemplo_pedidos")
+    .from("deliave_pedidos")
     .update({ status_pagamento })
     .eq("id", id);
   if (error) falhar(error);
 }
 
 export async function excluirPedido(id: string): Promise<void> {
-  const { error } = await supabase.from("cardapio_exemplo_pedidos").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_pedidos").delete().eq("id", id);
   if (error) falhar(error);
 }
 
 export async function aprovarAvaliacao(id: string, aprovado: boolean): Promise<void> {
   const { error } = await supabase
-    .from("cardapio_exemplo_avaliacoes")
+    .from("deliave_avaliacoes")
     .update({ aprovado })
     .eq("id", id);
   if (error) falhar(error);
 }
 
 export async function excluirAvaliacao(id: string): Promise<void> {
-  const { error } = await supabase.from("cardapio_exemplo_avaliacoes").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_avaliacoes").delete().eq("id", id);
   if (error) falhar(error);
 }
 
 export async function responderAvaliacao(id: string, resposta: string | null): Promise<void> {
   const texto = resposta?.trim() ?? "";
   const { error } = await supabase
-    .from("cardapio_exemplo_avaliacoes")
+    .from("deliave_avaliacoes")
     .update({
       resposta: texto || null,
       respondido_em: texto ? new Date().toISOString() : null,
@@ -656,12 +656,12 @@ export async function responderAvaliacao(id: string, resposta: string | null): P
 }
 
 export async function resetarUsosCupom(id: string): Promise<void> {
-  const { error } = await supabase.from("cardapio_exemplo_cupons").update({ usos: 0 }).eq("id", id);
+  const { error } = await supabase.from("deliave_cupons").update({ usos: 0 }).eq("id", id);
   if (error) falhar(error);
 }
 
 export async function excluirImpressora(id: string): Promise<void> {
-  const { error } = await supabase.from("cardapio_exemplo_impressoras").delete().eq("id", id);
+  const { error } = await supabase.from("deliave_impressoras").delete().eq("id", id);
   if (error) falhar(error);
 }
 
@@ -669,7 +669,7 @@ export async function atualizarNomePerfil(nome: string): Promise<void> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) throw new Error("Sessão expirada.");
   const { error } = await supabase
-    .from("cardapio_exemplo_perfis")
+    .from("deliave_perfis")
     .update({ nome: nome.trim() })
     .eq("id", auth.user.id);
   if (error) falhar(error);
@@ -681,7 +681,7 @@ export async function reordenar(
 ): Promise<void> {
   const resultados = await Promise.all(
     ids.map((id, indice) =>
-      supabase.from(`cardapio_exemplo_${tabela}`).update({ ordem: indice }).eq("id", id),
+      supabase.from(`deliave_${tabela}`).update({ ordem: indice }).eq("id", id),
     ),
   );
   const comErro = resultados.find((r) => r.error);
@@ -696,7 +696,7 @@ export async function atualizarConfiguracaoPagamento(
   patch: Partial<ConfiguracaoPagamento>,
 ): Promise<void> {
   const { error } = await supabase
-    .from("cardapio_exemplo_pagamento_config")
+    .from("deliave_pagamento_config")
     .update(patch)
     .eq("id", 1);
   if (error) falhar(error);
@@ -707,7 +707,7 @@ export async function criarImpressora(entrada: {
   largura_mm: 58 | 80;
   setor?: string;
 }): Promise<{ id: string; nome: string; setor: string; largura_mm: 58 | 80; token: string }> {
-  const { data, error } = await supabase.rpc("cardapio_exemplo_criar_impressora", {
+  const { data, error } = await supabase.rpc("deliave_criar_impressora", {
     p_nome: entrada.nome,
     p_largura_mm: entrada.largura_mm,
     p_setor: entrada.setor ?? "principal",
@@ -717,7 +717,7 @@ export async function criarImpressora(entrada: {
 }
 
 export async function regenerarTokenImpressora(id: string): Promise<string> {
-  const { data, error } = await supabase.rpc("cardapio_exemplo_regenerar_token_impressora", {
+  const { data, error } = await supabase.rpc("deliave_regenerar_token_impressora", {
     p_id: id,
   });
   if (error) falhar(error);
@@ -728,12 +728,12 @@ export async function atualizarImpressora(
   id: string,
   patch: { nome?: string; largura_mm?: 58 | 80; setor?: string; ativo?: boolean },
 ): Promise<void> {
-  const { error } = await supabase.from("cardapio_exemplo_impressoras").update(patch).eq("id", id);
+  const { error } = await supabase.from("deliave_impressoras").update(patch).eq("id", id);
   if (error) falhar(error);
 }
 
 export async function enfileirarTesteImpressao(impressoraId?: string | null): Promise<string> {
-  const { data, error } = await supabase.rpc("cardapio_exemplo_enfileirar_teste", {
+  const { data, error } = await supabase.rpc("deliave_enfileirar_teste", {
     p_impressora_id: impressoraId ?? null,
   });
   if (error) falhar(error);
@@ -741,7 +741,7 @@ export async function enfileirarTesteImpressao(impressoraId?: string | null): Pr
 }
 
 export async function enfileirarReimpressao(pedidoId: string): Promise<string> {
-  const { data, error } = await supabase.rpc("cardapio_exemplo_enfileirar_reimpressao", {
+  const { data, error } = await supabase.rpc("deliave_enfileirar_reimpressao", {
     p_pedido_id: pedidoId,
   });
   if (error) falhar(error);
@@ -749,11 +749,11 @@ export async function enfileirarReimpressao(pedidoId: string): Promise<string> {
 }
 
 export async function reprocessarImpressao(jobId: string): Promise<void> {
-  const { error } = await supabase.rpc("cardapio_exemplo_reprocessar_impressao", { p_id: jobId });
+  const { error } = await supabase.rpc("deliave_reprocessar_impressao", { p_id: jobId });
   if (error) falhar(error);
 }
 
 export async function cancelarImpressao(jobId: string): Promise<void> {
-  const { error } = await supabase.rpc("cardapio_exemplo_cancelar_impressao", { p_id: jobId });
+  const { error } = await supabase.rpc("deliave_cancelar_impressao", { p_id: jobId });
   if (error) falhar(error);
 }

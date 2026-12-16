@@ -145,7 +145,7 @@ export function ProdutoModal({
     >
       <div className="grid gap-6 md:grid-cols-[1fr_1.1fr]">
         <div>
-          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-[#0b0b0b]">
+          <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-[#1D1B17]">
             {imagem ? (
               <img src={imagem} alt={produto.nome} className="h-full w-full object-cover" />
             ) : (
@@ -154,7 +154,7 @@ export function ProdutoModal({
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
             <div className="absolute left-3 top-3 z-10 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 backdrop-blur">
               <BrandLogo
-                nome={nomeEstabelecimento ?? "BOM PA POXA"}
+                nome={nomeEstabelecimento ?? "DELIAVE EXPERIENCE"}
                 logoUrl={logoUrl}
                 compacto
                 className="[&>span]:text-lg"

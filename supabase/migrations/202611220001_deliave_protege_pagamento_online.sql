@@ -1,8 +1,8 @@
--- BOM PA POXA — protege pagamentos online contra alteração manual no painel.
+-- DELIAVE EXPERIENCE — protege pagamentos online contra alteração manual no painel.
 -- O status financeiro de pedidos InfinitePay só pode ser alterado pelo backend
 -- (service_role), nunca por um administrador autenticado no frontend.
 
-create or replace function public.cardapio_exemplo_proteger_pagamento_online()
+create or replace function public.deliave_proteger_pagamento_online()
 returns trigger
 language plpgsql
 security definer
@@ -29,7 +29,7 @@ begin
 end;
 $$;
 
-drop trigger if exists cardapio_exemplo_tg_protege_pagamento_online on public.cardapio_exemplo_pedidos;
-create trigger cardapio_exemplo_tg_protege_pagamento_online
-  before update of status_pagamento, pagamento_provedor on public.cardapio_exemplo_pedidos
-  for each row execute function public.cardapio_exemplo_proteger_pagamento_online();
+drop trigger if exists deliave_tg_protege_pagamento_online on public.deliave_pedidos;
+create trigger deliave_tg_protege_pagamento_online
+  before update of status_pagamento, pagamento_provedor on public.deliave_pedidos
+  for each row execute function public.deliave_proteger_pagamento_online();

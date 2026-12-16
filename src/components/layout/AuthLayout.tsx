@@ -27,7 +27,7 @@ export function AuthLayout({ children, titulo, subtitulo }: { children: ReactNod
             </p>
           </div>
           <div className="relative text-xs text-muted-foreground">
-            <p>BOM PA POXA • Acesso do estabelecimento</p>
+            <p>DELIAVE EXPERIENCE • Acesso do estabelecimento</p>
           </div>
         </div>
 

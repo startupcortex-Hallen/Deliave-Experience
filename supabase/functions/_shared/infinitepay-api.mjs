@@ -1,7 +1,7 @@
 import { safeErrorMessage } from "./infinitepay-core.mjs";
 
 const API_BASE = "https://api.checkout.infinitepay.io";
-const DEFAULT_APP_URL = "https://startupcortex-hallen.github.io/bompapoxa";
+const DEFAULT_APP_URL = "https://startupcortex-hallen.github.io/Deliave-Experience";
 
 export class InfinitepayError extends Error {
   constructor(message, status = 0, details = null) {

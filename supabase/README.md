@@ -1,17 +1,17 @@
-# Supabase — BOM PA POXA
+# Supabase — DELIAVE EXPERIENCE
 
 ## Visão geral
 
 Este projeto usa o projeto Supabase `tbckigurtfwpgnuhrapr`, que já pertence a outros aplicativos.
-Por isso, **todos** os objetos criados pelo cardápio usam o prefixo `cardapio_exemplo_`:
+Por isso, **todos** os objetos criados pelo cardápio usam o prefixo `deliave_`:
 
-- tabelas `cardapio_exemplo_*`
-- tipos `cardapio_exemplo_*`
-- funções `cardapio_exemplo_*`
-- triggers `cardapio_exemplo_tg_*`
-- índices `cardapio_exemplo_*_idx`
+- tabelas `deliave_*`
+- tipos `deliave_*`
+- funções `deliave_*`
+- triggers `deliave_tg_*`
+- índices `deliave_*_idx`
 - políticas RLS com nomes prefixados
-- bucket `cardapio-exemplo-imagens`
+- bucket `deliave-imagens`
 
 A migration não remove, renomeia ou altera tabelas de outros aplicativos. Ela apenas cria
 objetos novos e usa `IF NOT EXISTS`, `ON CONFLICT DO NOTHING` e `CREATE OR REPLACE` quando
@@ -20,17 +20,17 @@ adequado.
 ## Migration
 
 As migrations já foram aplicadas no projeto `tbckigurtfwpgnuhrapr` via Management API. Foram
-verificados 22 tabelas `cardapio_exemplo_*`, as funções, os triggers, as políticas, o bucket
-`cardapio-exemplo-imagens` e as colunas de coordenadas em `cardapio_exemplo_pedidos`.
+verificados 22 tabelas `deliave_*`, as funções, os triggers, as políticas, o bucket
+`deliave-imagens` e as colunas de coordenadas em `deliave_pedidos`.
 
 Para reaplicar em outro projeto ou recuperar o ambiente:
 
 1. Abra o projeto no Supabase.
 2. Vá em **SQL Editor**.
-3. Execute as migrations em `supabase/migrations/` na ordem dos nomes, incluindo a migration mais recente `202612030001_bompapoxa_crud_admin.sql`.
+3. Execute as migrations em `supabase/migrations/` na ordem dos nomes, incluindo a migration mais recente `202612030001_deliave-experience_crud_admin.sql`.
 4. Para o catálogo real, execute [`seed-cardapio-real.sql`](seed-cardapio-real.sql). O `seed-demo.sql` é apenas o conjunto antigo de demonstração.
-5. Confira em **Table Editor** as tabelas `cardapio_exemplo_*`.
-6. Confira em **Storage** o bucket `cardapio-exemplo-imagens`.
+5. Confira em **Table Editor** as tabelas `deliave_*`.
+6. Confira em **Storage** o bucket `deliave-imagens`.
 7. Confira em **Database > Policies** as políticas prefixadas.
 
 A migration pode ser executada novamente com segurança para recriar funções, triggers, índices e
@@ -49,12 +49,12 @@ O SQL abaixo permanece como alternativa de recuperação:
 2. No SQL Editor, execute:
 
 ```sql
-select public.cardapio_exemplo_promover_admin('seu-email@exemplo.com');
+select public.deliave_promover_admin('seu-email@exemplo.com');
 ```
 
-3. Acesse `/bompapoxa/login` e entre com esse usuário.
+3. Acesse `/Deliave-Experience/login` e entre com esse usuário.
 
-O trigger `cardapio_exemplo_guardar_papel_perfil` impede que um usuário autenticado comum altere
+O trigger `deliave_guardar_papel_perfil` impede que um usuário autenticado comum altere
 o próprio papel para `admin`. A função de promoção é executável apenas por `service_role`/postgres.
 A tela **Equipe** usa a Edge Function `admin-usuarios`, que valida o administrador e usa a
 `service_role` somente no servidor.
@@ -81,10 +81,10 @@ administrador.
 
 Em **Authentication > URL Configuration**:
 
-- **Site URL**: `https://startupcortex-hallen.github.io/bompapoxa/`
+- **Site URL**: `https://startupcortex-hallen.github.io/Deliave-Experience/`
 - **Redirect URLs**:
-  - `https://startupcortex-hallen.github.io/bompapoxa/redefinir-senha`
-  - `http://localhost:5173/bompapoxa/redefinir-senha`
+  - `https://startupcortex-hallen.github.io/Deliave-Experience/redefinir-senha`
+  - `http://localhost:5173/Deliave-Experience/redefinir-senha`
 
 Se o domínio ou o caminho base mudar, atualize essas URLs e o build.
 
@@ -96,40 +96,40 @@ exige login.
 
 | Tabela                               | Finalidade                                                          |
 | ------------------------------------ | ------------------------------------------------------------------- |
-| `cardapio_exemplo_perfis`            | Perfil e papel (`admin`/`cliente`) vinculado a `auth.users`         |
-| `cardapio_exemplo_configuracoes`     | Identidade, contato, entrega, pagamentos, cores e status da loja    |
-| `cardapio_exemplo_horarios`          | Funcionamento por dia da semana, com suporte a virada de meia-noite |
-| `cardapio_exemplo_categorias`        | Categorias do cardápio                                              |
-| `cardapio_exemplo_produtos`          | Produtos, preços, promoções, fotos, ingredientes e disponibilidade  |
-| `cardapio_exemplo_adicionais`        | Complementos por produto, com grupos, obrigatoriedade e limites     |
-| `cardapio_exemplo_combos`            | Combos e preço especial                                             |
-| `cardapio_exemplo_combo_itens`       | Produtos e quantidades de cada combo                                |
-| `cardapio_exemplo_banners`           | Banners e capas                                                     |
-| `cardapio_exemplo_cupons`            | Cupons percentuais ou de valor fixo                                 |
-| `cardapio_exemplo_pedidos`           | Pedidos, cliente, endereço, coordenadas, valores e status           |
-| `cardapio_exemplo_itens_pedido`      | Itens do pedido com preço e adicionais congelados                   |
-| `cardapio_exemplo_historico_pedidos` | Histórico de status                                                 |
-| `cardapio_exemplo_avaliacoes`        | Avaliações com moderação                                            |
+| `deliave_perfis`            | Perfil e papel (`admin`/`cliente`) vinculado a `auth.users`         |
+| `deliave_configuracoes`     | Identidade, contato, entrega, pagamentos, cores e status da loja    |
+| `deliave_horarios`          | Funcionamento por dia da semana, com suporte a virada de meia-noite |
+| `deliave_categorias`        | Categorias do cardápio                                              |
+| `deliave_produtos`          | Produtos, preços, promoções, fotos, ingredientes e disponibilidade  |
+| `deliave_adicionais`        | Complementos por produto, com grupos, obrigatoriedade e limites     |
+| `deliave_combos`            | Combos e preço especial                                             |
+| `deliave_combo_itens`       | Produtos e quantidades de cada combo                                |
+| `deliave_banners`           | Banners e capas                                                     |
+| `deliave_cupons`            | Cupons percentuais ou de valor fixo                                 |
+| `deliave_pedidos`           | Pedidos, cliente, endereço, coordenadas, valores e status           |
+| `deliave_itens_pedido`      | Itens do pedido com preço e adicionais congelados                   |
+| `deliave_historico_pedidos` | Histórico de status                                                 |
+| `deliave_avaliacoes`        | Avaliações com moderação                                            |
 
 ## Funções principais
 
 | Função                                | Acesso              | Finalidade                                                                                                 |
 | ------------------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `cardapio_exemplo_place_order`        | anon/authenticated  | Cria pedido com preços e disponibilidade validados no banco; aceita latitude/longitude no JSON de endereço |
-| `cardapio_exemplo_get_pedido`         | anon/authenticated  | Consulta pedido somente com id + token privado                                                             |
-| `cardapio_exemplo_validar_cupom`      | anon/authenticated  | Valida cupom e calcula desconto                                                                            |
-| `cardapio_exemplo_submit_avaliacao`   | anon/authenticated  | Envia avaliação vinculada ao token do pedido                                                               |
-| `cardapio_exemplo_esta_aberto`        | anon/authenticated  | Calcula status pelo fuso `America/Bahia`                                                                   |
-| `cardapio_exemplo_e_admin`            | authenticated       | Verifica papel de administrador                                                                            |
-| `cardapio_exemplo_promover_admin`     | service_role        | Promove usuário por e-mail                                                                                 |
-| `cardapio_exemplo_admin_salvar_combo` | authenticated/admin | Salva combo e itens de forma atômica                                                                       |
+| `deliave_place_order`        | anon/authenticated  | Cria pedido com preços e disponibilidade validados no banco; aceita latitude/longitude no JSON de endereço |
+| `deliave_get_pedido`         | anon/authenticated  | Consulta pedido somente com id + token privado                                                             |
+| `deliave_validar_cupom`      | anon/authenticated  | Valida cupom e calcula desconto                                                                            |
+| `deliave_submit_avaliacao`   | anon/authenticated  | Envia avaliação vinculada ao token do pedido                                                               |
+| `deliave_esta_aberto`        | anon/authenticated  | Calcula status pelo fuso `America/Bahia`                                                                   |
+| `deliave_e_admin`            | authenticated       | Verifica papel de administrador                                                                            |
+| `deliave_promover_admin`     | service_role        | Promove usuário por e-mail                                                                                 |
+| `deliave_admin_salvar_combo` | authenticated/admin | Salva combo e itens de forma atômica                                                                       |
 
 ## RLS resumida
 
 - Público: lê configurações, categorias ativas, produtos ativos, adicionais disponíveis, combos ativos, itens de combos ativos, banners ativos, horários e avaliações aprovadas.
 - Público: não lê pedidos, itens, histórico, cupons nem perfis; pedidos são acessados apenas por RPC com token.
 - Cliente autenticado comum: vê apenas o próprio perfil; não administra o cardápio.
-- Administrador: gerencia todas as tabelas do cardápio por políticas que verificam `cardapio_exemplo_e_admin()`.
+- Administrador: gerencia todas as tabelas do cardápio por políticas que verificam `deliave_e_admin()`.
 - Storage: leitura pública das imagens; escrita, atualização e exclusão apenas para administrador, limitadas ao bucket e às pastas `logo`, `banners`, `categorias`, `produtos` e `combos`.
 
 ## Validação realizada
@@ -174,28 +174,28 @@ Validação live no projeto Supabase real:
 - Alterar o e-mail do administrador inicial em **Authentication > Users** no Supabase.
 - Configurar as URLs de autenticação.
 - O catálogo real já está aplicado. Use o painel para trocar as imagens ilustrativas dos kebabs e dos combos Enrolado/Frangolino pelas fotos oficiais. Não execute `cleanup-demo.sql` com o cardápio real ativo.
-- Se desejar tempo real, habilitar a publicação Realtime das tabelas `cardapio_exemplo_pedidos` e `cardapio_exemplo_historico_pedidos` no painel; o frontend usa polling a cada 15 segundos por padrão.
+- Se desejar tempo real, habilitar a publicação Realtime das tabelas `deliave_pedidos` e `deliave_historico_pedidos` no painel; o frontend usa polling a cada 15 segundos por padrão.
 - Revogar ou rotacionar o Personal Access Token usado no provisionamento, pois ele foi compartilhado na conversa e não foi gravado no repositório.
 
 ## Pagamentos online e impressão (migrations 202611180001 e 202611190001)
 
-A migration `202611180001_bompapoxa_pagamentos_impressao.sql` adiciona:
+A migration `202611180001_deliave-experience_pagamentos_impressao.sql` adiciona:
 
-- `cardapio_exemplo_pagamento_config` — ativação do checkout online e último teste de comunicação.
-- `cardapio_exemplo_pagamentos` — tentativa idempotente por pedido, com IDs da InfinitePay, link do checkout, status e erro.
-- `cardapio_exemplo_pagamento_eventos` � hist�rico t�cnico sem dados de cart�o.
-- `cardapio_exemplo_webhooks_processados` � idempot�ncia de notifica��es.
-- `cardapio_exemplo_impressoras` � dispositivos, largura 58/80, token com hash e �ltimo ping.
-- `cardapio_exemplo_fila_impressao` � fila persistente com snapshot, tentativas, erro, reimpress�o e solicitante.
+- `deliave_pagamento_config` — ativação do checkout online e último teste de comunicação.
+- `deliave_pagamentos` — tentativa idempotente por pedido, com IDs da InfinitePay, link do checkout, status e erro.
+- `deliave_pagamento_eventos` � hist�rico t�cnico sem dados de cart�o.
+- `deliave_webhooks_processados` � idempot�ncia de notifica��es.
+- `deliave_impressoras` � dispositivos, largura 58/80, token com hash e �ltimo ping.
+- `deliave_fila_impressao` � fila persistente com snapshot, tentativas, erro, reimpress�o e solicitante.
 
 Fun��es principais:
 
-- `cardapio_exemplo_pagamento_publico()` — informa ao checkout se o pagamento online está habilitado.
-- `cardapio_exemplo_get_pedido()` � agora inclui o resumo do pagamento online.
-- RPCs do agente: `cardapio_exemplo_agente_ping`, `cardapio_exemplo_agente_claim_jobs`, `cardapio_exemplo_agente_concluir`.
+- `deliave_pagamento_publico()` — informa ao checkout se o pagamento online está habilitado.
+- `deliave_get_pedido()` � agora inclui o resumo do pagamento online.
+- RPCs do agente: `deliave_agente_ping`, `deliave_agente_claim_jobs`, `deliave_agente_concluir`.
 - RPCs administrativas de impressora, teste, reimpress�o, reprocessamento e cancelamento.
 
-A migration é não destrutiva. Edge Functions da InfinitePay ficam em `supabase/functions/` e os segredos devem ser cadastrados via `supabase secrets set`; consulte `docs/infinitepay.md` e `docs/impressao.md`. A migration `202611190001_bompapoxa_infinitepay.sql` remove as tentativas do provedor anterior e renomeia os campos para o novo gateway.
+A migration é não destrutiva. Edge Functions da InfinitePay ficam em `supabase/functions/` e os segredos devem ser cadastrados via `supabase secrets set`; consulte `docs/infinitepay.md` e `docs/impressao.md`. A migration `202611190001_deliave-experience_infinitepay.sql` remove as tentativas do provedor anterior e renomeia os campos para o novo gateway.
 
 ### RLS das novas tabelas
 

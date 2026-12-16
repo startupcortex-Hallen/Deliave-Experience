@@ -16,7 +16,7 @@ export function ComboCard({
   return (
     <article
       className={cn(
-        "group card-hover flex h-full min-w-0 flex-col overflow-hidden rounded-[1.4rem] border border-white/10 bg-[#141414] shadow-[0_24px_70px_-46px_rgba(0,0,0,0.95)]",
+        "group card-hover flex h-full min-w-0 flex-col overflow-hidden rounded-[1.4rem] border border-white/10 bg-[#28251F] shadow-[0_24px_70px_-46px_rgba(0,0,0,0.95)]",
         "hover:border-gold/45",
         !combo.disponivel && "opacity-75",
       )}
@@ -24,11 +24,11 @@ export function ComboCard({
       <button
         type="button"
         onClick={() => aoAbrir(combo)}
-        className="relative block aspect-[4/3] w-full overflow-hidden bg-[#0b0b0b] text-left"
+        className="relative block aspect-[4/3] w-full overflow-hidden bg-[#1D1B17] text-left"
         aria-label={`Ver ${combo.nome}`}
       >
         <ImagemProduto url={combo.imagem_url} nome={combo.nome} className="duration-700 group-hover:scale-[1.06]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#141414] via-transparent to-black/25" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#28251F] via-transparent to-black/25" />
         <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           <span className="rounded-full border border-gold/40 bg-black/45 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold backdrop-blur">
             Combo
@@ -68,7 +68,7 @@ export function ComboCard({
             }}
             aria-label={combo.grupos.length ? `Montar ${combo.nome}` : `Adicionar ${combo.nome} à sacola`}
             disabled={!combo.disponivel}
-            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shadow-[0_12px_30px_-14px_rgba(229,9,20,0.9)] transition hover:brightness-110 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white shadow-[0_12px_30px_-14px_rgba(177,138,74,0.9)] transition hover:brightness-110 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40"
           >
             <Plus className="h-3.5 w-3.5" />
             {combo.grupos.length ? "Montar" : "Adicionar"}

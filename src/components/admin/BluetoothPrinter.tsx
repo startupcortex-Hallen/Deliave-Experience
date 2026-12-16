@@ -50,7 +50,7 @@ export function BluetoothPrinter() {
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  const nomeEstabelecimento = configQuery.data?.configuracoes.nome_estabelecimento ?? "BOM PA POXA";
+  const nomeEstabelecimento = configQuery.data?.configuracoes.nome_estabelecimento ?? "DELIAVE EXPERIENCE";
 
   useEffect(() => {
     const salva = config.printer;

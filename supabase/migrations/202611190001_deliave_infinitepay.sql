@@ -1,4 +1,4 @@
--- BOM PA POXA — transição do provedor de pagamentos online para InfinitePay.
+-- DELIAVE EXPERIENCE — transição do provedor de pagamentos online para InfinitePay.
 -- Idempotente: pode rodar em bancos com o schema antigo ou no schema já novo.
 -- Remove as tentativas do provedor anterior e neutraliza os campos específicos.
 
@@ -11,16 +11,16 @@ begin
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamento_config'
+      and table_name = 'deliave_pagamento_config'
       and column_name = 'mercadopago_ativo'
   ) and not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamento_config'
+      and table_name = 'deliave_pagamento_config'
       and column_name = 'infinitepay_ativo'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamento_config rename column mercadopago_ativo to infinitepay_ativo';
-    update public.cardapio_exemplo_pagamento_config
+    execute 'alter table public.deliave_pagamento_config rename column mercadopago_ativo to infinitepay_ativo';
+    update public.deliave_pagamento_config
       set infinitepay_ativo = false,
           ultimo_teste_ok = false,
           ultimo_teste_em = null,
@@ -31,15 +31,15 @@ begin
   if not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamento_config'
+      and table_name = 'deliave_pagamento_config'
       and column_name = 'infinitepay_ativo'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamento_config add column infinitepay_ativo boolean not null default false';
+    execute 'alter table public.deliave_pagamento_config add column infinitepay_ativo boolean not null default false';
   end if;
 end;
 $$;
 
-alter table public.cardapio_exemplo_pagamento_config
+alter table public.deliave_pagamento_config
   drop column if exists pix_online_ativo,
   drop column if exists cartao_online_ativo;
 
@@ -47,35 +47,35 @@ alter table public.cardapio_exemplo_pagamento_config
 -- 2. Pedido: origem do pagamento
 -- ---------------------------------------------------------------------------
 
-alter table public.cardapio_exemplo_pedidos
-  drop constraint if exists cardapio_exemplo_pedidos_pagamento_provedor_check;
-alter table public.cardapio_exemplo_pedidos
-  drop constraint if exists cardapio_exemplo_pedidos_pagamento_online_tipo_check;
+alter table public.deliave_pedidos
+  drop constraint if exists deliave_pedidos_pagamento_provedor_check;
+alter table public.deliave_pedidos
+  drop constraint if exists deliave_pedidos_pagamento_online_tipo_check;
 
 -- ---------------------------------------------------------------------------
 -- 3. Pagamentos: remove o provedor anterior e renomeia os campos para o gateway
 -- ---------------------------------------------------------------------------
 
-alter table public.cardapio_exemplo_pagamentos
-  drop constraint if exists cardapio_exemplo_pagamentos_provedor_check;
-alter table public.cardapio_exemplo_pagamentos
-  drop constraint if exists cardapio_exemplo_pagamentos_tipo_check;
+alter table public.deliave_pagamentos
+  drop constraint if exists deliave_pagamentos_provedor_check;
+alter table public.deliave_pagamentos
+  drop constraint if exists deliave_pagamentos_tipo_check;
 
-delete from public.cardapio_exemplo_webhooks_processados
+delete from public.deliave_webhooks_processados
 where provedor = 'mercadopago';
 
-delete from public.cardapio_exemplo_pagamento_eventos
+delete from public.deliave_pagamento_eventos
 where pagamento_id in (
-    select id from public.cardapio_exemplo_pagamentos where provedor = 'mercadopago'
+    select id from public.deliave_pagamentos where provedor = 'mercadopago'
   )
   or pedido_id in (
-    select id from public.cardapio_exemplo_pedidos where pagamento_provedor = 'mercadopago'
+    select id from public.deliave_pedidos where pagamento_provedor = 'mercadopago'
   );
 
-delete from public.cardapio_exemplo_pagamentos
+delete from public.deliave_pagamentos
 where provedor = 'mercadopago';
 
-update public.cardapio_exemplo_pedidos
+update public.deliave_pedidos
 set pagamento_provedor = 'manual',
     pagamento_online_tipo = null
 where pagamento_provedor = 'mercadopago';
@@ -85,114 +85,114 @@ begin
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'status_mp'
   ) and not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'status_gateway'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamentos rename column status_mp to status_gateway';
+    execute 'alter table public.deliave_pagamentos rename column status_mp to status_gateway';
   end if;
 
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'mp_order_id'
   ) and not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'gateway_order_id'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamentos rename column mp_order_id to gateway_order_id';
+    execute 'alter table public.deliave_pagamentos rename column mp_order_id to gateway_order_id';
   end if;
 
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'mp_payment_id'
   ) and not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'gateway_payment_id'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamentos rename column mp_payment_id to gateway_payment_id';
+    execute 'alter table public.deliave_pagamentos rename column mp_payment_id to gateway_payment_id';
   end if;
 
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'mp_preference_id'
   ) and not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'gateway_checkout_id'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamentos rename column mp_preference_id to gateway_checkout_id';
+    execute 'alter table public.deliave_pagamentos rename column mp_preference_id to gateway_checkout_id';
   end if;
 
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'mp_external_reference'
   ) and not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'gateway_external_reference'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamentos rename column mp_external_reference to gateway_external_reference';
+    execute 'alter table public.deliave_pagamentos rename column mp_external_reference to gateway_external_reference';
   end if;
 
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'init_point'
   ) and not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'checkout_url'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamentos rename column init_point to checkout_url';
+    execute 'alter table public.deliave_pagamentos rename column init_point to checkout_url';
   end if;
 
   if not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'checkout_url'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamentos add column checkout_url text';
+    execute 'alter table public.deliave_pagamentos add column checkout_url text';
   end if;
 
   if not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_pagamentos'
+      and table_name = 'deliave_pagamentos'
       and column_name = 'receipt_url'
   ) then
-    execute 'alter table public.cardapio_exemplo_pagamentos add column receipt_url text';
+    execute 'alter table public.deliave_pagamentos add column receipt_url text';
   end if;
 end;
 $$;
 
-alter table public.cardapio_exemplo_pagamentos
+alter table public.deliave_pagamentos
   drop column if exists sandbox_init_point,
   drop column if exists qr_code,
   drop column if exists qr_code_base64,
   drop column if exists ticket_url;
 
-alter table public.cardapio_exemplo_pagamentos
+alter table public.deliave_pagamentos
   alter column provedor set default 'infinitepay',
   alter column tipo set default 'online';
 
@@ -200,56 +200,56 @@ do $$
 begin
   if not exists (
     select 1 from pg_constraint
-    where conname = 'cardapio_exemplo_pagamentos_provedor_check'
-      and conrelid = 'public.cardapio_exemplo_pagamentos'::regclass
+    where conname = 'deliave_pagamentos_provedor_check'
+      and conrelid = 'public.deliave_pagamentos'::regclass
   ) then
-    alter table public.cardapio_exemplo_pagamentos
-      add constraint cardapio_exemplo_pagamentos_provedor_check
+    alter table public.deliave_pagamentos
+      add constraint deliave_pagamentos_provedor_check
       check (provedor = 'infinitepay');
   end if;
 
   if not exists (
     select 1 from pg_constraint
-    where conname = 'cardapio_exemplo_pagamentos_tipo_check'
-      and conrelid = 'public.cardapio_exemplo_pagamentos'::regclass
+    where conname = 'deliave_pagamentos_tipo_check'
+      and conrelid = 'public.deliave_pagamentos'::regclass
   ) then
-    alter table public.cardapio_exemplo_pagamentos
-      add constraint cardapio_exemplo_pagamentos_tipo_check
+    alter table public.deliave_pagamentos
+      add constraint deliave_pagamentos_tipo_check
       check (tipo in ('online', 'pix', 'cartao'));
   end if;
 
   if not exists (
     select 1 from pg_constraint
-    where conname = 'cardapio_exemplo_pedidos_pagamento_provedor_check'
-      and conrelid = 'public.cardapio_exemplo_pedidos'::regclass
+    where conname = 'deliave_pedidos_pagamento_provedor_check'
+      and conrelid = 'public.deliave_pedidos'::regclass
   ) then
-    alter table public.cardapio_exemplo_pedidos
-      add constraint cardapio_exemplo_pedidos_pagamento_provedor_check
+    alter table public.deliave_pedidos
+      add constraint deliave_pedidos_pagamento_provedor_check
       check (pagamento_provedor in ('manual', 'infinitepay'));
   end if;
 
   if not exists (
     select 1 from pg_constraint
-    where conname = 'cardapio_exemplo_pedidos_pagamento_online_tipo_check'
-      and conrelid = 'public.cardapio_exemplo_pedidos'::regclass
+    where conname = 'deliave_pedidos_pagamento_online_tipo_check'
+      and conrelid = 'public.deliave_pedidos'::regclass
   ) then
-    alter table public.cardapio_exemplo_pedidos
-      add constraint cardapio_exemplo_pedidos_pagamento_online_tipo_check
+    alter table public.deliave_pedidos
+      add constraint deliave_pedidos_pagamento_online_tipo_check
       check (pagamento_online_tipo is null or pagamento_online_tipo in ('online', 'pix', 'cartao'));
   end if;
 end;
 $$;
 
-drop index if exists public.cardapio_exemplo_pagamentos_mp_order_idx;
-drop index if exists public.cardapio_exemplo_pagamentos_mp_payment_idx;
-drop index if exists public.cardapio_exemplo_pagamentos_preference_idx;
+drop index if exists public.deliave_pagamentos_mp_order_idx;
+drop index if exists public.deliave_pagamentos_mp_payment_idx;
+drop index if exists public.deliave_pagamentos_preference_idx;
 
-create index if not exists cardapio_exemplo_pagamentos_gateway_order_idx
-  on public.cardapio_exemplo_pagamentos (gateway_order_id);
-create index if not exists cardapio_exemplo_pagamentos_gateway_payment_idx
-  on public.cardapio_exemplo_pagamentos (gateway_payment_id);
-create index if not exists cardapio_exemplo_pagamentos_gateway_checkout_idx
-  on public.cardapio_exemplo_pagamentos (gateway_checkout_id);
+create index if not exists deliave_pagamentos_gateway_order_idx
+  on public.deliave_pagamentos (gateway_order_id);
+create index if not exists deliave_pagamentos_gateway_payment_idx
+  on public.deliave_pagamentos (gateway_payment_id);
+create index if not exists deliave_pagamentos_gateway_checkout_idx
+  on public.deliave_pagamentos (gateway_checkout_id);
 
 -- ---------------------------------------------------------------------------
 -- 4. Webhooks: verificação server-to-server no lugar da assinatura HMAC
@@ -260,36 +260,36 @@ begin
   if exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_webhooks_processados'
+      and table_name = 'deliave_webhooks_processados'
       and column_name = 'assinatura_valida'
   ) and not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_webhooks_processados'
+      and table_name = 'deliave_webhooks_processados'
       and column_name = 'verificado'
   ) then
-    execute 'alter table public.cardapio_exemplo_webhooks_processados rename column assinatura_valida to verificado';
+    execute 'alter table public.deliave_webhooks_processados rename column assinatura_valida to verificado';
   end if;
 
   if not exists (
     select 1 from information_schema.columns
     where table_schema = 'public'
-      and table_name = 'cardapio_exemplo_webhooks_processados'
+      and table_name = 'deliave_webhooks_processados'
       and column_name = 'verificado'
   ) then
-    execute 'alter table public.cardapio_exemplo_webhooks_processados add column verificado boolean not null default false';
+    execute 'alter table public.deliave_webhooks_processados add column verificado boolean not null default false';
   end if;
 end;
 $$;
 
-alter table public.cardapio_exemplo_webhooks_processados
+alter table public.deliave_webhooks_processados
   alter column provedor set default 'infinitepay';
 
 -- ---------------------------------------------------------------------------
 -- 5. Snapshot de impressão com campos neutros do gateway
 -- ---------------------------------------------------------------------------
 
-create or replace function public.cardapio_exemplo_payload_impressao(p_pedido_id uuid)
+create or replace function public.deliave_payload_impressao(p_pedido_id uuid)
 returns jsonb
 language sql
 stable
@@ -322,7 +322,7 @@ as $$
         'adicionais', i.adicionais,
         'observacao', i.observacao
       ) order by i.created_at)
-      from public.cardapio_exemplo_itens_pedido i
+      from public.deliave_itens_pedido i
       where i.pedido_id = p.id
     ), '[]'::jsonb),
     'observacoes', p.observacoes,
@@ -342,7 +342,7 @@ as $$
         'gateway_checkout_id', pg.gateway_checkout_id,
         'receipt_url', pg.receipt_url
       )
-      from public.cardapio_exemplo_pagamentos pg
+      from public.deliave_pagamentos pg
       where pg.pedido_id = p.id
       limit 1
     ),
@@ -361,26 +361,26 @@ as $$
       'whatsapp', c.whatsapp
     )
   )
-  from public.cardapio_exemplo_pedidos p
-  cross join public.cardapio_exemplo_configuracoes c
+  from public.deliave_pedidos p
+  cross join public.deliave_configuracoes c
   where p.id = p_pedido_id and c.id = 1;
 $$;
 
-revoke all on function public.cardapio_exemplo_payload_impressao(uuid) from public, anon, authenticated;
-grant execute on function public.cardapio_exemplo_payload_impressao(uuid) to service_role;
+revoke all on function public.deliave_payload_impressao(uuid) from public, anon, authenticated;
+grant execute on function public.deliave_payload_impressao(uuid) to service_role;
 
-update public.cardapio_exemplo_fila_impressao f
-set payload = public.cardapio_exemplo_payload_impressao(f.pedido_id)
+update public.deliave_fila_impressao f
+set payload = public.deliave_payload_impressao(f.pedido_id)
 where f.status = 'pendente'
   and f.reimpressao = false
   and f.pedido_id is not null
-  and public.cardapio_exemplo_payload_impressao(f.pedido_id) is not null;
+  and public.deliave_payload_impressao(f.pedido_id) is not null;
 
 -- ---------------------------------------------------------------------------
 -- 6. Configuração pública
 -- ---------------------------------------------------------------------------
 
-create or replace function public.cardapio_exemplo_pagamento_publico()
+create or replace function public.deliave_pagamento_publico()
 returns jsonb
 language sql
 stable
@@ -391,18 +391,18 @@ as $$
     'infinitepay_ativo', c.infinitepay_ativo,
     'online_ativo', c.infinitepay_ativo
   )
-  from public.cardapio_exemplo_pagamento_config c
+  from public.deliave_pagamento_config c
   where c.id = 1;
 $$;
 
-revoke all on function public.cardapio_exemplo_pagamento_publico() from public;
-grant execute on function public.cardapio_exemplo_pagamento_publico() to anon, authenticated, service_role;
+revoke all on function public.deliave_pagamento_publico() from public;
+grant execute on function public.deliave_pagamento_publico() to anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 7. Acompanhamento do pedido com pagamento online
 -- ---------------------------------------------------------------------------
 
-create or replace function public.cardapio_exemplo_get_pedido(p_pedido_id uuid, p_token uuid)
+create or replace function public.deliave_get_pedido(p_pedido_id uuid, p_token uuid)
 returns jsonb
 language sql
 stable
@@ -439,17 +439,17 @@ as $$
         'id', i.id, 'nome', i.nome, 'preco_unitario', i.preco_unitario,
         'quantidade', i.quantidade, 'adicionais', i.adicionais, 'observacao', i.observacao
       ) order by i.created_at)
-      from public.cardapio_exemplo_itens_pedido i where i.pedido_id = o.id
+      from public.deliave_itens_pedido i where i.pedido_id = o.id
     ), '[]'::jsonb),
     'historico', coalesce((
       select jsonb_agg(jsonb_build_object(
         'status_anterior', h.status_anterior, 'status_novo', h.status_novo, 'created_at', h.created_at
       ) order by h.created_at)
-      from public.cardapio_exemplo_historico_pedidos h where h.pedido_id = o.id
+      from public.deliave_historico_pedidos h where h.pedido_id = o.id
     ), '[]'::jsonb),
     'avaliacao', (
       select jsonb_build_object('nota', a.nota, 'comentario', a.comentario, 'aprovado', a.aprovado)
-      from public.cardapio_exemplo_avaliacoes a where a.pedido_id = o.id
+      from public.deliave_avaliacoes a where a.pedido_id = o.id
     ),
     'pagamento', (
       select jsonb_build_object(
@@ -468,14 +468,14 @@ as $$
         'erro', pg.ultimo_erro,
         'atualizado_em', pg.updated_at
       )
-      from public.cardapio_exemplo_pagamentos pg where pg.pedido_id = o.id limit 1
+      from public.deliave_pagamentos pg where pg.pedido_id = o.id limit 1
     )
   )
-  from public.cardapio_exemplo_pedidos o
+  from public.deliave_pedidos o
   where o.id = p_pedido_id and o.tracking_token = p_token;
 $$;
 
-revoke all on function public.cardapio_exemplo_get_pedido(uuid, uuid) from public;
-grant execute on function public.cardapio_exemplo_get_pedido(uuid, uuid) to anon, authenticated, service_role;
+revoke all on function public.deliave_get_pedido(uuid, uuid) from public;
+grant execute on function public.deliave_get_pedido(uuid, uuid) to anon, authenticated, service_role;
 
 notify pgrst, 'reload schema';

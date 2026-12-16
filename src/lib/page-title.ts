@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 
-const NOME = "BOM PA POXA";
+const NOME = "DELIAVE EXPERIENCE";
 
 export function useTitulo(titulo?: string, descricao?: string) {
   useEffect(() => {

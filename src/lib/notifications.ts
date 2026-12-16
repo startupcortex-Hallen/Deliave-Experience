@@ -1,5 +1,5 @@
-const CHAVE_SOM = "bompapoxa.admin.som.v1";
-const EVENTO_SOM = "bompapoxa:som-notificacao";
+const CHAVE_SOM = "deliave-experience.admin.som.v1";
+const EVENTO_SOM = "deliave-experience:som-notificacao";
 
 type AudioContextConstructor = typeof AudioContext;
 

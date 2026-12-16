@@ -5,7 +5,7 @@ export type ResultadoAdmin = { userId: string | null; admin: boolean; erroConfig
 export async function verificarAcessoAdmin(): Promise<ResultadoAdmin> {
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) return { userId: null, admin: false };
-  const { data: admin, error: rpcError } = await supabase.rpc("cardapio_exemplo_e_admin");
+  const { data: admin, error: rpcError } = await supabase.rpc("deliave_e_admin");
   if (rpcError) {
     const mensagem = rpcError.message ?? "";
     const erroConfiguracao =

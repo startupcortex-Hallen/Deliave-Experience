@@ -1,6 +1,6 @@
-# Agente local de impressão — BOM PA POXA
+# Agente local de impressão — DELIAVE EXPERIENCE
 
-Este agente roda no computador da loja, consulta a fila `cardapio_exemplo_fila_impressao` no Supabase e envia o cupom em ESC/POS para uma impressora térmica de 58 mm ou 80 mm.
+Este agente roda no computador da loja, consulta a fila `deliave_fila_impressao` no Supabase e envia o cupom em ESC/POS para uma impressora térmica de 58 mm ou 80 mm.
 
 Ele é independente do painel administrativo e não usa `window.print()`. A impressão automática continua funcionando mesmo com o navegador fechado, desde que o agente esteja em execução.
 
@@ -78,7 +78,7 @@ Com o PowerShell na pasta do agente:
 powershell -ExecutionPolicy Bypass -File .\install-windows.ps1
 ```
 
-O script registra uma tarefa agendada `BOM PA POXA - Impressora` para iniciar no logon do usuário atual. Isso é preferível a iniciar como serviço do sistema porque o driver da impressora pode estar associado à sessão do usuário.
+O script registra uma tarefa agendada `DELIAVE EXPERIENCE - Impressora` para iniciar no logon do usuário atual. Isso é preferível a iniciar como serviço do sistema porque o driver da impressora pode estar associado à sessão do usuário.
 
 Para remover:
 

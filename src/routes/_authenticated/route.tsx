@@ -7,7 +7,7 @@ export const Route = createFileRoute("/_authenticated")({
     if (error || !data.user) {
       throw redirect({ to: "/login", search: { redirect: location.pathname } });
     }
-    const { data: admin, error: erroAdmin } = await supabase.rpc("cardapio_exemplo_e_admin");
+    const { data: admin, error: erroAdmin } = await supabase.rpc("deliave_e_admin");
     if (erroAdmin) {
       await supabase.auth.signOut();
       throw redirect({ to: "/login", search: { erro: "configuracao" } });

@@ -4,7 +4,7 @@ Data: 19/11/2026.
 
 ## 1. Escopo
 
-Auditoria do fluxo de pagamento do BOM PA POXA antes e depois da troca do Mercado Pago pela InfinitePay:
+Auditoria do fluxo de pagamento do DELIAVE EXPERIENCE antes e depois da troca do Mercado Pago pela InfinitePay:
 
 - checkout público;
 - criação, consulta e confirmação de pagamento;
@@ -53,7 +53,7 @@ Auditoria do fluxo de pagamento do BOM PA POXA antes e depois da troca do Mercad
 - `infinitepay-admin-status`: valida admin, credenciais presentes e comunicação.
 - `_shared/infinitepay-api.mjs`: cliente HTTP da API.
 - `_shared/infinitepay-core.mjs`: payload, centavos, eventos, status e sanitização de erros.
-- Migration `202611190001_bompapoxa_infinitepay.sql`: transição idempotente do banco.
+- Migration `202611190001_deliave-experience_infinitepay.sql`: transição idempotente do banco.
 - `docs/infinitepay.md`: ativação, fluxo, testes, checklist e troubleshooting.
 
 ## 5. Decisões de arquitetura
@@ -97,8 +97,8 @@ A migration remove as tentativas do provedor antigo para eliminar os metadados d
 
 ### Banco
 
-- `supabase/migrations/202611180001_bompapoxa_pagamentos_impressao.sql`
-- `supabase/migrations/202611190001_bompapoxa_infinitepay.sql`
+- `supabase/migrations/202611180001_deliave-experience_pagamentos_impressao.sql`
+- `supabase/migrations/202611190001_deliave-experience_infinitepay.sql`
 
 ### Frontend
 

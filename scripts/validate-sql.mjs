@@ -3,14 +3,15 @@ import fs from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 
 const migrations = [
-  "supabase/migrations/202611170001_bompapoxa.sql",
-  "supabase/migrations/202611170002_bompapoxa_endereco_mapa.sql",
-  "supabase/migrations/202611170003_bompapoxa_tipografia_cinema.sql",
-  "supabase/migrations/202611170004_bompapoxa_combos_configuraveis.sql",
-  "supabase/migrations/202611180001_bompapoxa_pagamentos_impressao.sql",
-  "supabase/migrations/202611190001_bompapoxa_infinitepay.sql",
-  "supabase/migrations/202611220001_bompapoxa_protege_pagamento_online.sql",
-  "supabase/migrations/202612030001_bompapoxa_crud_admin.sql",
+  "supabase/migrations/202611170001_deliave.sql",
+  "supabase/migrations/202611170002_deliave_endereco_mapa.sql",
+  "supabase/migrations/202611170003_deliave_tipografia_cinema.sql",
+  "supabase/migrations/202611170004_deliave_combos_configuraveis.sql",
+  "supabase/migrations/202611180001_deliave_pagamentos_impressao.sql",
+  "supabase/migrations/202611190001_deliave_infinitepay.sql",
+  "supabase/migrations/202611220001_deliave_protege_pagamento_online.sql",
+  "supabase/migrations/202612030001_deliave_crud_admin.sql",
+  "supabase/migrations/202612160001_deliave_experiencia.sql",
 ];
 const db = new PGlite();
 
@@ -68,75 +69,75 @@ const today = new Date().toISOString();
 const tables = await db.query(`
   select table_name
   from information_schema.tables
-  where table_schema = 'public' and table_name like 'cardapio_exemplo_%'
+  where table_schema = 'public' and table_name like 'deliave_%'
 `);
-assert.equal(tables.rows.length, 22, "devem existir 22 tabelas prefixadas");
+assert.equal(tables.rows.length, 29, "devem existir 29 tabelas prefixadas");
 
 const settings = await db.query(
-  "select nome_estabelecimento, status_abertura from public.cardapio_exemplo_configuracoes",
+  "select nome_estabelecimento, status_abertura from public.deliave_configuracoes",
 );
-assert.equal(settings.rows[0].nome_estabelecimento, "BOM PA POXA");
+assert.equal(settings.rows[0].nome_estabelecimento, "DELIAVE EXPERIENCE");
 
 const categorias = await db.query(
-  "select nome from public.cardapio_exemplo_categorias order by ordem",
+  "select nome from public.deliave_categorias order by ordem",
 );
 assert.deepEqual(
   categorias.rows.map((row) => row.nome),
-  ["Pratos", "Bebidas", "Sobremesas"],
+  ["Carnes na Parrilla", "American BBQ", "Acompanhamentos", "Bebidas", "Sobremesas"],
 );
 
 await db.exec(`
   insert into auth.users (id, email, raw_user_meta_data)
   values
-    ('${adminId}', 'admin@bompapoxa.com', '{"full_name":"Admin"}'::jsonb),
+    ('${adminId}', 'admin@deliave.example', '{"full_name":"Admin"}'::jsonb),
     ('${clientId}', 'cliente@example.com', '{}'::jsonb);
 
-  select public.cardapio_exemplo_promover_admin('admin@bompapoxa.com');
+  select public.deliave_promover_admin('admin@deliave.example');
 
-  insert into public.cardapio_exemplo_horarios (dia_semana, sequencia, fechado, abre, fecha)
+  insert into public.deliave_horarios (dia_semana, sequencia, fechado, abre, fecha)
   select dia, 1, false, '00:00', '23:59'
   from generate_series(0, 6) as dia
   on conflict (dia_semana, sequencia) do update
   set fechado = false, abre = '00:00', fecha = '23:59';
-  update public.cardapio_exemplo_configuracoes set status_abertura = 'aberto';
+  update public.deliave_configuracoes set status_abertura = 'aberto';
 
-  insert into public.cardapio_exemplo_produtos (categoria_id, nome, preco, ativo, disponivel)
+  insert into public.deliave_produtos (categoria_id, nome, preco, ativo, disponivel)
   select id, 'Moqueca de peixe', 59.90, true, true
-  from public.cardapio_exemplo_categorias where nome = 'Pratos';
+  from public.deliave_categorias where nome = 'Carnes na Parrilla';
 
-  insert into public.cardapio_exemplo_adicionais (produto_id, nome, preco, grupo, min_qtd, max_qtd, disponivel)
+  insert into public.deliave_adicionais (produto_id, nome, preco, grupo, min_qtd, max_qtd, disponivel)
   select id, 'Farofa extra', 3.50, 'Extras', 0, 3, true
-  from public.cardapio_exemplo_produtos where nome = 'Moqueca de peixe';
+  from public.deliave_produtos where nome = 'Moqueca de peixe';
 
-  insert into public.cardapio_exemplo_combos (nome, preco, ativo, disponivel)
+  insert into public.deliave_combos (nome, preco, ativo, disponivel)
   values ('Combo da casa', 69.90, true, true);
-  insert into public.cardapio_exemplo_combo_itens (combo_id, produto_id, quantidade)
+  insert into public.deliave_combo_itens (combo_id, produto_id, quantidade)
   select c.id, p.id, 1
-  from public.cardapio_exemplo_combos c, public.cardapio_exemplo_produtos p
+  from public.deliave_combos c, public.deliave_produtos p
   where c.nome = 'Combo da casa' and p.nome = 'Moqueca de peixe';
 
-  insert into public.cardapio_exemplo_cupons (codigo, tipo, valor, pedido_minimo, ativo)
+  insert into public.deliave_cupons (codigo, tipo, valor, pedido_minimo, ativo)
   values ('BEMVINDO10', 'percentual', 10, 30, true);
 `);
 
-const perfil = await db.query("select papel from public.cardapio_exemplo_perfis where id = $1", [
+const perfil = await db.query("select papel from public.deliave_perfis where id = $1", [
   adminId,
 ]);
 assert.equal(perfil.rows[0].papel, "admin", "promoção de administrador deve funcionar");
 
-const aberto = await db.query("select public.cardapio_exemplo_esta_aberto() as aberto");
+const aberto = await db.query("select public.deliave_esta_aberto() as aberto");
 assert.equal(aberto.rows[0].aberto, true);
 
 const cupom = await db.query(
-  "select * from public.cardapio_exemplo_validar_cupom('BEMVINDO10', 100)",
+  "select * from public.deliave_validar_cupom('BEMVINDO10', 100)",
 );
 assert.equal(cupom.rows[0].valido, true);
 assert.equal(Number(cupom.rows[0].desconto), 10);
 
 const produto = await db.query(
-  "select id from public.cardapio_exemplo_produtos where nome = 'Moqueca de peixe'",
+  "select id from public.deliave_produtos where nome = 'Moqueca de peixe'",
 );
-const adicional = await db.query("select id from public.cardapio_exemplo_adicionais limit 1");
+const adicional = await db.query("select id from public.deliave_adicionais limit 1");
 const itens = JSON.stringify([
   {
     produto_id: produto.rows[0].id,
@@ -156,7 +157,7 @@ const endereco = JSON.stringify({
 });
 
 const pedido = await db.query(
-  `select * from public.cardapio_exemplo_place_order(
+  `select * from public.deliave_place_order(
     'Cliente Teste', '(71) 99999-9999', 'cliente@example.com', 'delivery', $1::jsonb, $2::jsonb, 'pix', null, 'Teste', 'BEMVINDO10'
   )`,
   [endereco, itens],
@@ -167,14 +168,14 @@ assert.equal(Number(criado.subtotal), 126.8);
 assert.equal(Number(criado.desconto), 12.68);
 assert.equal(Number(criado.total), 114.12);
 
-const consulta = await db.query("select * from public.cardapio_exemplo_get_pedido($1, $2)", [
+const consulta = await db.query("select * from public.deliave_get_pedido($1, $2)", [
   criado.pedido_id,
   criado.tracking_token,
 ]);
 const payload =
-  typeof consulta.rows[0].cardapio_exemplo_get_pedido === "string"
-    ? JSON.parse(consulta.rows[0].cardapio_exemplo_get_pedido)
-    : consulta.rows[0].cardapio_exemplo_get_pedido;
+  typeof consulta.rows[0].deliave_get_pedido === "string"
+    ? JSON.parse(consulta.rows[0].deliave_get_pedido)
+    : consulta.rows[0].deliave_get_pedido;
 assert.equal(payload.status, "novo");
 assert.equal(payload.itens.length, 1);
 assert.equal(payload.historico.length, 1);
@@ -182,16 +183,16 @@ assert.equal(Number(payload.endereco.latitude), -12.9777);
 assert.equal(Number(payload.endereco.longitude), -38.5016);
 
 await db.exec(
-  `update public.cardapio_exemplo_pedidos set status = 'em_preparo' where id = '${criado.pedido_id}'`,
+  `update public.deliave_pedidos set status = 'em_preparo' where id = '${criado.pedido_id}'`,
 );
-const consulta2 = await db.query("select * from public.cardapio_exemplo_get_pedido($1, $2)", [
+const consulta2 = await db.query("select * from public.deliave_get_pedido($1, $2)", [
   criado.pedido_id,
   criado.tracking_token,
 ]);
 const payload2 =
-  typeof consulta2.rows[0].cardapio_exemplo_get_pedido === "string"
-    ? JSON.parse(consulta2.rows[0].cardapio_exemplo_get_pedido)
-    : consulta2.rows[0].cardapio_exemplo_get_pedido;
+  typeof consulta2.rows[0].deliave_get_pedido === "string"
+    ? JSON.parse(consulta2.rows[0].deliave_get_pedido)
+    : consulta2.rows[0].deliave_get_pedido;
 assert.equal(payload2.historico.length, 2, "histórico deve registrar mudança de status");
 
 async function as(role, sub, fn) {
@@ -221,7 +222,7 @@ async function contar(tabela, role, sub) {
 
 const pedidoAnon = await as("anon", null, async () => {
   const resposta = await db.query(
-    "select * from public.cardapio_exemplo_place_order('Cliente Anon', '(71) 98888-8888', null, 'retirada', null, $1::jsonb, 'pix', null, null, null)",
+    "select * from public.deliave_place_order('Cliente Anon', '(71) 98888-8888', null, 'retirada', null, $1::jsonb, 'pix', null, null, null)",
     [
       JSON.stringify([
         { produto_id: produto.rows[0].id, quantidade: 1, adicionais: [adicional.rows[0].id] },
@@ -233,24 +234,24 @@ const pedidoAnon = await as("anon", null, async () => {
 assert.equal(pedidoAnon.numero, 1002, "pedido anônimo deve ser permitido");
 
 await db.exec(`
-  insert into public.cardapio_exemplo_avaliacoes (pedido_id, cliente_nome, nota, comentario, aprovado)
+  insert into public.deliave_avaliacoes (pedido_id, cliente_nome, nota, comentario, aprovado)
   values
     ('${criado.pedido_id}', 'Cliente', 5, 'Muito bom', true),
     ('${pedidoAnon.pedido_id}', 'Cliente', 4, 'Aguardando', false);
 `);
 
-assert.equal(await contar("cardapio_exemplo_configuracoes", "anon", null), 1);
-assert.equal(await contar("cardapio_exemplo_categorias", "anon", null), 3);
-assert.equal(await contar("cardapio_exemplo_produtos", "anon", null), 1);
-assert.match(String(await contar("cardapio_exemplo_pedidos", "anon", null)), /^negado:/);
-assert.match(String(await contar("cardapio_exemplo_cupons", "anon", null)), /^negado:/);
-assert.equal(await contar("cardapio_exemplo_avaliacoes", "anon", null), 1);
+assert.equal(await contar("deliave_configuracoes", "anon", null), 1);
+assert.equal(await contar("deliave_categorias", "anon", null), 5);
+assert.equal(await contar("deliave_produtos", "anon", null), 1);
+assert.match(String(await contar("deliave_pedidos", "anon", null)), /^negado:/);
+assert.match(String(await contar("deliave_cupons", "anon", null)), /^negado:/);
+assert.equal(await contar("deliave_avaliacoes", "anon", null), 1);
 
 async function inserirCategoria(role, sub) {
   return as(role, sub, async () => {
     try {
       await db.exec(
-        `insert into public.cardapio_exemplo_categorias (nome) values ('Teste ${role} ${today}')`,
+        `insert into public.deliave_categorias (nome) values ('Teste ${role} ${today}')`,
       );
       return "permitido";
     } catch (erro) {
@@ -264,7 +265,7 @@ assert.equal(await inserirCategoria("authenticated", adminId), "permitido");
 
 const comboCriado = await as("authenticated", adminId, async () => {
   const resposta = await db.query(
-    "select public.cardapio_exemplo_admin_salvar_combo($1::jsonb, $2::jsonb) as id",
+    "select public.deliave_admin_salvar_combo($1::jsonb, $2::jsonb) as id",
     [
       JSON.stringify({
         nome: "Combo teste",
@@ -285,7 +286,7 @@ assert.ok(comboCriado, "administrador deve salvar combo de forma atômica");
 
 const comboCliente = await as("authenticated", clientId, async () => {
   try {
-    await db.query("select public.cardapio_exemplo_admin_salvar_combo($1::jsonb, $2::jsonb)", [
+    await db.query("select public.deliave_admin_salvar_combo($1::jsonb, $2::jsonb)", [
       JSON.stringify({ nome: "Combo cliente", preco: 10 }),
       JSON.stringify([{ produto_id: produto.rows[0].id, quantidade: 1 }]),
     ]);
@@ -298,7 +299,7 @@ assert.match(comboCliente, /^negado:/, "cliente não pode salvar combo");
 
 const autopromocao = await as("authenticated", clientId, async () => {
   try {
-    await db.exec("select public.cardapio_exemplo_promover_admin('cliente@example.com')");
+    await db.exec("select public.deliave_promover_admin('cliente@example.com')");
     return "permitido";
   } catch (erro) {
     return `negado:${erro.code}`;
@@ -309,7 +310,7 @@ assert.match(autopromocao, /^negado:/, "cliente não pode se promover");
 const inserirPerfilAdmin = await as("authenticated", clientId, async () => {
   try {
     await db.exec(
-      `insert into public.cardapio_exemplo_perfis (id, nome, papel) values ('${clientId}', 'Cliente', 'admin')`,
+      `insert into public.deliave_perfis (id, nome, papel) values ('${clientId}', 'Cliente', 'admin')`,
     );
     return "permitido";
   } catch (erro) {
@@ -321,7 +322,7 @@ assert.match(inserirPerfilAdmin, /^negado:/, "cliente não pode inserir perfil a
 const alterarPapel = await as("authenticated", clientId, async () => {
   try {
     await db.exec(
-      `update public.cardapio_exemplo_perfis set papel = 'admin' where id = '${clientId}'`,
+      `update public.deliave_perfis set papel = 'admin' where id = '${clientId}'`,
     );
     return "permitido";
   } catch (erro) {
@@ -334,7 +335,7 @@ async function upload(role, sub) {
   return as(role, sub, async () => {
     try {
       await db.exec(
-        `insert into storage.objects (bucket_id, name) values ('cardapio-exemplo-imagens', 'produtos/teste.webp')`,
+        `insert into storage.objects (bucket_id, name) values ('deliave-imagens', 'produtos/teste.webp')`,
       );
       return "permitido";
     } catch (erro) {
@@ -345,15 +346,15 @@ async function upload(role, sub) {
 assert.match(await upload("authenticated", clientId), /^negado:/);
 assert.equal(await upload("authenticated", adminId), "permitido");
 
-assert.equal(await contar("cardapio_exemplo_pedidos", "authenticated", clientId), 0);
-assert.equal(await contar("cardapio_exemplo_pedidos", "authenticated", adminId), 2);
+assert.equal(await contar("deliave_pedidos", "authenticated", clientId), 0);
+assert.equal(await contar("deliave_pedidos", "authenticated", adminId), 2);
 
 // ---------------------------------------------------------------------------
 // Pagamentos online e impressão
 // ---------------------------------------------------------------------------
 
 const filaInicial = await db.query(
-  "select count(*)::int as total from public.cardapio_exemplo_fila_impressao where pedido_id = $1",
+  "select count(*)::int as total from public.deliave_fila_impressao where pedido_id = $1",
   [criado.pedido_id],
 );
 assert.equal(
@@ -363,7 +364,7 @@ assert.equal(
 );
 
 const jobAutomatico = await db.query(
-  "select id, job_key, status, payload from public.cardapio_exemplo_fila_impressao where pedido_id = $1",
+  "select id, job_key, status, payload from public.deliave_fila_impressao where pedido_id = $1",
   [criado.pedido_id],
 );
 assert.equal(jobAutomatico.rows[0].status, "pendente");
@@ -372,7 +373,7 @@ assert.equal(jobAutomatico.rows[0].payload.itens.length, 1);
 assert.equal(jobAutomatico.rows[0].payload.itens[0].adicionais[0].nome, "Farofa extra");
 
 const pagamentoPublicoInicial = await as("anon", null, async () => {
-  const resposta = await db.query("select public.cardapio_exemplo_pagamento_publico() as config");
+  const resposta = await db.query("select public.deliave_pagamento_publico() as config");
   return resposta.rows[0].config;
 });
 assert.equal(pagamentoPublicoInicial.infinitepay_ativo, false);
@@ -380,7 +381,7 @@ assert.equal(pagamentoPublicoInicial.online_ativo, false);
 
 const impressora = await as("authenticated", adminId, async () => {
   const resposta = await db.query(
-    "select public.cardapio_exemplo_criar_impressora('Impressora teste', 80, 'principal') as dados",
+    "select public.deliave_criar_impressora('Impressora teste', 80, 'principal') as dados",
   );
   return resposta.rows[0].dados;
 });
@@ -389,7 +390,7 @@ assert.equal(impressora.largura_mm, 80);
 
 const tokenInvalido = await as("anon", null, async () => {
   try {
-    await db.query("select * from public.cardapio_exemplo_agente_claim_jobs('token-invalido', 5)");
+    await db.query("select * from public.deliave_agente_claim_jobs('token-invalido', 5)");
     return "permitido";
   } catch (erro) {
     return `negado:${erro.code}`;
@@ -399,7 +400,7 @@ assert.match(tokenInvalido, /^negado:/, "token inválido não pode retirar traba
 
 const trabalhos = await as("anon", null, async () => {
   const resposta = await db.query(
-    "select * from public.cardapio_exemplo_agente_claim_jobs($1, 5)",
+    "select * from public.deliave_agente_claim_jobs($1, 5)",
     [impressora.token],
   );
   return resposta.rows;
@@ -412,14 +413,14 @@ const primeiroJob = trabalhos.find((job) => job.pedido_id === criado.pedido_id);
 assert.ok(primeiroJob, "trabalho do pedido principal deve estar na fila");
 
 await as("anon", null, async () => {
-  await db.query("select public.cardapio_exemplo_agente_concluir($1, $2, true, null)", [
+  await db.query("select public.deliave_agente_concluir($1, $2, true, null)", [
     impressora.token,
     primeiroJob.id,
   ]);
 });
 
 const jobImpresso = await db.query(
-  "select status, completed_at, tentativas from public.cardapio_exemplo_fila_impressao where id = $1",
+  "select status, completed_at, tentativas from public.deliave_fila_impressao where id = $1",
   [primeiroJob.id],
 );
 assert.equal(jobImpresso.rows[0].status, "impresso");
@@ -428,14 +429,14 @@ assert.equal(jobImpresso.rows[0].tentativas, 1);
 
 const reimpressao = await as("authenticated", adminId, async () => {
   const resposta = await db.query(
-    "select public.cardapio_exemplo_enfileirar_reimpressao($1) as id",
+    "select public.deliave_enfileirar_reimpressao($1) as id",
     [criado.pedido_id],
   );
   return resposta.rows[0].id;
 });
 assert.ok(reimpressao);
 const jobReimpresso = await db.query(
-  "select reimpressao, solicitado_por, status from public.cardapio_exemplo_fila_impressao where id = $1",
+  "select reimpressao, solicitado_por, status from public.deliave_fila_impressao where id = $1",
   [reimpressao],
 );
 assert.equal(jobReimpresso.rows[0].reimpressao, true);
@@ -443,13 +444,13 @@ assert.equal(jobReimpresso.rows[0].solicitado_por, adminId);
 assert.equal(jobReimpresso.rows[0].status, "pendente");
 
 const jobTeste = await as("authenticated", adminId, async () => {
-  const resposta = await db.query("select public.cardapio_exemplo_enfileirar_teste($1) as id", [
+  const resposta = await db.query("select public.deliave_enfileirar_teste($1) as id", [
     impressora.id,
   ]);
   return resposta.rows[0].id;
 });
 const jobTesteRow = await db.query(
-  "select tipo, payload from public.cardapio_exemplo_fila_impressao where id = $1",
+  "select tipo, payload from public.deliave_fila_impressao where id = $1",
   [jobTeste],
 );
 assert.equal(jobTesteRow.rows[0].tipo, "teste");
@@ -458,7 +459,7 @@ assert.equal(jobTesteRow.rows[0].payload.teste, true);
 const inserirFilaCliente = await as("authenticated", clientId, async () => {
   try {
     await db.exec(
-      `insert into public.cardapio_exemplo_fila_impressao (job_key, payload) values ('cliente:${today}', '{}'::jsonb)`,
+      `insert into public.deliave_fila_impressao (job_key, payload) values ('cliente:${today}', '{}'::jsonb)`,
     );
     return "permitido";
   } catch (erro) {
@@ -472,41 +473,41 @@ assert.match(
 );
 
 await db.exec(`
-  insert into public.cardapio_exemplo_pagamentos
+  insert into public.deliave_pagamentos
     (pedido_id, ambiente, tipo, status, status_gateway, metodo, valor, gateway_order_id,
      gateway_payment_id, gateway_checkout_id, gateway_external_reference, idempotency_key,
      checkout_url, receipt_url)
   values
     ('${criado.pedido_id}', 'producao', 'online', 'pendente', 'link_criado', 'checkout', 114.12,
-     '${criado.pedido_id}', 'TX_TESTE_1', 'SLUG_TESTE_1', 'bompapoxa:${criado.pedido_id}',
+     '${criado.pedido_id}', 'TX_TESTE_1', 'SLUG_TESTE_1', 'deliave-experience:${criado.pedido_id}',
      'idem-teste-1', 'https://checkout.infinitepay.com.br/shop?lenc=teste',
      'https://comprovante.example.com/teste');
 
-  update public.cardapio_exemplo_pagamentos
+  update public.deliave_pagamentos
   set status = 'aprovado', status_gateway = 'paid', tipo = 'pix', aprovado_em = now()
   where pedido_id = '${criado.pedido_id}';
 
-  update public.cardapio_exemplo_pedidos
+  update public.deliave_pedidos
   set pagamento_provedor = 'infinitepay', pagamento_online_tipo = 'online'
   where id = '${criado.pedido_id}';
 
-  update public.cardapio_exemplo_pedidos
+  update public.deliave_pedidos
   set pagamento_online_tipo = 'pix', status_pagamento = 'pago'
   where id = '${criado.pedido_id}';
 
-  update public.cardapio_exemplo_pagamento_config
+  update public.deliave_pagamento_config
   set infinitepay_ativo = true
   where id = 1;
 `);
 
 const consultaPagamento = await db.query(
-  "select * from public.cardapio_exemplo_get_pedido($1, $2)",
+  "select * from public.deliave_get_pedido($1, $2)",
   [criado.pedido_id, criado.tracking_token],
 );
 const payloadPagamento =
-  typeof consultaPagamento.rows[0].cardapio_exemplo_get_pedido === "string"
-    ? JSON.parse(consultaPagamento.rows[0].cardapio_exemplo_get_pedido)
-    : consultaPagamento.rows[0].cardapio_exemplo_get_pedido;
+  typeof consultaPagamento.rows[0].deliave_get_pedido === "string"
+    ? JSON.parse(consultaPagamento.rows[0].deliave_get_pedido)
+    : consultaPagamento.rows[0].deliave_get_pedido;
 assert.equal(payloadPagamento.pagamento_provedor, "infinitepay");
 assert.equal(payloadPagamento.pagamento_online_tipo, "pix");
 assert.equal(payloadPagamento.pagamento.status, "aprovado");
@@ -518,23 +519,23 @@ assert.equal(
 );
 
 const pagamentoPublicoAtivo = await as("anon", null, async () => {
-  const resposta = await db.query("select public.cardapio_exemplo_pagamento_publico() as config");
+  const resposta = await db.query("select public.deliave_pagamento_publico() as config");
   return resposta.rows[0].config;
 });
 assert.equal(pagamentoPublicoAtivo.infinitepay_ativo, true);
 assert.equal(pagamentoPublicoAtivo.online_ativo, true);
 
 assert.match(
-  String(await contar("cardapio_exemplo_pagamentos", "anon", null)),
+  String(await contar("deliave_pagamentos", "anon", null)),
   /^negado:/,
   "visitante não pode ler pagamentos",
 );
-assert.equal(await contar("cardapio_exemplo_pagamentos", "authenticated", adminId), 1);
+assert.equal(await contar("deliave_pagamentos", "authenticated", adminId), 1);
 
 const alterarPagamentoCliente = await as("authenticated", clientId, async () => {
   try {
     await db.exec(
-      `update public.cardapio_exemplo_pagamentos set status = 'aprovado' where pedido_id = '${criado.pedido_id}'`,
+      `update public.deliave_pagamentos set status = 'aprovado' where pedido_id = '${criado.pedido_id}'`,
     );
     return "permitido";
   } catch (erro) {
@@ -548,80 +549,83 @@ assert.match(alterarPagamentoCliente, /^negado:/, "cliente não pode aprovar pag
 // ---------------------------------------------------------------------------
 
 await db.exec(`
-  alter table public.cardapio_exemplo_pagamento_config
+  alter table public.deliave_pagamento_config
     rename column infinitepay_ativo to mercadopago_ativo;
-  alter table public.cardapio_exemplo_pagamento_config
+  alter table public.deliave_pagamento_config
     add column pix_online_ativo boolean not null default true;
-  alter table public.cardapio_exemplo_pagamento_config
+  alter table public.deliave_pagamento_config
     add column cartao_online_ativo boolean not null default true;
-  update public.cardapio_exemplo_pagamento_config
+  update public.deliave_pagamento_config
   set mercadopago_ativo = true, pix_online_ativo = true, cartao_online_ativo = true,
       ultimo_teste_ok = true
   where id = 1;
 
-  alter table public.cardapio_exemplo_webhooks_processados
+  alter table public.deliave_webhooks_processados
     rename column verificado to assinatura_valida;
 
-  alter table public.cardapio_exemplo_pagamentos
-    drop constraint if exists cardapio_exemplo_pagamentos_provedor_check;
-  alter table public.cardapio_exemplo_pagamentos
-    drop constraint if exists cardapio_exemplo_pagamentos_tipo_check;
-  alter table public.cardapio_exemplo_pedidos
-    drop constraint if exists cardapio_exemplo_pedidos_pagamento_provedor_check;
-  alter table public.cardapio_exemplo_pedidos
-    drop constraint if exists cardapio_exemplo_pedidos_pagamento_online_tipo_check;
+  alter table public.deliave_pagamentos
+    drop constraint if exists deliave_pagamentos_provedor_check;
+  alter table public.deliave_pagamentos
+    drop constraint if exists deliave_pagamentos_tipo_check;
+  alter table public.deliave_pedidos
+    drop constraint if exists deliave_pedidos_pagamento_provedor_check;
+  alter table public.deliave_pedidos
+    drop constraint if exists deliave_pedidos_pagamento_online_tipo_check;
 
-  alter table public.cardapio_exemplo_pagamentos rename column status_gateway to status_mp;
-  alter table public.cardapio_exemplo_pagamentos rename column gateway_order_id to mp_order_id;
-  alter table public.cardapio_exemplo_pagamentos rename column gateway_payment_id to mp_payment_id;
-  alter table public.cardapio_exemplo_pagamentos rename column gateway_checkout_id to mp_preference_id;
-  alter table public.cardapio_exemplo_pagamentos rename column gateway_external_reference to mp_external_reference;
-  alter table public.cardapio_exemplo_pagamentos rename column checkout_url to init_point;
-  alter table public.cardapio_exemplo_pagamentos drop column if exists receipt_url;
-  alter table public.cardapio_exemplo_pagamentos
+  alter table public.deliave_pagamentos rename column status_gateway to status_mp;
+  alter table public.deliave_pagamentos rename column gateway_order_id to mp_order_id;
+  alter table public.deliave_pagamentos rename column gateway_payment_id to mp_payment_id;
+  alter table public.deliave_pagamentos rename column gateway_checkout_id to mp_preference_id;
+  alter table public.deliave_pagamentos rename column gateway_external_reference to mp_external_reference;
+  alter table public.deliave_pagamentos rename column checkout_url to init_point;
+  alter table public.deliave_pagamentos drop column if exists receipt_url;
+  alter table public.deliave_pagamentos
     add column qr_code text,
     add column qr_code_base64 text,
     add column ticket_url text,
     add column sandbox_init_point text;
 
-  update public.cardapio_exemplo_pagamentos
+  update public.deliave_pagamentos
   set provedor = 'mercadopago', qr_code = '00020126580014br.gov.bcb.pix'
   where pedido_id = '${criado.pedido_id}';
 
-  update public.cardapio_exemplo_pedidos
+  update public.deliave_pedidos
   set pagamento_provedor = 'mercadopago', pagamento_online_tipo = 'pix'
   where id = '${criado.pedido_id}';
 
-  alter table public.cardapio_exemplo_pagamentos
-    add constraint cardapio_exemplo_pagamentos_provedor_check check (provedor = 'mercadopago');
-  alter table public.cardapio_exemplo_pagamentos
-    add constraint cardapio_exemplo_pagamentos_tipo_check check (tipo in ('pix', 'cartao'));
-  alter table public.cardapio_exemplo_pedidos
-    add constraint cardapio_exemplo_pedidos_pagamento_provedor_check
+  alter table public.deliave_pagamentos
+    add constraint deliave_pagamentos_provedor_check check (provedor = 'mercadopago');
+  alter table public.deliave_pagamentos
+    add constraint deliave_pagamentos_tipo_check check (tipo in ('pix', 'cartao'));
+  alter table public.deliave_pedidos
+    add constraint deliave_pedidos_pagamento_provedor_check
     check (pagamento_provedor in ('manual', 'mercadopago'));
-  alter table public.cardapio_exemplo_pedidos
-    add constraint cardapio_exemplo_pedidos_pagamento_online_tipo_check
+  alter table public.deliave_pedidos
+    add constraint deliave_pedidos_pagamento_online_tipo_check
     check (pagamento_online_tipo is null or pagamento_online_tipo in ('pix', 'cartao'));
 
-  insert into public.cardapio_exemplo_webhooks_processados
+  insert into public.deliave_webhooks_processados
     (provedor, topico, evento_key, assinatura_valida, status, payload_resumo)
   values
     ('mercadopago', 'payment', 'legado|${criado.pedido_id}', true, 'processado', '{}'::jsonb);
 
-  insert into public.cardapio_exemplo_pagamento_eventos
+  insert into public.deliave_pagamento_eventos
     (pagamento_id, pedido_id, origem, evento)
   select id, pedido_id, 'webhook', 'legado'
-  from public.cardapio_exemplo_pagamentos
+  from public.deliave_pagamentos
   where pedido_id = '${criado.pedido_id}';
 `);
 
 await db.exec(
-  fs.readFileSync("supabase/migrations/202611190001_bompapoxa_infinitepay.sql", "utf8"),
+  fs.readFileSync("supabase/migrations/202611190001_deliave_infinitepay.sql", "utf8"),
+);
+await db.exec(
+  fs.readFileSync("supabase/migrations/202612160001_deliave_experiencia.sql", "utf8"),
 );
 
 const colunasPagamento = await db.query(`
   select column_name from information_schema.columns
-  where table_schema = 'public' and table_name = 'cardapio_exemplo_pagamentos'
+  where table_schema = 'public' and table_name = 'deliave_pagamentos'
 `);
 const nomesColunas = colunasPagamento.rows.map((row) => row.column_name);
 assert.ok(nomesColunas.includes("gateway_payment_id"), "transição deve criar gateway_payment_id");
@@ -632,7 +636,7 @@ assert.ok(!nomesColunas.includes("qr_code"), "transição deve remover qr_code")
 assert.ok(!nomesColunas.includes("init_point"), "transição deve remover init_point");
 
 const configTransicao = await db.query(
-  "select * from public.cardapio_exemplo_pagamento_config where id = 1",
+  "select * from public.deliave_pagamento_config where id = 1",
 );
 assert.equal(
   configTransicao.rows[0].infinitepay_ativo,
@@ -643,20 +647,20 @@ assert.equal(configTransicao.rows[0].ultimo_teste_ok, false, "transição deve e
 assert.equal("mercadopago_ativo" in configTransicao.rows[0], false, "coluna antiga deve sair");
 
 const webhooksRestantes = await db.query(
-  "select count(*)::int as total from public.cardapio_exemplo_webhooks_processados where provedor = 'mercadopago'",
+  "select count(*)::int as total from public.deliave_webhooks_processados where provedor = 'mercadopago'",
 );
 assert.equal(webhooksRestantes.rows[0].total, 0, "webhooks do provedor antigo devem ser removidos");
 
 const colunasWebhook = await db.query(`
   select column_name from information_schema.columns
-  where table_schema = 'public' and table_name = 'cardapio_exemplo_webhooks_processados'
+  where table_schema = 'public' and table_name = 'deliave_webhooks_processados'
 `);
 const nomesWebhook = colunasWebhook.rows.map((row) => row.column_name);
 assert.ok(nomesWebhook.includes("verificado"), "transição deve criar verificado");
 assert.ok(!nomesWebhook.includes("assinatura_valida"), "transição deve remover assinatura_valida");
 
 const pagamentosRestantes = await db.query(
-  "select count(*)::int as total from public.cardapio_exemplo_pagamentos where pedido_id = $1",
+  "select count(*)::int as total from public.deliave_pagamentos where pedido_id = $1",
   [criado.pedido_id],
 );
 assert.equal(
@@ -666,7 +670,7 @@ assert.equal(
 );
 
 const pedidoTransicao = await db.query(
-  "select pagamento_provedor, pagamento_online_tipo, status_pagamento from public.cardapio_exemplo_pedidos where id = $1",
+  "select pagamento_provedor, pagamento_online_tipo, status_pagamento from public.deliave_pedidos where id = $1",
   [criado.pedido_id],
 );
 assert.equal(pedidoTransicao.rows[0].pagamento_provedor, "manual");
@@ -678,7 +682,7 @@ assert.equal(
 );
 
 await db.exec(`
-  update public.cardapio_exemplo_pedidos
+  update public.deliave_pedidos
   set pagamento_provedor = 'infinitepay', status_pagamento = 'pendente'
   where id = '${criado.pedido_id}';
 `);
@@ -687,7 +691,7 @@ await db.exec("select set_config('request.jwt.claim.role', 'authenticated', fals
 let pagamentoOnlineBloqueado = false;
 try {
   await db.query(
-    "update public.cardapio_exemplo_pedidos set status_pagamento = 'pago' where id = $1",
+    "update public.deliave_pedidos set status_pagamento = 'pago' where id = $1",
     [criado.pedido_id],
   );
 } catch {
@@ -701,11 +705,11 @@ assert.equal(
 
 await db.exec("select set_config('request.jwt.claim.role', 'service_role', false);");
 await db.query(
-  "update public.cardapio_exemplo_pedidos set status_pagamento = 'pago' where id = $1",
+  "update public.deliave_pedidos set status_pagamento = 'pago' where id = $1",
   [criado.pedido_id],
 );
 const pedidoOnlinePago = await db.query(
-  "select status_pagamento from public.cardapio_exemplo_pedidos where id = $1",
+  "select status_pagamento from public.deliave_pedidos where id = $1",
   [criado.pedido_id],
 );
 assert.equal(
@@ -717,7 +721,7 @@ assert.equal(
 // Horários com múltiplos turnos por dia
 const horariosMultiplos = await as("authenticated", adminId, async () => {
   const resposta = await db.query(
-    "select * from public.cardapio_exemplo_salvar_horarios($1::jsonb)",
+    "select * from public.deliave_salvar_horarios($1::jsonb)",
     [
       JSON.stringify([
         { dia_semana: 1, sequencia: 1, fechado: false, abre: "11:00", fecha: "14:00" },
@@ -739,7 +743,7 @@ assert.ok(String(segunda[1].abre).startsWith("18:00"));
 let horarioClienteBloqueado = false;
 try {
   await as("authenticated", clientId, async () => {
-    await db.query("select * from public.cardapio_exemplo_salvar_horarios('[]'::jsonb)");
+    await db.query("select * from public.deliave_salvar_horarios('[]'::jsonb)");
   });
 } catch {
   horarioClienteBloqueado = true;
@@ -748,15 +752,15 @@ assert.equal(horarioClienteBloqueado, true, "cliente não pode salvar horários"
 
 // Estoque: baixa automática e devolução ao cancelar
 const produtoEstoque = await db.query(
-  "select id from public.cardapio_exemplo_produtos where nome = 'Moqueca de peixe'",
+  "select id from public.deliave_produtos where nome = 'Moqueca de peixe'",
 );
-await db.query("update public.cardapio_exemplo_produtos set estoque = 5 where id = $1", [
+await db.query("update public.deliave_produtos set estoque = 5 where id = $1", [
   produtoEstoque.rows[0].id,
 ]);
 
 const pedidoEstoque = await as("anon", null, async () => {
   const resposta = await db.query(
-    `select * from public.cardapio_exemplo_place_order(
+    `select * from public.deliave_place_order(
       'Cliente Estoque', '(71) 97777-7777', null, 'retirada', null, $1::jsonb, 'dinheiro', null, null, null
     )`,
     [JSON.stringify([{ produto_id: produtoEstoque.rows[0].id, quantidade: 2 }])],
@@ -764,7 +768,7 @@ const pedidoEstoque = await as("anon", null, async () => {
   return resposta.rows[0];
 });
 const estoqueDepois = await db.query(
-  "select estoque from public.cardapio_exemplo_produtos where id = $1",
+  "select estoque from public.deliave_produtos where id = $1",
   [produtoEstoque.rows[0].id],
 );
 assert.equal(estoqueDepois.rows[0].estoque, 3, "estoque deve baixar 2 unidades");
@@ -773,7 +777,7 @@ let estoqueBloqueado = false;
 try {
   await as("anon", null, async () => {
     await db.query(
-      `select * from public.cardapio_exemplo_place_order(
+      `select * from public.deliave_place_order(
         'Cliente Estoque 2', '(71) 96666-6666', null, 'retirada', null, $1::jsonb, 'dinheiro', null, null, null
       )`,
       [JSON.stringify([{ produto_id: produtoEstoque.rows[0].id, quantidade: 10 }])],
@@ -784,33 +788,419 @@ try {
 }
 assert.equal(estoqueBloqueado, true, "estoque insuficiente deve bloquear o pedido");
 
-await db.query("update public.cardapio_exemplo_pedidos set status = 'cancelado' where id = $1", [
+await db.query("update public.deliave_pedidos set status = 'cancelado' where id = $1", [
   pedidoEstoque.pedido_id,
 ]);
 const estoqueRestaurado = await db.query(
-  "select estoque from public.cardapio_exemplo_produtos where id = $1",
+  "select estoque from public.deliave_produtos where id = $1",
   [produtoEstoque.rows[0].id],
 );
 assert.equal(estoqueRestaurado.rows[0].estoque, 5, "cancelamento deve devolver o estoque");
 
 // Resposta do estabelecimento na avaliação
 await db.query(
-  `insert into public.cardapio_exemplo_avaliacoes (pedido_id, cliente_nome, nota, comentario, aprovado)
+  `insert into public.deliave_avaliacoes (pedido_id, cliente_nome, nota, comentario, aprovado)
    values ($1, 'Cliente Teste', 5, 'Muito bom', true)
    on conflict (pedido_id) do update set resposta = null, respondido_em = null`,
   [criado.pedido_id],
 );
 await db.query(
-  "update public.cardapio_exemplo_avaliacoes set resposta = 'Obrigado!', respondido_em = now() where pedido_id = $1",
+  "update public.deliave_avaliacoes set resposta = 'Obrigado!', respondido_em = now() where pedido_id = $1",
   [criado.pedido_id],
 );
 const avaliacaoRespondida = await db.query(
-  "select resposta from public.cardapio_exemplo_avaliacoes where pedido_id = $1",
+  "select resposta from public.deliave_avaliacoes where pedido_id = $1",
   [criado.pedido_id],
 );
 assert.equal(avaliacaoRespondida.rows[0].resposta, "Obrigado!");
 
+// ---------------------------------------------------------------------------
+// Deliave Experience: reservas, mapa de mesas, comandas, garçons e cozinha
+// ---------------------------------------------------------------------------
+
+const gerenteId = "33333333-3333-4333-8333-333333333333";
+const garcomId = "44444444-4444-4444-8444-444444444444";
+const cozinhaId = "55555555-5555-4555-8555-555555555555";
+
+await db.exec(`
+  insert into auth.users (id, email, raw_user_meta_data) values
+    ('${gerenteId}', 'gerente@deliave.example', '{"full_name":"Gerente"}'::jsonb),
+    ('${garcomId}', 'garcom@deliave.example', '{"full_name":"Garçom"}'::jsonb),
+    ('${cozinhaId}', 'cozinha@deliave.example', '{"full_name":"Cozinha"}'::jsonb);
+  insert into public.deliave_perfis (id, nome, papel) values
+    ('${gerenteId}', 'Gerente', 'gerente'),
+    ('${garcomId}', 'Garçom', 'garcom'),
+    ('${cozinhaId}', 'Cozinha', 'cozinha');
+`);
+
+assert.equal(
+  (await db.query("select public.deliave_papel_atual() as papel")).rows[0].papel,
+  "anon",
+);
+
+const datasTeste = await db.query(`
+  select d::date as data
+  from generate_series(
+    ((now() at time zone 'America/Bahia')::date + 14),
+    ((now() at time zone 'America/Bahia')::date + 21),
+    interval '1 day'
+  ) d
+  where extract(dow from d) in (2, 3)
+  order by d
+  limit 2
+`);
+const dataReserva = datasTeste.rows[0].data;
+const dataReserva2 = datasTeste.rows[1].data;
+
+// Admin cria mesas (capacidade)
+const mesasCriadas = await as("authenticated", adminId, async () => {
+  const resposta = await db.query(
+    `insert into public.deliave_mesas (nome, capacidade, area)
+     values ('Mesa 2', 2, 'Salão'), ('Mesa 4', 4, 'Salão')
+     returning id, nome, capacidade`,
+  );
+  return resposta.rows;
+});
+assert.equal(mesasCriadas.length, 2);
+const mesa2 = mesasCriadas.find((m) => m.nome === "Mesa 2");
+const mesa4 = mesasCriadas.find((m) => m.nome === "Mesa 4");
+
+// Garçom não pode criar mesas diretamente
+const garcomCriaMesa = await as("authenticated", garcomId, async () => {
+  try {
+    await db.exec("insert into public.deliave_mesas (nome, capacidade) values ('Mesa X', 2)");
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(garcomCriaMesa, /^negado:/, "garçom não gerencia mesas");
+
+// Disponibilidade pública de horários
+const slotsIniciais = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_horarios_disponiveis($1::date, 4) where horario = '19:00'",
+    [dataReserva],
+  );
+  return resposta.rows;
+});
+assert.equal(slotsIniciais.length, 1);
+assert.equal(slotsIniciais[0].disponivel, true);
+assert.equal(Number(slotsIniciais[0].mesas_disponiveis), 1);
+
+// Reserva pública automática
+const reserva1 = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_criar_reserva($1::date, '19:00'::time, 4, 'Cliente Reserva', '(77) 99999-0000', 'reserva@example.com', 'Perto da janela')",
+    [dataReserva],
+  );
+  return resposta.rows[0];
+});
+assert.match(reserva1.codigo, /^DLV-[A-F0-9]{6}$/);
+assert.equal(reserva1.status, "confirmada");
+assert.equal(reserva1.mesa_nome, "Mesa 4");
+assert.equal(reserva1.duracao_min, 90);
+assert.equal(reserva1.pessoas, 4);
+
+const slotsEsgotados = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_horarios_disponiveis($1::date, 4) where horario = '19:00'",
+    [dataReserva],
+  );
+  return resposta.rows;
+});
+assert.equal(slotsEsgotados[0].disponivel, false, "horário deve ficar esgotado");
+assert.equal(slotsEsgotados[0].motivo, "esgotado");
+
+// Impede duplicidade / excesso de capacidade
+const reservaDuplicada = await as("anon", null, async () => {
+  try {
+    await db.query(
+      "select * from public.deliave_criar_reserva($1::date, '19:00'::time, 4, 'Outro Cliente', '(77) 98888-0000')",
+      [dataReserva],
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(reservaDuplicada, /^negado:/, "não pode reservar acima da capacidade");
+
+// Consulta por código + telefone
+const consultaReserva = await as("anon", null, async () => {
+  const ok = await db.query("select public.deliave_consultar_reserva($1, $2) as dados", [
+    reserva1.codigo,
+    "(77) 99999-0000",
+  ]);
+  const errado = await db.query("select public.deliave_consultar_reserva($1, $2) as dados", [
+    reserva1.codigo,
+    "(77) 90000-0000",
+  ]);
+  return { ok: ok.rows[0].dados, errado: errado.rows[0].dados };
+});
+assert.equal(consultaReserva.ok.codigo, reserva1.codigo);
+assert.equal(consultaReserva.ok.mesa_nome, "Mesa 4");
+assert.equal(consultaReserva.errado, null);
+
+// Admin adiciona outra mesa de 4 lugares e libera novo horário
+await as("authenticated", adminId, async () => {
+  await db.query("insert into public.deliave_mesas (nome, capacidade, area) values ('Mesa 4B', 4, 'Varanda')");
+});
+const slotsLiberados = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_horarios_disponiveis($1::date, 4) where horario = '19:00'",
+    [dataReserva],
+  );
+  return resposta.rows[0];
+});
+assert.equal(slotsLiberados.disponivel, true);
+assert.equal(Number(slotsLiberados.mesas_disponiveis), 1);
+
+const reserva2 = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_criar_reserva($1::date, '19:00'::time, 4, 'Segundo Cliente', '(77) 97777-0000')",
+    [dataReserva],
+  );
+  return resposta.rows[0];
+});
+assert.notEqual(reserva2.codigo, reserva1.codigo);
+assert.equal(reserva2.mesa_nome, "Mesa 4B");
+
+// Bloqueio de data pelo administrador
+await as("authenticated", adminId, async () => {
+  await db.query(
+    "insert into public.deliave_bloqueios (data, motivo) values ($1::date, 'Evento fechado')",
+    [dataReserva2],
+  );
+});
+const reservaBloqueada = await as("anon", null, async () => {
+  try {
+    await db.query(
+      "select * from public.deliave_criar_reserva($1::date, '19:00'::time, 2, 'Cliente Bloqueio', '(77) 96666-0000')",
+      [dataReserva2],
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(reservaBloqueada, /bloqueado/i, "data bloqueada deve impedir reserva");
+
+// Cancelamento libera o horário
+await as("authenticated", garcomId, async () => {
+  await db.query("select public.deliave_admin_status_reserva($1, 'cancelada')", [reserva1.id]);
+});
+const slotsAposCancelar = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_horarios_disponiveis($1::date, 4) where horario = '19:00'",
+    [dataReserva],
+  );
+  return resposta.rows[0];
+});
+assert.equal(slotsAposCancelar.disponivel, true, "cancelamento deve liberar a mesa");
+
+// Reagendamento pelo gerente
+await as("authenticated", adminId, async () => {
+  await db.query("delete from public.deliave_bloqueios where data = $1::date", [dataReserva2]);
+});
+const reserva3 = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_criar_reserva($1::date, '19:00'::time, 2, 'Cliente Reagenda', '(77) 95555-0000')",
+    [dataReserva2],
+  );
+  return resposta.rows[0];
+});
+await as("authenticated", gerenteId, async () => {
+  await db.query(
+    "select public.deliave_admin_reagendar_reserva($1, $2::date, '20:00'::time, 2, null)",
+    [reserva3.id, dataReserva2],
+  );
+});
+const reservaReagendada = await db.query(
+  "select hora, status from public.deliave_reservas where id = $1",
+  [reserva3.id],
+);
+assert.ok(String(reservaReagendada.rows[0].hora).startsWith("20:00"));
+assert.equal(reservaReagendada.rows[0].status, "confirmada");
+
+const cozinhaNaoReagenda = await as("authenticated", cozinhaId, async () => {
+  try {
+    await db.query(
+      "select public.deliave_admin_reagendar_reserva($1, $2::date, '18:00'::time, 2, null)",
+      [reserva2.id, dataReserva],
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(cozinhaNaoReagenda, /^negado:/, "cozinha não reagenda reservas");
+
+assert.equal(await contar("deliave_clientes", "authenticated", cozinhaId), 0);
+assert.match(String(await contar("deliave_clientes", "anon", null)), /^negado:/);
+assert.equal(await contar("deliave_reservas", "authenticated", garcomId), 3);
+
+// Comanda: abrir, enviar pedido com ponto da carne, cozinha prepara, garçom entrega e fecha
+const comanda = await as("authenticated", garcomId, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_abrir_comanda($1, 'Cliente Mesa', 'Aniversário')",
+    [mesa2.id],
+  );
+  return resposta.rows[0];
+});
+assert.equal(comanda.status, "aberta");
+assert.equal(comanda.mesa_nome, "Mesa 2");
+
+const comandaDuplicada = await as("authenticated", garcomId, async () => {
+  try {
+    await db.query("select * from public.deliave_abrir_comanda($1)", [mesa2.id]);
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(comandaDuplicada, /^negado:/, "mesa não pode ter duas comandas abertas");
+
+const mapaOcupada = await as("authenticated", cozinhaId, async () => {
+  const resposta = await db.query("select * from public.deliave_mapa_mesas() where id = $1", [
+    mesa2.id,
+  ]);
+  return resposta.rows[0];
+});
+assert.equal(mapaOcupada.status, "ocupada");
+assert.equal(mapaOcupada.comanda_id, comanda.id);
+
+const itemComanda = JSON.stringify([
+  {
+    produto_id: produto.rows[0].id,
+    quantidade: 2,
+    ponto_carne: "ao_ponto",
+    observacao: "sem sal",
+    adicionais: [adicional.rows[0].id],
+  },
+]);
+const pedidoComanda = await as("authenticated", garcomId, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_enviar_pedido_comanda($1, $2::jsonb, 'Servir juntos')",
+    [comanda.id, itemComanda],
+  );
+  return resposta.rows[0];
+});
+assert.equal(Number(pedidoComanda.total), 126.8);
+
+const itensComanda = await db.query(
+  "select ponto_carne, observacao from public.deliave_itens_pedido where pedido_id = $1",
+  [pedidoComanda.pedido_id],
+);
+assert.equal(itensComanda.rows[0].ponto_carne, "ao_ponto");
+assert.equal(itensComanda.rows[0].observacao, "sem sal");
+
+const pedidoInterno = await db.query(
+  "select modalidade, origem, comanda_id, mesa_id, garcom_id, status from public.deliave_pedidos where id = $1",
+  [pedidoComanda.pedido_id],
+);
+assert.equal(pedidoInterno.rows[0].modalidade, "mesa");
+assert.equal(pedidoInterno.rows[0].origem, "garcom");
+assert.equal(pedidoInterno.rows[0].comanda_id, comanda.id);
+assert.equal(pedidoInterno.rows[0].mesa_id, mesa2.id);
+assert.equal(pedidoInterno.rows[0].garcom_id, garcomId);
+assert.equal(pedidoInterno.rows[0].status, "novo");
+
+await as("authenticated", cozinhaId, async () => {
+  await db.query("select public.deliave_atualizar_status_pedido($1, 'em_preparo')", [
+    pedidoComanda.pedido_id,
+  ]);
+  await db.query("select public.deliave_atualizar_status_pedido($1, 'pronto')", [
+    pedidoComanda.pedido_id,
+  ]);
+});
+
+const cozinhaEntrega = await as("authenticated", cozinhaId, async () => {
+  try {
+    await db.query("select public.deliave_atualizar_status_pedido($1, 'entregue')", [
+      pedidoComanda.pedido_id,
+    ]);
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(cozinhaEntrega, /^negado:/, "cozinha não marca entrega no salão");
+
+const fecharAntes = await as("authenticated", garcomId, async () => {
+  try {
+    await db.query("select * from public.deliave_fechar_comanda($1, 'pix', 0, null)", [comanda.id]);
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(fecharAntes, /^negado:/, "não fecha comanda com pedido pronto não entregue");
+
+await as("authenticated", garcomId, async () => {
+  await db.query("select public.deliave_atualizar_status_pedido($1, 'entregue')", [
+    pedidoComanda.pedido_id,
+  ]);
+});
+
+const fechamento = await as("authenticated", garcomId, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_fechar_comanda($1, 'pix', 10, 'Desconto aniversário')",
+    [comanda.id],
+  );
+  return resposta.rows[0];
+});
+assert.equal(Number(fechamento.subtotal), 126.8);
+assert.equal(Number(fechamento.desconto), 10);
+assert.equal(Number(fechamento.total), 116.8);
+
+const comandaFechada = await db.query(
+  "select status, total, forma_pagamento from public.deliave_comandas where id = $1",
+  [comanda.id],
+);
+assert.equal(comandaFechada.rows[0].status, "fechada");
+assert.equal(Number(comandaFechada.rows[0].total), 116.8);
+assert.equal(comandaFechada.rows[0].forma_pagamento, "pix");
+
+const pagamentoComanda = await db.query(
+  "select provedor, status, valor, origem, comanda_id from public.deliave_pagamentos where comanda_id = $1",
+  [comanda.id],
+);
+assert.equal(pagamentoComanda.rows.length, 1);
+assert.equal(pagamentoComanda.rows[0].provedor, "manual");
+assert.equal(pagamentoComanda.rows[0].status, "aprovado");
+assert.equal(Number(pagamentoComanda.rows[0].valor), 116.8);
+assert.equal(pagamentoComanda.rows[0].origem, "comanda");
+
+const mapaDepois = await as("authenticated", garcomId, async () => {
+  const resposta = await db.query("select * from public.deliave_mapa_mesas() where id = $1", [
+    mesa2.id,
+  ]);
+  return resposta.rows[0];
+});
+assert.equal(mapaDepois.status, "livre");
+
+// Perfis: gerente gerencia cardápio, cozinha não
+const gerenteCategoria = await as("authenticated", gerenteId, async () => {
+  try {
+    await db.exec("insert into public.deliave_categorias (nome) values ('Categoria Gerente')");
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.equal(gerenteCategoria, "permitido");
+const cozinhaCategoria = await as("authenticated", cozinhaId, async () => {
+  try {
+    await db.exec("insert into public.deliave_categorias (nome) values ('Categoria Cozinha')");
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(cozinhaCategoria, /^negado:/, "cozinha não altera o cardápio");
+
 await db.close();
 console.log(
-  "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão e RLS aprovados.",
+  "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão, reservas, mesas, comandas, cozinha e RLS aprovados.",
 );

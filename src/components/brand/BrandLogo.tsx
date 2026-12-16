@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 export function BrandLogo({
-  nome = "BOM PA POXA",
+  nome = "DELIAVE EXPERIENCE",
   logoUrl,
   className,
   compacto = false,

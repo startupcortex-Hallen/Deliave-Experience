@@ -33,7 +33,7 @@ function QrPage() {
       try {
         const { default: QRCodeStyling } = await import("qr-code-styling");
         if (cancelado) return;
-        const corQr = luminancia(data.configuracoes.cor_primaria) > 0.55 ? "#2A1710" : data.configuracoes.cor_primaria;
+        const corQr = luminancia(data.configuracoes.cor_primaria) > 0.55 ? "#E9DFC9" : data.configuracoes.cor_primaria;
         const qr = new QRCodeStyling({
           width: 720,
           height: 720,

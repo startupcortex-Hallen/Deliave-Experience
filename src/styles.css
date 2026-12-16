@@ -16,11 +16,15 @@
   --color-border: var(--app-border);
   --color-input: var(--app-border);
   --color-ring: var(--app-primary);
-  --color-danger: #e50914;
+  --color-danger: #c94a3a;
   --color-danger-foreground: #ffffff;
   --color-success: #2f9b6b;
-  --color-warning: #d6a65c;
-  --color-gold: #d6a65c;
+  --color-warning: #b18a4a;
+  --color-gold: #b18a4a;
+  --color-cream: #e9dfc9;
+  --color-graphite: #28251f;
+  --color-wood: #70452f;
+  --color-coal: #171715;
   --font-display: var(--app-font-display);
   --font-sans: var(--app-font-sans);
   --radius-lg: 0.85rem;
@@ -29,49 +33,49 @@
 }
 
 :root {
-  --app-primary: #b23a2a;
-  --app-primary-foreground: #fff9f1;
-  --app-secondary: #f1e3cf;
-  --app-accent: #e8a33d;
-  --app-accent-foreground: #2a1710;
-  --app-background: #faf5ec;
-  --app-foreground: #2a1710;
-  --app-card: color-mix(in srgb, var(--app-background) 70%, #ffffff);
-  --app-muted: color-mix(in srgb, var(--app-foreground) 58%, var(--app-background));
-  --app-muted-foreground: color-mix(in srgb, var(--app-foreground) 64%, var(--app-background));
-  --app-border: color-mix(in srgb, var(--app-foreground) 14%, var(--app-background));
-  --app-font-display: "Fraunces", Georgia, serif;
+  --app-primary: #b18a4a;
+  --app-primary-foreground: #171715;
+  --app-secondary: #70452f;
+  --app-accent: #b18a4a;
+  --app-accent-foreground: #171715;
+  --app-background: #171715;
+  --app-foreground: #e9dfc9;
+  --app-card: #28251f;
+  --app-muted: #28251f;
+  --app-muted-foreground: #b7ac97;
+  --app-border: rgb(233 223 201 / 0.14);
+  --app-font-display: "Bebas Neue", Impact, sans-serif;
   --app-font-sans: "Figtree", system-ui, sans-serif;
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 .theme-cinema {
-  --app-primary: #e50914;
-  --app-primary-foreground: #ffffff;
-  --app-secondary: #141414;
-  --app-accent: #d6a65c;
-  --app-accent-foreground: #090909;
-  --app-background: #090909;
-  --app-foreground: #ffffff;
-  --app-card: #141414;
-  --app-muted: #1c1c1c;
-  --app-muted-foreground: #a3a3a3;
-  --app-border: rgb(255 255 255 / 0.12);
-  --color-primary: #e50914;
-  --color-primary-foreground: #ffffff;
-  --color-secondary: #141414;
-  --color-secondary-foreground: #ffffff;
-  --color-accent: #d6a65c;
-  --color-accent-foreground: #090909;
-  --color-background: #090909;
-  --color-foreground: #ffffff;
-  --color-card: #141414;
-  --color-card-foreground: #ffffff;
-  --color-muted: #1c1c1c;
-  --color-muted-foreground: #a3a3a3;
-  --color-border: rgb(255 255 255 / 0.12);
-  --color-input: rgb(255 255 255 / 0.12);
-  --color-ring: #e50914;
+  --app-primary: #b18a4a;
+  --app-primary-foreground: #171715;
+  --app-secondary: #70452f;
+  --app-accent: #b18a4a;
+  --app-accent-foreground: #171715;
+  --app-background: #171715;
+  --app-foreground: #e9dfc9;
+  --app-card: #28251f;
+  --app-muted: #28251f;
+  --app-muted-foreground: #b7ac97;
+  --app-border: rgb(233 223 201 / 0.14);
+  --color-primary: #b18a4a;
+  --color-primary-foreground: #171715;
+  --color-secondary: #70452f;
+  --color-secondary-foreground: #e9dfc9;
+  --color-accent: #b18a4a;
+  --color-accent-foreground: #171715;
+  --color-background: #171715;
+  --color-foreground: #e9dfc9;
+  --color-card: #28251f;
+  --color-card-foreground: #e9dfc9;
+  --color-muted: #28251f;
+  --color-muted-foreground: #b7ac97;
+  --color-border: rgb(233 223 201 / 0.14);
+  --color-input: rgb(233 223 201 / 0.14);
+  --color-ring: #b18a4a;
   color-scheme: dark;
 }
 
@@ -176,7 +180,7 @@ button:not(:disabled),
 }
 
 .theme-cinema .card-hover:hover {
-  box-shadow: 0 30px 80px -34px rgb(229 9 20 / 0.42);
+  box-shadow: 0 30px 80px -34px rgb(177 138 74 / 0.42);
 }
 
 .reveal {
@@ -216,7 +220,7 @@ button:not(:disabled),
 }
 
 .theme-cinema .leaflet-container {
-  background: #141414;
+  background: #28251F;
 }
 
 .theme-cinema .leaflet-tile-pane {
@@ -225,12 +229,12 @@ button:not(:disabled),
 
 .theme-cinema .leaflet-control-zoom a {
   border-color: rgb(255 255 255 / 0.12);
-  background: #141414;
+  background: #28251F;
   color: #ffffff;
 }
 
 .theme-cinema .leaflet-control-zoom a:hover {
-  background: #1c1c1c;
+  background: #33302A;
 }
 
 .theme-cinema .leaflet-control-attribution {
@@ -244,7 +248,7 @@ button:not(:disabled),
 
 .cinema-glow {
   background:
-    radial-gradient(ellipse at 50% 0%, rgb(229 9 20 / 0.14), transparent 58%),
+    radial-gradient(ellipse at 50% 0%, rgb(177 138 74 / 0.14), transparent 58%),
     radial-gradient(ellipse at 85% 35%, rgb(214 166 92 / 0.08), transparent 45%);
 }
 

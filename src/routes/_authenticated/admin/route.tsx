@@ -250,7 +250,7 @@ function AdminLayout() {
           <div className="hidden min-w-0 items-center gap-2 md:flex">
             <Store className="h-4 w-4 text-muted-foreground" />
             <span className="truncate text-sm">
-              {config?.nome_estabelecimento ?? "BOM PA POXA"}
+              {config?.nome_estabelecimento ?? "DELIAVE EXPERIENCE"}
             </span>
             <span className="text-border">/</span>
             <span className="text-xs text-muted-foreground">Painel administrativo</span>

@@ -89,7 +89,7 @@ export function PublicLayout({
           headerOverlay ? "fixed inset-x-0 top-0" : "sticky top-0",
           noTopo
             ? "border-b border-transparent bg-transparent"
-            : "border-b border-white/10 bg-[#090909]/90 shadow-[0_18px_60px_-30px_rgba(0,0,0,0.95)] backdrop-blur-xl",
+            : "border-b border-white/10 bg-[#171715]/90 shadow-[0_18px_60px_-30px_rgba(0,0,0,0.95)] backdrop-blur-xl",
         )}
       >
         <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6">
@@ -144,7 +144,7 @@ export function PublicLayout({
 
       <main className={cn(headerOverlay && "pt-0")}>{children}</main>
 
-      <footer id="contato" className="mt-20 border-t border-white/10 bg-[#070707]">
+      <footer id="contato" className="mt-20 border-t border-white/10 bg-[#121210]">
         <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-14 sm:px-6 md:grid-cols-3">
           <div>
             <BrandLogo nome={config.nome_estabelecimento} logoUrl={config.logo_url} subtitulo="Hamburgueria artesanal" />

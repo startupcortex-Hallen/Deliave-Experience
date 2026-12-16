@@ -20,7 +20,7 @@ export const Route = createFileRoute("/login")({
 });
 
 function LoginPage() {
-  useTitulo("Entrar", "Acesso administrativo da BOM PA POXA.");
+  useTitulo("Entrar", "Acesso administrativo da DELIAVE EXPERIENCE.");
   const search = Route.useSearch();
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");

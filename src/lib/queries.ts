@@ -85,14 +85,14 @@ export const chaves = {
 export async function carregarConfiguracoes(): Promise<Configuracoes> {
   exigirConfigurado();
   const { data, error } = await supabase
-    .from("cardapio_exemplo_configuracoes")
+    .from("deliave_configuracoes")
     .select("*")
     .eq("id", 1)
     .maybeSingle();
   if (error) throw error;
   if (!data) {
     throw new Error(
-      "O cardápio ainda não foi configurado no banco. Execute a migration do BOM PA POXA no Supabase.",
+      "O cardápio ainda não foi configurado no banco. Execute a migration do DELIAVE EXPERIENCE no Supabase.",
     );
   }
   return mapConfig(data as Row);
@@ -100,7 +100,7 @@ export async function carregarConfiguracoes(): Promise<Configuracoes> {
 
 export async function carregarHorarios(): Promise<Horario[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_horarios")
+    .from("deliave_horarios")
     .select("*")
     .order("dia_semana")
     .order("sequencia");
@@ -123,27 +123,27 @@ export async function carregarCardapioPublico(): Promise<CardapioPublico> {
     avaliacoes,
     respostaAberto,
   ] = await Promise.all([
-    supabase.from("cardapio_exemplo_categorias").select("*").eq("ativo", true).order("ordem"),
+    supabase.from("deliave_categorias").select("*").eq("ativo", true).order("ordem"),
     supabase
-      .from("cardapio_exemplo_produtos")
+      .from("deliave_produtos")
       .select("*")
       .eq("ativo", true)
       .order("ordem")
       .order("created_at"),
-    supabase.from("cardapio_exemplo_adicionais").select("*").eq("disponivel", true).order("ordem"),
-    supabase.from("cardapio_exemplo_combos").select("*").eq("ativo", true).order("ordem"),
-    supabase.from("cardapio_exemplo_combo_itens").select("*"),
-    supabase.from("cardapio_exemplo_combo_grupos").select("*").order("ordem"),
-    supabase.from("cardapio_exemplo_combo_opcoes").select("*").order("ordem"),
-    supabase.from("cardapio_exemplo_banners").select("*").eq("ativo", true).order("ordem"),
+    supabase.from("deliave_adicionais").select("*").eq("disponivel", true).order("ordem"),
+    supabase.from("deliave_combos").select("*").eq("ativo", true).order("ordem"),
+    supabase.from("deliave_combo_itens").select("*"),
+    supabase.from("deliave_combo_grupos").select("*").order("ordem"),
+    supabase.from("deliave_combo_opcoes").select("*").order("ordem"),
+    supabase.from("deliave_banners").select("*").eq("ativo", true).order("ordem"),
     carregarHorarios(),
     supabase
-      .from("cardapio_exemplo_avaliacoes")
+      .from("deliave_avaliacoes")
       .select("*")
       .eq("aprovado", true)
       .order("created_at", { ascending: false })
       .limit(12),
-    supabase.rpc("cardapio_exemplo_esta_aberto"),
+    supabase.rpc("deliave_esta_aberto"),
   ]);
 
   for (const resposta of [
@@ -257,7 +257,7 @@ export const layoutPublicoQuery = queryOptions({
       carregarConfiguracoes(),
       carregarHorarios(),
     ]);
-    const resposta = await supabase.rpc("cardapio_exemplo_esta_aberto");
+    const resposta = await supabase.rpc("deliave_esta_aberto");
     return {
       configuracoes,
       horarios,
@@ -270,7 +270,7 @@ export const layoutPublicoQuery = queryOptions({
 
 export async function carregarPagamentoPublico(): Promise<PagamentoPublico> {
   try {
-    const { data, error } = await supabase.rpc("cardapio_exemplo_pagamento_publico");
+    const { data, error } = await supabase.rpc("deliave_pagamento_publico");
     if (error) throw error;
     const row = (data && typeof data === "object" ? data : {}) as Row;
     return {
@@ -291,7 +291,7 @@ export const pagamentoPublicoQuery = queryOptions({
 
 export async function carregarAdminCategorias(): Promise<Categoria[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_categorias")
+    .from("deliave_categorias")
     .select("*")
     .order("ordem")
     .order("created_at");
@@ -304,9 +304,9 @@ export async function carregarAdminProdutos(): Promise<{
   produtos: Produto[];
 }> {
   const [categorias, produtos, adicionais] = await Promise.all([
-    supabase.from("cardapio_exemplo_categorias").select("*").order("ordem"),
-    supabase.from("cardapio_exemplo_produtos").select("*").order("ordem").order("created_at"),
-    supabase.from("cardapio_exemplo_adicionais").select("*").order("ordem"),
+    supabase.from("deliave_categorias").select("*").order("ordem"),
+    supabase.from("deliave_produtos").select("*").order("ordem").order("created_at"),
+    supabase.from("deliave_adicionais").select("*").order("ordem"),
   ]);
   if (categorias.error) throw categorias.error;
   if (produtos.error) throw produtos.error;
@@ -328,8 +328,8 @@ export async function carregarAdminAdicionais(): Promise<{
   adicionais: Adicional[];
 }> {
   const [produtos, adicionais] = await Promise.all([
-    supabase.from("cardapio_exemplo_produtos").select("*").order("ordem"),
-    supabase.from("cardapio_exemplo_adicionais").select("*").order("produto_id").order("ordem"),
+    supabase.from("deliave_produtos").select("*").order("ordem"),
+    supabase.from("deliave_adicionais").select("*").order("produto_id").order("ordem"),
   ]);
   if (produtos.error) throw produtos.error;
   if (adicionais.error) throw adicionais.error;
@@ -341,11 +341,11 @@ export async function carregarAdminAdicionais(): Promise<{
 
 export async function carregarAdminCombos(): Promise<{ combos: Combo[]; produtos: Produto[] }> {
   const [combos, itens, grupos, opcoes, produtos] = await Promise.all([
-    supabase.from("cardapio_exemplo_combos").select("*").order("ordem"),
-    supabase.from("cardapio_exemplo_combo_itens").select("*"),
-    supabase.from("cardapio_exemplo_combo_grupos").select("*").order("ordem"),
-    supabase.from("cardapio_exemplo_combo_opcoes").select("*").order("ordem"),
-    supabase.from("cardapio_exemplo_produtos").select("*").order("nome"),
+    supabase.from("deliave_combos").select("*").order("ordem"),
+    supabase.from("deliave_combo_itens").select("*"),
+    supabase.from("deliave_combo_grupos").select("*").order("ordem"),
+    supabase.from("deliave_combo_opcoes").select("*").order("ordem"),
+    supabase.from("deliave_produtos").select("*").order("nome"),
   ]);
   if (combos.error) throw combos.error;
   if (itens.error) throw itens.error;
@@ -385,7 +385,7 @@ export async function carregarAdminCombos(): Promise<{ combos: Combo[]; produtos
 
 export async function carregarAdminBanners(): Promise<Banner[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_banners")
+    .from("deliave_banners")
     .select("*")
     .order("ordem");
   if (error) throw error;
@@ -394,7 +394,7 @@ export async function carregarAdminBanners(): Promise<Banner[]> {
 
 export async function carregarAdminCupons(): Promise<Cupom[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_cupons")
+    .from("deliave_cupons")
     .select("*")
     .order("created_at", { ascending: false });
   if (error) throw error;
@@ -403,7 +403,7 @@ export async function carregarAdminCupons(): Promise<Cupom[]> {
 
 export async function carregarAdminPedidos(): Promise<Pedido[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_pedidos")
+    .from("deliave_pedidos")
     .select("*")
     .order("created_at", { ascending: false })
     .limit(200);
@@ -412,13 +412,13 @@ export async function carregarAdminPedidos(): Promise<Pedido[]> {
   if (!pedidos.length) return [];
   const ids = pedidos.map((p) => String(p.id));
   const [itens, historico, pagamentos] = await Promise.all([
-    supabase.from("cardapio_exemplo_itens_pedido").select("*").in("pedido_id", ids),
+    supabase.from("deliave_itens_pedido").select("*").in("pedido_id", ids),
     supabase
-      .from("cardapio_exemplo_historico_pedidos")
+      .from("deliave_historico_pedidos")
       .select("*")
       .in("pedido_id", ids)
       .order("created_at"),
-    supabase.from("cardapio_exemplo_pagamentos").select("*").in("pedido_id", ids),
+    supabase.from("deliave_pagamentos").select("*").in("pedido_id", ids),
   ]);
   if (itens.error) throw itens.error;
   if (historico.error) throw historico.error;
@@ -449,7 +449,7 @@ export async function carregarAdminPedidos(): Promise<Pedido[]> {
 
 export async function carregarAdminPagamentos(): Promise<Pagamento[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_pagamentos")
+    .from("deliave_pagamentos")
     .select("*")
     .order("created_at", { ascending: false })
     .limit(200);
@@ -459,7 +459,7 @@ export async function carregarAdminPagamentos(): Promise<Pagamento[]> {
 
 export async function carregarAdminPagamentoEventos(): Promise<EventoPagamento[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_pagamento_eventos")
+    .from("deliave_pagamento_eventos")
     .select("*")
     .order("created_at", { ascending: false })
     .limit(200);
@@ -469,7 +469,7 @@ export async function carregarAdminPagamentoEventos(): Promise<EventoPagamento[]
 
 export async function carregarAdminPagamentoConfig(): Promise<ConfiguracaoPagamento | null> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_pagamento_config")
+    .from("deliave_pagamento_config")
     .select("*")
     .eq("id", 1)
     .maybeSingle();
@@ -479,7 +479,7 @@ export async function carregarAdminPagamentoConfig(): Promise<ConfiguracaoPagame
 
 export async function carregarAdminImpressoras(): Promise<Impressora[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_impressoras")
+    .from("deliave_impressoras")
     .select("*")
     .order("created_at");
   if (error) throw error;
@@ -488,7 +488,7 @@ export async function carregarAdminImpressoras(): Promise<Impressora[]> {
 
 export async function carregarAdminFilaImpressao(): Promise<TrabalhoImpressao[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_fila_impressao")
+    .from("deliave_fila_impressao")
     .select("*")
     .order("created_at", { ascending: false })
     .limit(200);
@@ -506,7 +506,7 @@ export async function carregarAdminFilaImpressao(): Promise<TrabalhoImpressao[]>
   let numeros = new Map<string, number>();
   if (ids.length) {
     const pedidos = await supabase
-      .from("cardapio_exemplo_pedidos")
+      .from("deliave_pedidos")
       .select("id, numero")
       .in("id", ids);
     if (!pedidos.error)
@@ -521,7 +521,7 @@ export async function carregarAdminFilaImpressao(): Promise<TrabalhoImpressao[]>
 
 export async function carregarAdminAvaliacoes(): Promise<Avaliacao[]> {
   const { data, error } = await supabase
-    .from("cardapio_exemplo_avaliacoes")
+    .from("deliave_avaliacoes")
     .select("*")
     .order("created_at", { ascending: false })
     .limit(300);
@@ -565,32 +565,32 @@ export async function carregarDashboard(): Promise<MetricasDashboard> {
   const inicio30 = new Date(Date.now() - 30 * 24 * 3600 * 1000);
   const [produtos, categorias, pedidosHoje, emAndamento, pedidos30, avaliacoes, cupons, ultimos] =
     await Promise.all([
-      supabase.from("cardapio_exemplo_produtos").select("id, nome, disponivel, ativo, estoque"),
-      supabase.from("cardapio_exemplo_categorias").select("id", { count: "exact", head: true }),
+      supabase.from("deliave_produtos").select("id, nome, disponivel, ativo, estoque"),
+      supabase.from("deliave_categorias").select("id", { count: "exact", head: true }),
       supabase
-        .from("cardapio_exemplo_pedidos")
+        .from("deliave_pedidos")
         .select("total, status, status_pagamento")
         .gte("created_at", inicioHoje.toISOString())
         .neq("status", "cancelado"),
       supabase
-        .from("cardapio_exemplo_pedidos")
+        .from("deliave_pedidos")
         .select("id", { count: "exact", head: true })
         .in("status", ["novo", "em_preparo", "pronto", "saiu_entrega"]),
       supabase
-        .from("cardapio_exemplo_pedidos")
+        .from("deliave_pedidos")
         .select("total, status")
         .gte("created_at", inicio30.toISOString())
         .neq("status", "cancelado"),
       supabase
-        .from("cardapio_exemplo_avaliacoes")
+        .from("deliave_avaliacoes")
         .select("id", { count: "exact", head: true })
         .eq("aprovado", false),
       supabase
-        .from("cardapio_exemplo_cupons")
+        .from("deliave_cupons")
         .select("id", { count: "exact", head: true })
         .eq("ativo", true),
       supabase
-        .from("cardapio_exemplo_pedidos")
+        .from("deliave_pedidos")
         .select("*")
         .order("created_at", { ascending: false })
         .limit(6),
@@ -617,7 +617,7 @@ export async function carregarDashboard(): Promise<MetricasDashboard> {
   let itens: ItemPedido[] = [];
   if (ids.length) {
     const resposta = await supabase
-      .from("cardapio_exemplo_itens_pedido")
+      .from("deliave_itens_pedido")
       .select("*")
       .in("pedido_id", ids);
     if (resposta.error) throw resposta.error;
@@ -673,7 +673,7 @@ export async function carregarPerfil(): Promise<{ perfil: Perfil | null; email: 
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return { perfil: null, email: null };
   const { data, error } = await supabase
-    .from("cardapio_exemplo_perfis")
+    .from("deliave_perfis")
     .select("*")
     .eq("id", auth.user.id)
     .maybeSingle();

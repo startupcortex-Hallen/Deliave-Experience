@@ -26,12 +26,10 @@ export const FONTES = {
 export type Tipografia = keyof typeof FONTES;
 
 export const PALETAS = [
-  { nome: "Terracota", primaria: "#B23A2A", secundaria: "#F1E3CF", destaque: "#E8A33D", fundo: "#FAF5EC", texto: "#2A1710" },
-  { nome: "Dendê", primaria: "#C0651B", secundaria: "#F5E6C8", destaque: "#D9A12C", fundo: "#FDF7EA", texto: "#321D0B" },
-  { nome: "Verde folha", primaria: "#2F6B4F", secundaria: "#E2EBDD", destaque: "#D4A72C", fundo: "#F7F6EE", texto: "#17251C" },
-  { nome: "Vinho", primaria: "#7C2D3E", secundaria: "#F0DFE2", destaque: "#C99A42", fundo: "#FBF4F3", texto: "#2C151A" },
-  { nome: "Noite", primaria: "#D96B3B", secundaria: "#2C2622", destaque: "#EFB64B", fundo: "#1C1917", texto: "#F8F1E7" },
-  { nome: "Cinema", primaria: "#E50914", secundaria: "#141414", destaque: "#D6A65C", fundo: "#090909", texto: "#FFFFFF" },
+  { nome: "Deliave", primaria: "#B18A4A", secundaria: "#70452F", destaque: "#B18A4A", fundo: "#171715", texto: "#E9DFC9" },
+  { nome: "Carvão e Creme", primaria: "#B18A4A", secundaria: "#28251F", destaque: "#E9DFC9", fundo: "#171715", texto: "#E9DFC9" },
+  { nome: "Madeira", primaria: "#70452F", secundaria: "#28251F", destaque: "#B18A4A", fundo: "#171715", texto: "#E9DFC9" },
+  { nome: "Parrilla", primaria: "#C8703A", secundaria: "#28251F", destaque: "#E9DFC9", fundo: "#171715", texto: "#E9DFC9" },
 ] as const;
 
 export function validarHex(cor: string): boolean {
@@ -49,7 +47,7 @@ export function luminancia(hex: string): number {
 }
 
 export function textoSobre(cor: string): string {
-  return luminancia(cor) > 0.45 ? "#1F140F" : "#FFF9F1";
+  return luminancia(cor) > 0.22 ? "#171715" : "#E9DFC9";
 }
 
 function hexParaRgb(hex: string): [number, number, number] {
@@ -73,12 +71,12 @@ export function estiloTema(configuracoes: {
   cor_texto: string;
   tipografia: string;
 }): CSSProperties {
-  const fonte = FONTES[(configuracoes.tipografia as Tipografia) in FONTES ? (configuracoes.tipografia as Tipografia) : "fraunces_figtree"];
-  const primaria = validarHex(configuracoes.cor_primaria) ? configuracoes.cor_primaria : "#B23A2A";
-  const secundaria = validarHex(configuracoes.cor_secundaria) ? configuracoes.cor_secundaria : "#F1E3CF";
-  const destaque = validarHex(configuracoes.cor_destaque) ? configuracoes.cor_destaque : "#E8A33D";
-  const fundo = validarHex(configuracoes.cor_fundo) ? configuracoes.cor_fundo : "#FAF5EC";
-  const texto = validarHex(configuracoes.cor_texto) ? configuracoes.cor_texto : "#2A1710";
+  const fonte = FONTES[(configuracoes.tipografia as Tipografia) in FONTES ? (configuracoes.tipografia as Tipografia) : "bebas_figtree"];
+  const primaria = validarHex(configuracoes.cor_primaria) ? configuracoes.cor_primaria : "#B18A4A";
+  const secundaria = validarHex(configuracoes.cor_secundaria) ? configuracoes.cor_secundaria : "#70452F";
+  const destaque = validarHex(configuracoes.cor_destaque) ? configuracoes.cor_destaque : "#B18A4A";
+  const fundo = validarHex(configuracoes.cor_fundo) ? configuracoes.cor_fundo : "#171715";
+  const texto = validarHex(configuracoes.cor_texto) ? configuracoes.cor_texto : "#E9DFC9";
   const cartao = misturar(fundo, texto, 0.06);
   const muted = misturar(fundo, texto, 0.1);
   const mutedFg = misturar(texto, fundo, 0.36);

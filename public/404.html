@@ -3,14 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>BOM PA POXA</title>
+    <title>DELIAVE EXPERIENCE</title>
     <script>
       (function () {
-        var base = "/bompapoxa";
+        var base = "/Deliave-Experience";
         var path = location.pathname;
         if (path.indexOf(base) === 0) path = path.slice(base.length);
         try {
-          sessionStorage.setItem("bompapoxa.redirect", path + location.search + location.hash);
+          sessionStorage.setItem("deliave.redirect", path + location.search + location.hash);
         } catch (_) {}
         location.replace(base + "/");
       })();

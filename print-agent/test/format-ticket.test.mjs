@@ -52,7 +52,7 @@ function pedidoBase(overrides = {}) {
     total: 88,
     cupom_codigo: "BEMVINDO",
     estabelecimento: {
-      nome: "BOM PA POXA",
+      nome: "DELIAVE EXPERIENCE",
       endereco: "Rua da Loja, 1",
       bairro: "Centro",
       cidade: "Salvador",
@@ -65,7 +65,7 @@ test("gera cupom de entrega em 80 mm sem linhas acima da largura", () => {
   const cupom = formatTicket(pedidoBase(), 80);
   const linhas = cupom.split("\n");
   assert.ok(linhas.every((linha) => linha.length <= 48), "80 mm deve ter no máximo 48 colunas");
-  assert.match(cupom, /BOM PA POXA/);
+  assert.match(cupom, /DELIAVE EXPERIENCE/);
   assert.match(cupom, /PEDIDO Nº 1001/);
   assert.match(cupom, /CLIENTE:/);
   assert.match(cupom, /Maria da Silva/);
@@ -131,7 +131,7 @@ test("imprime cupom de teste", () => {
     {
       teste: true,
       gerado_em: "2026-11-18T17:30:00.000Z",
-      estabelecimento: { nome: "BOM PA POXA" },
+      estabelecimento: { nome: "DELIAVE EXPERIENCE" },
     },
     58,
   );

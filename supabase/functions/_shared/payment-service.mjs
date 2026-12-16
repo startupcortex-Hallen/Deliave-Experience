@@ -16,7 +16,7 @@ function agora() {
 export async function carregarConfigPagamento() {
   const admin = getAdminClient();
   const { data, error } = await admin
-    .from("cardapio_exemplo_pagamento_config")
+    .from("deliave_pagamento_config")
     .select("*")
     .eq("id", 1)
     .maybeSingle();
@@ -35,7 +35,7 @@ export async function validarOnlineHabilitado() {
 export async function carregarPedidoPorId(pedidoId) {
   const admin = getAdminClient();
   const { data, error } = await admin
-    .from("cardapio_exemplo_pedidos")
+    .from("deliave_pedidos")
     .select("*")
     .eq("id", pedidoId)
     .maybeSingle();
@@ -48,7 +48,7 @@ export async function carregarPedidoPorToken(pedidoId, token) {
   if (!pedidoId || !token) throw new PaymentError("Pedido e token são obrigatórios.", 400);
   const admin = getAdminClient();
   const { data, error } = await admin
-    .from("cardapio_exemplo_pedidos")
+    .from("deliave_pedidos")
     .select("*")
     .eq("id", pedidoId)
     .eq("tracking_token", token)
@@ -61,7 +61,7 @@ export async function carregarPedidoPorToken(pedidoId, token) {
 export async function carregarPagamentoDoPedido(pedidoId) {
   const admin = getAdminClient();
   const { data, error } = await admin
-    .from("cardapio_exemplo_pagamentos")
+    .from("deliave_pagamentos")
     .select("*")
     .eq("pedido_id", pedidoId)
     .maybeSingle();
@@ -109,11 +109,11 @@ export async function criarOuReutilizarTentativa({ pedido, ambiente = "producao"
       tipo,
       valor: Number(pedido.total),
       moeda: "BRL",
-      gateway_external_reference: `bompapoxa:${pedido.id}`,
+      gateway_external_reference: `deliave-experience:${pedido.id}`,
       idempotency_key: crypto.randomUUID(),
     };
     const { data, error } = await admin
-      .from("cardapio_exemplo_pagamentos")
+      .from("deliave_pagamentos")
       .update(patch)
       .eq("pedido_id", pedido.id)
       .select("*")
@@ -128,12 +128,12 @@ export async function criarOuReutilizarTentativa({ pedido, ambiente = "producao"
     tipo,
     valor: Number(pedido.total),
     moeda: "BRL",
-    gateway_external_reference: `bompapoxa:${pedido.id}`,
+    gateway_external_reference: `deliave-experience:${pedido.id}`,
     idempotency_key: crypto.randomUUID(),
     ...limparCamposNovaTentativa(),
   };
   const { data, error } = await admin
-    .from("cardapio_exemplo_pagamentos")
+    .from("deliave_pagamentos")
     .insert(registro)
     .select("*")
     .single();
@@ -150,7 +150,7 @@ export async function criarOuReutilizarTentativa({ pedido, ambiente = "producao"
 export async function marcarPedidoComProvedor(pedidoId, tipo = "online") {
   const admin = getAdminClient();
   const { error } = await admin
-    .from("cardapio_exemplo_pedidos")
+    .from("deliave_pedidos")
     .update({ pagamento_provedor: "infinitepay", pagamento_online_tipo: tipo })
     .eq("id", pedidoId);
   if (error) throw new PaymentError("Não foi possível atualizar a origem do pagamento.", 500);
@@ -159,7 +159,7 @@ export async function marcarPedidoComProvedor(pedidoId, tipo = "online") {
 export async function atualizarPagamento(pagamentoId, patch) {
   const admin = getAdminClient();
   const { data, error } = await admin
-    .from("cardapio_exemplo_pagamentos")
+    .from("deliave_pagamentos")
     .update(patch)
     .eq("id", pagamentoId)
     .select("*")
@@ -178,7 +178,7 @@ export async function registrarEvento({
   detalhe = {},
 }) {
   const admin = getAdminClient();
-  const { error } = await admin.from("cardapio_exemplo_pagamento_eventos").insert({
+  const { error } = await admin.from("deliave_pagamento_eventos").insert({
     pagamento_id: pagamentoId,
     pedido_id: pedidoId,
     origem,
@@ -194,7 +194,7 @@ export async function registrarEvento({
 
 export async function atualizarSnapshotImpressao(pedidoId) {
   const admin = getAdminClient();
-  const { error } = await admin.rpc("cardapio_exemplo_atualizar_payload_fila_pedido", {
+  const { error } = await admin.rpc("deliave_atualizar_payload_fila_pedido", {
     p_pedido_id: pedidoId,
   });
   if (error) {
@@ -210,7 +210,7 @@ export async function carregarRecursoParaWebhook(normalized) {
   const pedidoId = parseOrderNsu(normalized.orderNsu);
   if (pedidoId) {
     const { data: pedidoData, error: pedidoError } = await admin
-      .from("cardapio_exemplo_pedidos")
+      .from("deliave_pedidos")
       .select("*")
       .eq("id", pedidoId)
       .maybeSingle();
@@ -223,7 +223,7 @@ export async function carregarRecursoParaWebhook(normalized) {
   if (!pagamento) {
     if (normalized.transactionNsu) {
       const { data } = await admin
-        .from("cardapio_exemplo_pagamentos")
+        .from("deliave_pagamentos")
         .select("*")
         .eq("gateway_payment_id", normalized.transactionNsu)
         .maybeSingle();
@@ -231,7 +231,7 @@ export async function carregarRecursoParaWebhook(normalized) {
     }
     if (!pagamento && normalized.slug) {
       const { data } = await admin
-        .from("cardapio_exemplo_pagamentos")
+        .from("deliave_pagamentos")
         .select("*")
         .eq("gateway_checkout_id", normalized.slug)
         .maybeSingle();
@@ -303,7 +303,7 @@ export async function aplicarRecursoInfinitepay({ pedido, pagamento, normalized,
     }
   }
   const { error: pedidoError } = await admin
-    .from("cardapio_exemplo_pedidos")
+    .from("deliave_pedidos")
     .update(pedidoPatch)
     .eq("id", pedido.id);
   if (pedidoError) {

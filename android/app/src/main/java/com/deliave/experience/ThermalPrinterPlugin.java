@@ -1,4 +1,4 @@
-package com.bompapoxa.app;
+package com.deliave.experience;
 
 import android.Manifest;
 import android.annotation.SuppressLint;

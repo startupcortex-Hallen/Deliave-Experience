@@ -1,48 +1,48 @@
--- BOM PA POXA — pagamentos online InfinitePay + fila de impressão ESC/POS.
--- Migração não destrutiva. Todos os objetos usam o prefixo cardapio_exemplo_.
+-- DELIAVE EXPERIENCE — pagamentos online InfinitePay + fila de impressão ESC/POS.
+-- Migração não destrutiva. Todos os objetos usam o prefixo deliave_.
 
 -- ---------------------------------------------------------------------------
 -- 1. Pedido: origem do pagamento (manual x InfinitePay)
 -- ---------------------------------------------------------------------------
 
-alter table public.cardapio_exemplo_pedidos
+alter table public.deliave_pedidos
   add column if not exists pagamento_provedor text not null default 'manual';
 
-alter table public.cardapio_exemplo_pedidos
+alter table public.deliave_pedidos
   add column if not exists pagamento_online_tipo text;
 
 do $$
 begin
   if not exists (
     select 1 from pg_constraint
-    where conname = 'cardapio_exemplo_pedidos_pagamento_provedor_check'
-      and conrelid = 'public.cardapio_exemplo_pedidos'::regclass
+    where conname = 'deliave_pedidos_pagamento_provedor_check'
+      and conrelid = 'public.deliave_pedidos'::regclass
   ) then
-    alter table public.cardapio_exemplo_pedidos
-      add constraint cardapio_exemplo_pedidos_pagamento_provedor_check
+    alter table public.deliave_pedidos
+      add constraint deliave_pedidos_pagamento_provedor_check
       check (pagamento_provedor in ('manual', 'infinitepay'));
   end if;
 
   if not exists (
     select 1 from pg_constraint
-    where conname = 'cardapio_exemplo_pedidos_pagamento_online_tipo_check'
-      and conrelid = 'public.cardapio_exemplo_pedidos'::regclass
+    where conname = 'deliave_pedidos_pagamento_online_tipo_check'
+      and conrelid = 'public.deliave_pedidos'::regclass
   ) then
-    alter table public.cardapio_exemplo_pedidos
-      add constraint cardapio_exemplo_pedidos_pagamento_online_tipo_check
+    alter table public.deliave_pedidos
+      add constraint deliave_pedidos_pagamento_online_tipo_check
       check (pagamento_online_tipo is null or pagamento_online_tipo in ('online', 'pix', 'cartao'));
   end if;
 end;
 $$;
 
-create index if not exists cardapio_exemplo_pedidos_pagamento_provedor_idx
-  on public.cardapio_exemplo_pedidos (pagamento_provedor, created_at desc);
+create index if not exists deliave_pedidos_pagamento_provedor_idx
+  on public.deliave_pedidos (pagamento_provedor, created_at desc);
 
 -- ---------------------------------------------------------------------------
 -- 2. Configuração pública do gateway (sem segredos)
 -- ---------------------------------------------------------------------------
 
-create table if not exists public.cardapio_exemplo_pagamento_config (
+create table if not exists public.deliave_pagamento_config (
   id smallint primary key default 1 check (id = 1),
   infinitepay_ativo boolean not null default false,
   ultimo_teste_ok boolean not null default false,
@@ -53,30 +53,30 @@ create table if not exists public.cardapio_exemplo_pagamento_config (
   updated_at timestamptz not null default now()
 );
 
-insert into public.cardapio_exemplo_pagamento_config (id)
+insert into public.deliave_pagamento_config (id)
 values (1)
 on conflict (id) do nothing;
 
-drop trigger if exists cardapio_exemplo_tg_pagamento_config_updated on public.cardapio_exemplo_pagamento_config;
-create trigger cardapio_exemplo_tg_pagamento_config_updated
-  before update on public.cardapio_exemplo_pagamento_config
-  for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_pagamento_config_updated on public.deliave_pagamento_config;
+create trigger deliave_tg_pagamento_config_updated
+  before update on public.deliave_pagamento_config
+  for each row execute function public.deliave_set_updated_at();
 
 -- ---------------------------------------------------------------------------
 -- 3. Pagamentos online
 -- ---------------------------------------------------------------------------
 
-create table if not exists public.cardapio_exemplo_pagamentos (
+create table if not exists public.deliave_pagamentos (
   id uuid primary key default gen_random_uuid(),
-  pedido_id uuid not null unique references public.cardapio_exemplo_pedidos(id) on delete cascade,
+  pedido_id uuid not null unique references public.deliave_pedidos(id) on delete cascade,
   provedor text not null default 'infinitepay'
-    constraint cardapio_exemplo_pagamentos_provedor_check check (provedor = 'infinitepay'),
+    constraint deliave_pagamentos_provedor_check check (provedor = 'infinitepay'),
   ambiente text not null default 'producao'
-    constraint cardapio_exemplo_pagamentos_ambiente_check check (ambiente in ('sandbox', 'producao')),
+    constraint deliave_pagamentos_ambiente_check check (ambiente in ('sandbox', 'producao')),
   tipo text not null default 'online'
-    constraint cardapio_exemplo_pagamentos_tipo_check check (tipo in ('online', 'pix', 'cartao')),
+    constraint deliave_pagamentos_tipo_check check (tipo in ('online', 'pix', 'cartao')),
   status text not null default 'pendente'
-    constraint cardapio_exemplo_pagamentos_status_check
+    constraint deliave_pagamentos_status_check
     check (status in ('pendente', 'em_processamento', 'aprovado', 'recusado', 'cancelado', 'expirado', 'estornado', 'erro')),
   status_gateway text,
   metodo text,
@@ -97,24 +97,24 @@ create table if not exists public.cardapio_exemplo_pagamentos (
   updated_at timestamptz not null default now()
 );
 
-create index if not exists cardapio_exemplo_pagamentos_status_idx
-  on public.cardapio_exemplo_pagamentos (status, created_at desc);
-create index if not exists cardapio_exemplo_pagamentos_gateway_order_idx
-  on public.cardapio_exemplo_pagamentos (gateway_order_id);
-create index if not exists cardapio_exemplo_pagamentos_gateway_payment_idx
-  on public.cardapio_exemplo_pagamentos (gateway_payment_id);
-create index if not exists cardapio_exemplo_pagamentos_gateway_checkout_idx
-  on public.cardapio_exemplo_pagamentos (gateway_checkout_id);
+create index if not exists deliave_pagamentos_status_idx
+  on public.deliave_pagamentos (status, created_at desc);
+create index if not exists deliave_pagamentos_gateway_order_idx
+  on public.deliave_pagamentos (gateway_order_id);
+create index if not exists deliave_pagamentos_gateway_payment_idx
+  on public.deliave_pagamentos (gateway_payment_id);
+create index if not exists deliave_pagamentos_gateway_checkout_idx
+  on public.deliave_pagamentos (gateway_checkout_id);
 
-drop trigger if exists cardapio_exemplo_tg_pagamentos_updated on public.cardapio_exemplo_pagamentos;
-create trigger cardapio_exemplo_tg_pagamentos_updated
-  before update on public.cardapio_exemplo_pagamentos
-  for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_pagamentos_updated on public.deliave_pagamentos;
+create trigger deliave_tg_pagamentos_updated
+  before update on public.deliave_pagamentos
+  for each row execute function public.deliave_set_updated_at();
 
-create table if not exists public.cardapio_exemplo_pagamento_eventos (
+create table if not exists public.deliave_pagamento_eventos (
   id uuid primary key default gen_random_uuid(),
-  pagamento_id uuid references public.cardapio_exemplo_pagamentos(id) on delete cascade,
-  pedido_id uuid references public.cardapio_exemplo_pedidos(id) on delete cascade,
+  pagamento_id uuid references public.deliave_pagamentos(id) on delete cascade,
+  pedido_id uuid references public.deliave_pedidos(id) on delete cascade,
   origem text not null check (origem in ('criacao', 'webhook', 'sincronizacao', 'admin', 'teste')),
   evento text not null,
   status_anterior text,
@@ -123,10 +123,10 @@ create table if not exists public.cardapio_exemplo_pagamento_eventos (
   created_at timestamptz not null default now()
 );
 
-create index if not exists cardapio_exemplo_pagamento_eventos_pedido_idx
-  on public.cardapio_exemplo_pagamento_eventos (pedido_id, created_at desc);
+create index if not exists deliave_pagamento_eventos_pedido_idx
+  on public.deliave_pagamento_eventos (pedido_id, created_at desc);
 
-create table if not exists public.cardapio_exemplo_webhooks_processados (
+create table if not exists public.deliave_webhooks_processados (
   id uuid primary key default gen_random_uuid(),
   provedor text not null default 'infinitepay',
   topico text not null,
@@ -144,14 +144,14 @@ create table if not exists public.cardapio_exemplo_webhooks_processados (
   processado_em timestamptz
 );
 
-create index if not exists cardapio_exemplo_webhooks_status_idx
-  on public.cardapio_exemplo_webhooks_processados (status, recebido_em desc);
+create index if not exists deliave_webhooks_status_idx
+  on public.deliave_webhooks_processados (status, recebido_em desc);
 
 -- ---------------------------------------------------------------------------
 -- 4. Impressoras e fila de impressão
 -- ---------------------------------------------------------------------------
 
-create table if not exists public.cardapio_exemplo_impressoras (
+create table if not exists public.deliave_impressoras (
   id uuid primary key default gen_random_uuid(),
   nome text not null check (char_length(trim(nome)) between 1 and 120),
   setor text not null default 'principal' check (char_length(trim(setor)) between 1 and 40),
@@ -164,15 +164,15 @@ create table if not exists public.cardapio_exemplo_impressoras (
   updated_at timestamptz not null default now()
 );
 
-drop trigger if exists cardapio_exemplo_tg_impressoras_updated on public.cardapio_exemplo_impressoras;
-create trigger cardapio_exemplo_tg_impressoras_updated
-  before update on public.cardapio_exemplo_impressoras
-  for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_impressoras_updated on public.deliave_impressoras;
+create trigger deliave_tg_impressoras_updated
+  before update on public.deliave_impressoras
+  for each row execute function public.deliave_set_updated_at();
 
-create table if not exists public.cardapio_exemplo_fila_impressao (
+create table if not exists public.deliave_fila_impressao (
   id uuid primary key default gen_random_uuid(),
-  pedido_id uuid references public.cardapio_exemplo_pedidos(id) on delete set null,
-  impressora_id uuid references public.cardapio_exemplo_impressoras(id) on delete set null,
+  pedido_id uuid references public.deliave_pedidos(id) on delete set null,
+  impressora_id uuid references public.deliave_impressoras(id) on delete set null,
   tipo text not null default 'pedido' check (tipo in ('pedido', 'teste')),
   setor text not null default 'principal' check (char_length(trim(setor)) between 1 and 40),
   job_key text not null unique,
@@ -189,18 +189,18 @@ create table if not exists public.cardapio_exemplo_fila_impressao (
   completed_at timestamptz
 );
 
-create index if not exists cardapio_exemplo_fila_impressao_status_idx
-  on public.cardapio_exemplo_fila_impressao (status, created_at);
-create index if not exists cardapio_exemplo_fila_impressao_pedido_idx
-  on public.cardapio_exemplo_fila_impressao (pedido_id, created_at desc);
-create index if not exists cardapio_exemplo_fila_impressao_impressora_idx
-  on public.cardapio_exemplo_fila_impressao (impressora_id, status);
+create index if not exists deliave_fila_impressao_status_idx
+  on public.deliave_fila_impressao (status, created_at);
+create index if not exists deliave_fila_impressao_pedido_idx
+  on public.deliave_fila_impressao (pedido_id, created_at desc);
+create index if not exists deliave_fila_impressao_impressora_idx
+  on public.deliave_fila_impressao (impressora_id, status);
 
 -- ---------------------------------------------------------------------------
 -- 5. Snapshot do pedido para impressão
 -- ---------------------------------------------------------------------------
 
-create or replace function public.cardapio_exemplo_payload_impressao(p_pedido_id uuid)
+create or replace function public.deliave_payload_impressao(p_pedido_id uuid)
 returns jsonb
 language sql
 stable
@@ -233,7 +233,7 @@ as $$
         'adicionais', i.adicionais,
         'observacao', i.observacao
       ) order by i.created_at)
-      from public.cardapio_exemplo_itens_pedido i
+      from public.deliave_itens_pedido i
       where i.pedido_id = p.id
     ), '[]'::jsonb),
     'observacoes', p.observacoes,
@@ -253,7 +253,7 @@ as $$
         'gateway_checkout_id', pg.gateway_checkout_id,
         'receipt_url', pg.receipt_url
       )
-      from public.cardapio_exemplo_pagamentos pg
+      from public.deliave_pagamentos pg
       where pg.pedido_id = p.id
       limit 1
     ),
@@ -272,26 +272,26 @@ as $$
       'whatsapp', c.whatsapp
     )
   )
-  from public.cardapio_exemplo_pedidos p
-  cross join public.cardapio_exemplo_configuracoes c
+  from public.deliave_pedidos p
+  cross join public.deliave_configuracoes c
   where p.id = p_pedido_id and c.id = 1;
 $$;
 
-revoke all on function public.cardapio_exemplo_payload_impressao(uuid) from public, anon, authenticated;
-grant execute on function public.cardapio_exemplo_payload_impressao(uuid) to service_role;
+revoke all on function public.deliave_payload_impressao(uuid) from public, anon, authenticated;
+grant execute on function public.deliave_payload_impressao(uuid) to service_role;
 
-create or replace function public.cardapio_exemplo_enfileirar_impressao_pedido()
+create or replace function public.deliave_enfileirar_impressao_pedido()
 returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
 begin
-  insert into public.cardapio_exemplo_fila_impressao
+  insert into public.deliave_fila_impressao
     (pedido_id, tipo, setor, job_key, status, payload, largura_mm)
   values
     (new.id, 'pedido', 'principal', 'pedido:' || new.id::text || ':principal', 'pendente',
-     public.cardapio_exemplo_payload_impressao(new.id), null)
+     public.deliave_payload_impressao(new.id), null)
   on conflict (job_key) do nothing;
   return new;
 exception
@@ -301,22 +301,22 @@ exception
 end;
 $$;
 
-drop trigger if exists cardapio_exemplo_tg_pedidos_fila_impressao on public.cardapio_exemplo_pedidos;
-create trigger cardapio_exemplo_tg_pedidos_fila_impressao
-  after insert on public.cardapio_exemplo_pedidos
-  for each row execute function public.cardapio_exemplo_enfileirar_impressao_pedido();
+drop trigger if exists deliave_tg_pedidos_fila_impressao on public.deliave_pedidos;
+create trigger deliave_tg_pedidos_fila_impressao
+  after insert on public.deliave_pedidos
+  for each row execute function public.deliave_enfileirar_impressao_pedido();
 
 -- O pedido é criado antes dos itens e dos valores finais. Atualiza o snapshot
 -- enquanto o trabalho ainda está pendente para incluir itens, adicionais e totais.
-create or replace function public.cardapio_exemplo_atualizar_fila_apos_pedido()
+create or replace function public.deliave_atualizar_fila_apos_pedido()
 returns trigger
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
 begin
-  update public.cardapio_exemplo_fila_impressao
-  set payload = public.cardapio_exemplo_payload_impressao(new.id)
+  update public.deliave_fila_impressao
+  set payload = public.deliave_payload_impressao(new.id)
   where pedido_id = new.id
     and status = 'pendente'
     and reimpressao = false;
@@ -324,32 +324,32 @@ begin
 end;
 $$;
 
-drop trigger if exists cardapio_exemplo_tg_pedidos_fila_atualizar on public.cardapio_exemplo_pedidos;
-create trigger cardapio_exemplo_tg_pedidos_fila_atualizar
-  after update on public.cardapio_exemplo_pedidos
-  for each row execute function public.cardapio_exemplo_atualizar_fila_apos_pedido();
+drop trigger if exists deliave_tg_pedidos_fila_atualizar on public.deliave_pedidos;
+create trigger deliave_tg_pedidos_fila_atualizar
+  after update on public.deliave_pedidos
+  for each row execute function public.deliave_atualizar_fila_apos_pedido();
 
-create or replace function public.cardapio_exemplo_atualizar_payload_fila_pedido(p_pedido_id uuid)
+create or replace function public.deliave_atualizar_payload_fila_pedido(p_pedido_id uuid)
 returns void
 language sql
 security definer
 set search_path = public, pg_temp
 as $$
-  update public.cardapio_exemplo_fila_impressao
-  set payload = public.cardapio_exemplo_payload_impressao(p_pedido_id)
+  update public.deliave_fila_impressao
+  set payload = public.deliave_payload_impressao(p_pedido_id)
   where pedido_id = p_pedido_id
     and status in ('pendente', 'erro')
     and reimpressao = false;
 $$;
 
-revoke all on function public.cardapio_exemplo_atualizar_payload_fila_pedido(uuid) from public, anon, authenticated;
-grant execute on function public.cardapio_exemplo_atualizar_payload_fila_pedido(uuid) to service_role;
+revoke all on function public.deliave_atualizar_payload_fila_pedido(uuid) from public, anon, authenticated;
+grant execute on function public.deliave_atualizar_payload_fila_pedido(uuid) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- 6. RPCs públicas de pagamento
 -- ---------------------------------------------------------------------------
 
-create or replace function public.cardapio_exemplo_pagamento_publico()
+create or replace function public.deliave_pagamento_publico()
 returns jsonb
 language sql
 stable
@@ -360,18 +360,18 @@ as $$
     'infinitepay_ativo', c.infinitepay_ativo,
     'online_ativo', c.infinitepay_ativo
   )
-  from public.cardapio_exemplo_pagamento_config c
+  from public.deliave_pagamento_config c
   where c.id = 1;
 $$;
 
-revoke all on function public.cardapio_exemplo_pagamento_publico() from public;
-grant execute on function public.cardapio_exemplo_pagamento_publico() to anon, authenticated, service_role;
+revoke all on function public.deliave_pagamento_publico() from public;
+grant execute on function public.deliave_pagamento_publico() to anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 7. get_pedido com pagamento online
 -- ---------------------------------------------------------------------------
 
-create or replace function public.cardapio_exemplo_get_pedido(p_pedido_id uuid, p_token uuid)
+create or replace function public.deliave_get_pedido(p_pedido_id uuid, p_token uuid)
 returns jsonb
 language sql
 stable
@@ -408,17 +408,17 @@ as $$
         'id', i.id, 'nome', i.nome, 'preco_unitario', i.preco_unitario,
         'quantidade', i.quantidade, 'adicionais', i.adicionais, 'observacao', i.observacao
       ) order by i.created_at)
-      from public.cardapio_exemplo_itens_pedido i where i.pedido_id = o.id
+      from public.deliave_itens_pedido i where i.pedido_id = o.id
     ), '[]'::jsonb),
     'historico', coalesce((
       select jsonb_agg(jsonb_build_object(
         'status_anterior', h.status_anterior, 'status_novo', h.status_novo, 'created_at', h.created_at
       ) order by h.created_at)
-      from public.cardapio_exemplo_historico_pedidos h where h.pedido_id = o.id
+      from public.deliave_historico_pedidos h where h.pedido_id = o.id
     ), '[]'::jsonb),
     'avaliacao', (
       select jsonb_build_object('nota', a.nota, 'comentario', a.comentario, 'aprovado', a.aprovado)
-      from public.cardapio_exemplo_avaliacoes a where a.pedido_id = o.id
+      from public.deliave_avaliacoes a where a.pedido_id = o.id
     ),
     'pagamento', (
       select jsonb_build_object(
@@ -437,21 +437,21 @@ as $$
         'erro', pg.ultimo_erro,
         'atualizado_em', pg.updated_at
       )
-      from public.cardapio_exemplo_pagamentos pg where pg.pedido_id = o.id limit 1
+      from public.deliave_pagamentos pg where pg.pedido_id = o.id limit 1
     )
   )
-  from public.cardapio_exemplo_pedidos o
+  from public.deliave_pedidos o
   where o.id = p_pedido_id and o.tracking_token = p_token;
 $$;
 
-revoke all on function public.cardapio_exemplo_get_pedido(uuid, uuid) from public;
-grant execute on function public.cardapio_exemplo_get_pedido(uuid, uuid) to anon, authenticated, service_role;
+revoke all on function public.deliave_get_pedido(uuid, uuid) from public;
+grant execute on function public.deliave_get_pedido(uuid, uuid) to anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 8. RPCs administrativas de impressão
 -- ---------------------------------------------------------------------------
 
-create or replace function public.cardapio_exemplo_criar_impressora(
+create or replace function public.deliave_criar_impressora(
   p_nome text,
   p_largura_mm integer default 80,
   p_setor text default 'principal'
@@ -465,7 +465,7 @@ declare
   v_id uuid;
   v_token text;
 begin
-  if not public.cardapio_exemplo_e_admin() then
+  if not public.deliave_e_admin() then
     raise exception 'Acesso negado.' using errcode = '42501';
   end if;
   if p_nome is null or char_length(trim(p_nome)) < 1 then
@@ -476,7 +476,7 @@ begin
   end if;
 
   v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
-  insert into public.cardapio_exemplo_impressoras (nome, setor, largura_mm, token_hash)
+  insert into public.deliave_impressoras (nome, setor, largura_mm, token_hash)
   values (trim(p_nome), coalesce(nullif(trim(p_setor), ''), 'principal'), p_largura_mm, md5(v_token))
   returning id into v_id;
 
@@ -490,10 +490,10 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_criar_impressora(text, integer, text) from public, anon;
-grant execute on function public.cardapio_exemplo_criar_impressora(text, integer, text) to authenticated, service_role;
+revoke all on function public.deliave_criar_impressora(text, integer, text) from public, anon;
+grant execute on function public.deliave_criar_impressora(text, integer, text) to authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_regenerar_token_impressora(p_id uuid)
+create or replace function public.deliave_regenerar_token_impressora(p_id uuid)
 returns text
 language plpgsql
 security definer
@@ -502,11 +502,11 @@ as $$
 declare
   v_token text;
 begin
-  if not public.cardapio_exemplo_e_admin() then
+  if not public.deliave_e_admin() then
     raise exception 'Acesso negado.' using errcode = '42501';
   end if;
   v_token := replace(gen_random_uuid()::text, '-', '') || replace(gen_random_uuid()::text, '-', '');
-  update public.cardapio_exemplo_impressoras
+  update public.deliave_impressoras
   set token_hash = md5(v_token), ultimo_ping_em = null, ultimo_info = '{}'::jsonb
   where id = p_id;
   if not found then raise exception 'Impressora não encontrada.'; end if;
@@ -514,27 +514,27 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_regenerar_token_impressora(uuid) from public, anon;
-grant execute on function public.cardapio_exemplo_regenerar_token_impressora(uuid) to authenticated, service_role;
+revoke all on function public.deliave_regenerar_token_impressora(uuid) from public, anon;
+grant execute on function public.deliave_regenerar_token_impressora(uuid) to authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_agente_ping(p_token text, p_info jsonb default '{}'::jsonb)
+create or replace function public.deliave_agente_ping(p_token text, p_info jsonb default '{}'::jsonb)
 returns jsonb
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_impressora public.cardapio_exemplo_impressoras%rowtype;
+  v_impressora public.deliave_impressoras%rowtype;
 begin
   select * into v_impressora
-  from public.cardapio_exemplo_impressoras
+  from public.deliave_impressoras
   where token_hash = md5(coalesce(p_token, '')) and ativo
   limit 1;
   if not found then
     raise exception 'Token de impressora inválido.' using errcode = '28000';
   end if;
 
-  update public.cardapio_exemplo_impressoras
+  update public.deliave_impressoras
   set ultimo_ping_em = now(),
       ultimo_info = coalesce(p_info, '{}'::jsonb)
   where id = v_impressora.id;
@@ -550,10 +550,10 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_agente_ping(text, jsonb) from public;
-grant execute on function public.cardapio_exemplo_agente_ping(text, jsonb) to anon, authenticated, service_role;
+revoke all on function public.deliave_agente_ping(text, jsonb) from public;
+grant execute on function public.deliave_agente_ping(text, jsonb) to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_agente_claim_jobs(p_token text, p_limit integer default 5)
+create or replace function public.deliave_agente_claim_jobs(p_token text, p_limit integer default 5)
 returns table (
   id uuid,
   job_key text,
@@ -570,11 +570,11 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_impressora public.cardapio_exemplo_impressoras%rowtype;
+  v_impressora public.deliave_impressoras%rowtype;
   v_limite integer;
 begin
   select * into v_impressora
-  from public.cardapio_exemplo_impressoras
+  from public.deliave_impressoras
   where token_hash = md5(coalesce(p_token, '')) and ativo
   limit 1;
   if not found then
@@ -583,14 +583,14 @@ begin
 
   v_limite := greatest(1, least(coalesce(p_limit, 5), 20));
 
-  update public.cardapio_exemplo_impressoras i
+  update public.deliave_impressoras i
   set ultimo_ping_em = now()
   where i.id = v_impressora.id;
 
   return query
   with candidatos as (
     select f.id
-    from public.cardapio_exemplo_fila_impressao f
+    from public.deliave_fila_impressao f
     where (f.impressora_id is null or f.impressora_id = v_impressora.id)
       and (
         f.status = 'pendente'
@@ -601,7 +601,7 @@ begin
     for update skip locked
   ),
   atualizados as (
-    update public.cardapio_exemplo_fila_impressao f
+    update public.deliave_fila_impressao f
     set status = 'processando',
         processing_at = now(),
         impressora_id = v_impressora.id,
@@ -619,10 +619,10 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_agente_claim_jobs(text, integer) from public;
-grant execute on function public.cardapio_exemplo_agente_claim_jobs(text, integer) to anon, authenticated, service_role;
+revoke all on function public.deliave_agente_claim_jobs(text, integer) from public;
+grant execute on function public.deliave_agente_claim_jobs(text, integer) to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_agente_concluir(
+create or replace function public.deliave_agente_concluir(
   p_token text,
   p_job_id uuid,
   p_sucesso boolean,
@@ -637,14 +637,14 @@ declare
   v_impressora_id uuid;
 begin
   select id into v_impressora_id
-  from public.cardapio_exemplo_impressoras
+  from public.deliave_impressoras
   where token_hash = md5(coalesce(p_token, '')) and ativo
   limit 1;
   if v_impressora_id is null then
     raise exception 'Token de impressora inválido.' using errcode = '28000';
   end if;
 
-  update public.cardapio_exemplo_fila_impressao
+  update public.deliave_fila_impressao
   set status = case when p_sucesso then 'impresso' else 'erro' end,
       completed_at = now(),
       erro = case when p_sucesso then null else left(coalesce(p_erro, 'Falha na impressão.'), 1000) end
@@ -656,56 +656,56 @@ begin
     raise exception 'Trabalho de impressão não encontrado ou já concluído.';
   end if;
 
-  update public.cardapio_exemplo_impressoras
+  update public.deliave_impressoras
   set ultimo_ping_em = now()
   where id = v_impressora_id;
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_agente_concluir(text, uuid, boolean, text) from public;
-grant execute on function public.cardapio_exemplo_agente_concluir(text, uuid, boolean, text) to anon, authenticated, service_role;
+revoke all on function public.deliave_agente_concluir(text, uuid, boolean, text) from public;
+grant execute on function public.deliave_agente_concluir(text, uuid, boolean, text) to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_reprocessar_impressao(p_id uuid)
+create or replace function public.deliave_reprocessar_impressao(p_id uuid)
 returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
 begin
-  if not public.cardapio_exemplo_e_admin() then
+  if not public.deliave_e_admin() then
     raise exception 'Acesso negado.' using errcode = '42501';
   end if;
-  update public.cardapio_exemplo_fila_impressao
+  update public.deliave_fila_impressao
   set status = 'pendente', erro = null, processing_at = null, completed_at = null, impressora_id = null
   where id = p_id and status in ('erro', 'cancelado');
   if not found then raise exception 'Somente trabalhos com erro ou cancelados podem ser reprocessados.'; end if;
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_reprocessar_impressao(uuid) from public, anon;
-grant execute on function public.cardapio_exemplo_reprocessar_impressao(uuid) to authenticated, service_role;
+revoke all on function public.deliave_reprocessar_impressao(uuid) from public, anon;
+grant execute on function public.deliave_reprocessar_impressao(uuid) to authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_cancelar_impressao(p_id uuid)
+create or replace function public.deliave_cancelar_impressao(p_id uuid)
 returns void
 language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
 begin
-  if not public.cardapio_exemplo_e_admin() then
+  if not public.deliave_e_admin() then
     raise exception 'Acesso negado.' using errcode = '42501';
   end if;
-  update public.cardapio_exemplo_fila_impressao
+  update public.deliave_fila_impressao
   set status = 'cancelado', completed_at = now(), erro = coalesce(erro, 'Cancelado pelo administrador.')
   where id = p_id and status in ('pendente', 'processando', 'erro');
   if not found then raise exception 'Trabalho não encontrado ou já finalizado.'; end if;
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_cancelar_impressao(uuid) from public, anon;
-grant execute on function public.cardapio_exemplo_cancelar_impressao(uuid) to authenticated, service_role;
+revoke all on function public.deliave_cancelar_impressao(uuid) from public, anon;
+grant execute on function public.deliave_cancelar_impressao(uuid) to authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_enfileirar_reimpressao(p_pedido_id uuid)
+create or replace function public.deliave_enfileirar_reimpressao(p_pedido_id uuid)
 returns uuid
 language plpgsql
 security definer
@@ -715,29 +715,29 @@ declare
   v_job_id uuid;
   v_job_key text;
 begin
-  if not public.cardapio_exemplo_e_admin() then
+  if not public.deliave_e_admin() then
     raise exception 'Acesso negado.' using errcode = '42501';
   end if;
-  if not exists (select 1 from public.cardapio_exemplo_pedidos where id = p_pedido_id) then
+  if not exists (select 1 from public.deliave_pedidos where id = p_pedido_id) then
     raise exception 'Pedido não encontrado.';
   end if;
 
   v_job_key := 'pedido:' || p_pedido_id::text || ':principal:reimpressao:' || replace(gen_random_uuid()::text, '-', '');
-  insert into public.cardapio_exemplo_fila_impressao
+  insert into public.deliave_fila_impressao
     (pedido_id, tipo, setor, job_key, status, payload, largura_mm, reimpressao, solicitado_por)
   values
     (p_pedido_id, 'pedido', 'principal', v_job_key, 'pendente',
-     public.cardapio_exemplo_payload_impressao(p_pedido_id), null, true, auth.uid())
+     public.deliave_payload_impressao(p_pedido_id), null, true, auth.uid())
   returning id into v_job_id;
 
   return v_job_id;
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_enfileirar_reimpressao(uuid) from public, anon;
-grant execute on function public.cardapio_exemplo_enfileirar_reimpressao(uuid) to authenticated, service_role;
+revoke all on function public.deliave_enfileirar_reimpressao(uuid) from public, anon;
+grant execute on function public.deliave_enfileirar_reimpressao(uuid) to authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_enfileirar_teste(p_impressora_id uuid default null)
+create or replace function public.deliave_enfileirar_teste(p_impressora_id uuid default null)
 returns uuid
 language plpgsql
 security definer
@@ -746,28 +746,28 @@ as $$
 declare
   v_job_id uuid;
   v_job_key text;
-  v_cfg public.cardapio_exemplo_configuracoes%rowtype;
+  v_cfg public.deliave_configuracoes%rowtype;
 begin
-  if not public.cardapio_exemplo_e_admin() then
+  if not public.deliave_e_admin() then
     raise exception 'Acesso negado.' using errcode = '42501';
   end if;
   if p_impressora_id is not null and not exists (
-    select 1 from public.cardapio_exemplo_impressoras where id = p_impressora_id
+    select 1 from public.deliave_impressoras where id = p_impressora_id
   ) then
     raise exception 'Impressora não encontrada.';
   end if;
 
-  select * into v_cfg from public.cardapio_exemplo_configuracoes where id = 1;
+  select * into v_cfg from public.deliave_configuracoes where id = 1;
   v_job_key := 'teste:' || replace(gen_random_uuid()::text, '-', '');
-  insert into public.cardapio_exemplo_fila_impressao
+  insert into public.deliave_fila_impressao
     (pedido_id, impressora_id, tipo, setor, job_key, status, payload, largura_mm, solicitado_por)
   values
     (null, p_impressora_id, 'teste', 'principal', v_job_key, 'pendente',
      jsonb_build_object(
        'teste', true,
        'gerado_em', now(),
-       'estabelecimento', jsonb_build_object('nome', coalesce(v_cfg.nome_estabelecimento, 'BOM PA POXA')),
-       'mensagem', 'Teste de impressão do painel BOM PA POXA.'
+       'estabelecimento', jsonb_build_object('nome', coalesce(v_cfg.nome_estabelecimento, 'DELIAVE EXPERIENCE')),
+       'mensagem', 'Teste de impressão do painel DELIAVE EXPERIENCE.'
      ),
      null, auth.uid())
   returning id into v_job_id;
@@ -776,76 +776,76 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_enfileirar_teste(uuid) from public, anon;
-grant execute on function public.cardapio_exemplo_enfileirar_teste(uuid) to authenticated, service_role;
+revoke all on function public.deliave_enfileirar_teste(uuid) from public, anon;
+grant execute on function public.deliave_enfileirar_teste(uuid) to authenticated, service_role;
 
 -- ---------------------------------------------------------------------------
 -- 9. RLS e grants
 -- ---------------------------------------------------------------------------
 
-alter table public.cardapio_exemplo_pagamento_config enable row level security;
-alter table public.cardapio_exemplo_pagamentos enable row level security;
-alter table public.cardapio_exemplo_pagamento_eventos enable row level security;
-alter table public.cardapio_exemplo_webhooks_processados enable row level security;
-alter table public.cardapio_exemplo_impressoras enable row level security;
-alter table public.cardapio_exemplo_fila_impressao enable row level security;
+alter table public.deliave_pagamento_config enable row level security;
+alter table public.deliave_pagamentos enable row level security;
+alter table public.deliave_pagamento_eventos enable row level security;
+alter table public.deliave_webhooks_processados enable row level security;
+alter table public.deliave_impressoras enable row level security;
+alter table public.deliave_fila_impressao enable row level security;
 
-drop policy if exists "cardapio_exemplo_pagamento_config_admin_all" on public.cardapio_exemplo_pagamento_config;
-create policy "cardapio_exemplo_pagamento_config_admin_all" on public.cardapio_exemplo_pagamento_config
+drop policy if exists "deliave_pagamento_config_admin_all" on public.deliave_pagamento_config;
+create policy "deliave_pagamento_config_admin_all" on public.deliave_pagamento_config
   for all to authenticated
-  using (public.cardapio_exemplo_e_admin())
-  with check (public.cardapio_exemplo_e_admin());
+  using (public.deliave_e_admin())
+  with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_pagamentos_admin_read" on public.cardapio_exemplo_pagamentos;
-create policy "cardapio_exemplo_pagamentos_admin_read" on public.cardapio_exemplo_pagamentos
-  for select to authenticated using (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_pagamentos_admin_read" on public.deliave_pagamentos;
+create policy "deliave_pagamentos_admin_read" on public.deliave_pagamentos
+  for select to authenticated using (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_pagamento_eventos_admin_read" on public.cardapio_exemplo_pagamento_eventos;
-create policy "cardapio_exemplo_pagamento_eventos_admin_read" on public.cardapio_exemplo_pagamento_eventos
-  for select to authenticated using (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_pagamento_eventos_admin_read" on public.deliave_pagamento_eventos;
+create policy "deliave_pagamento_eventos_admin_read" on public.deliave_pagamento_eventos
+  for select to authenticated using (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_webhooks_admin_read" on public.cardapio_exemplo_webhooks_processados;
-create policy "cardapio_exemplo_webhooks_admin_read" on public.cardapio_exemplo_webhooks_processados
-  for select to authenticated using (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_webhooks_admin_read" on public.deliave_webhooks_processados;
+create policy "deliave_webhooks_admin_read" on public.deliave_webhooks_processados
+  for select to authenticated using (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_impressoras_admin_all" on public.cardapio_exemplo_impressoras;
-create policy "cardapio_exemplo_impressoras_admin_all" on public.cardapio_exemplo_impressoras
+drop policy if exists "deliave_impressoras_admin_all" on public.deliave_impressoras;
+create policy "deliave_impressoras_admin_all" on public.deliave_impressoras
   for all to authenticated
-  using (public.cardapio_exemplo_e_admin())
-  with check (public.cardapio_exemplo_e_admin());
+  using (public.deliave_e_admin())
+  with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_fila_impressao_admin_read" on public.cardapio_exemplo_fila_impressao;
-create policy "cardapio_exemplo_fila_impressao_admin_read" on public.cardapio_exemplo_fila_impressao
-  for select to authenticated using (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_fila_impressao_admin_read" on public.deliave_fila_impressao;
+create policy "deliave_fila_impressao_admin_read" on public.deliave_fila_impressao
+  for select to authenticated using (public.deliave_e_admin());
 
 revoke all on table
-  public.cardapio_exemplo_pagamento_config,
-  public.cardapio_exemplo_pagamentos,
-  public.cardapio_exemplo_pagamento_eventos,
-  public.cardapio_exemplo_webhooks_processados,
-  public.cardapio_exemplo_impressoras,
-  public.cardapio_exemplo_fila_impressao
+  public.deliave_pagamento_config,
+  public.deliave_pagamentos,
+  public.deliave_pagamento_eventos,
+  public.deliave_webhooks_processados,
+  public.deliave_impressoras,
+  public.deliave_fila_impressao
 from anon, authenticated;
 
 grant select on table
-  public.cardapio_exemplo_pagamento_config,
-  public.cardapio_exemplo_pagamentos,
-  public.cardapio_exemplo_pagamento_eventos,
-  public.cardapio_exemplo_webhooks_processados,
-  public.cardapio_exemplo_impressoras,
-  public.cardapio_exemplo_fila_impressao
+  public.deliave_pagamento_config,
+  public.deliave_pagamentos,
+  public.deliave_pagamento_eventos,
+  public.deliave_webhooks_processados,
+  public.deliave_impressoras,
+  public.deliave_fila_impressao
 to authenticated;
 
-grant update on table public.cardapio_exemplo_pagamento_config to authenticated;
-grant update on table public.cardapio_exemplo_impressoras to authenticated;
+grant update on table public.deliave_pagamento_config to authenticated;
+grant update on table public.deliave_impressoras to authenticated;
 
 grant all on table
-  public.cardapio_exemplo_pagamento_config,
-  public.cardapio_exemplo_pagamentos,
-  public.cardapio_exemplo_pagamento_eventos,
-  public.cardapio_exemplo_webhooks_processados,
-  public.cardapio_exemplo_impressoras,
-  public.cardapio_exemplo_fila_impressao
+  public.deliave_pagamento_config,
+  public.deliave_pagamentos,
+  public.deliave_pagamento_eventos,
+  public.deliave_webhooks_processados,
+  public.deliave_impressoras,
+  public.deliave_fila_impressao
 to service_role;
 
 notify pgrst, 'reload schema';

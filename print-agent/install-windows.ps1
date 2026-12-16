@@ -1,5 +1,5 @@
 param(
-  [string]$TaskName = "BOM PA POXA - Impressora",
+  [string]$TaskName = "DELIAVE EXPERIENCE - Impressora",
   [string]$NodePath = "",
   [string]$AgentDir = ""
 )

@@ -36,7 +36,7 @@ function resumo(body: Record<string, unknown>, event: WebhookEvent) {
 async function marcarWebhook(id: string, patch: Record<string, unknown>) {
   const admin = getAdminClient();
   const { error } = await admin
-    .from("cardapio_exemplo_webhooks_processados")
+    .from("deliave_webhooks_processados")
     .update(patch)
     .eq("id", id);
   if (error) console.error("Falha ao atualizar webhook", { id, code: error.code });
@@ -87,7 +87,7 @@ Deno.serve(async (req) => {
 
     const admin = getAdminClient();
     const { data: existente, error: existenteError } = await admin
-      .from("cardapio_exemplo_webhooks_processados")
+      .from("deliave_webhooks_processados")
       .select("*")
       .eq("evento_key", event.eventKey)
       .maybeSingle();
@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
       });
     } else {
       const { data: criado, error: criadoError } = await admin
-        .from("cardapio_exemplo_webhooks_processados")
+        .from("deliave_webhooks_processados")
         .insert({
           provedor: "infinitepay",
           topico: event.event || "checkout",

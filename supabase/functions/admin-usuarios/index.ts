@@ -33,7 +33,7 @@ function papelValido(valor: unknown): Papel {
 
 async function contarAdmins(admin: SupabaseClient) {
   const { count, error } = await admin
-    .from("cardapio_exemplo_perfis")
+    .from("deliave_perfis")
     .select("id", { count: "exact", head: true })
     .eq("papel", "admin");
   if (error) throw error;
@@ -42,7 +42,7 @@ async function contarAdmins(admin: SupabaseClient) {
 
 async function perfilDoUsuario(admin: SupabaseClient, id: string) {
   const { data, error } = await admin
-    .from("cardapio_exemplo_perfis")
+    .from("deliave_perfis")
     .select("papel, nome")
     .eq("id", id)
     .maybeSingle();
@@ -57,7 +57,7 @@ async function salvarPerfil(admin: SupabaseClient, usuario: User, papel: Papel, 
     texto(usuario.email).split("@")[0] ||
     "Usuário";
   const { error } = await admin
-    .from("cardapio_exemplo_perfis")
+    .from("deliave_perfis")
     .upsert({ id: usuario.id, nome: nomeFinal, papel }, { onConflict: "id" });
   if (error) throw error;
 }
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
       const usuarios = data?.users ?? [];
       const ids = usuarios.map((usuario) => usuario.id);
       const { data: perfis, error: erroPerfis } = ids.length
-        ? await admin.from("cardapio_exemplo_perfis").select("id, nome, papel").in("id", ids)
+        ? await admin.from("deliave_perfis").select("id, nome, papel").in("id", ids)
         : { data: [], error: null };
       if (erroPerfis) throw erroPerfis;
       const mapa = new Map((perfis ?? []).map((perfil) => [perfil.id, perfil]));

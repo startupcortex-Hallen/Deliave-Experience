@@ -548,11 +548,11 @@ function Linha({ rotulo, valor }: { rotulo: string; valor: string }) {
 function PaginaSimples({ children }: { children: ReactNode }) {
   return (
     <div style={estiloTema({
-      cor_primaria: "#B23A2A",
-      cor_secundaria: "#F1E3CF",
-      cor_destaque: "#E8A33D",
-      cor_fundo: "#FAF5EC",
-      cor_texto: "#2A1710",
+      cor_primaria: "#B18A4A",
+      cor_secundaria: "#70452F",
+      cor_destaque: "#B18A4A",
+      cor_fundo: "#171715",
+      cor_texto: "#E9DFC9",
       tipografia: "fraunces_figtree",
     })} className="min-h-screen bg-background px-4 py-16">
       {children}

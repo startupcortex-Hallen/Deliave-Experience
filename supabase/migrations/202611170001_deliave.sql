@@ -1,28 +1,28 @@
--- BOM PA POXA — schema isolado no projeto Supabase compartilhado.
--- Todas as tabelas, tipos, funções, triggers e políticas usam o prefixo cardapio_exemplo_.
+-- DELIAVE EXPERIENCE — schema isolado no projeto Supabase compartilhado.
+-- Todas as tabelas, tipos, funções, triggers e políticas usam o prefixo deliave_.
 -- Este arquivo não altera nem remove objetos de outros aplicativos.
 
 do $$ begin
-  create type public.cardapio_exemplo_modalidade as enum ('delivery', 'retirada');
+  create type public.deliave_modalidade as enum ('delivery', 'retirada', 'mesa');
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type public.cardapio_exemplo_forma_pagamento as enum ('pix', 'dinheiro', 'cartao');
+  create type public.deliave_forma_pagamento as enum ('pix', 'dinheiro', 'cartao');
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type public.cardapio_exemplo_status_pagamento as enum ('pendente', 'pago', 'cancelado');
+  create type public.deliave_status_pagamento as enum ('pendente', 'pago', 'cancelado');
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type public.cardapio_exemplo_status_pedido as enum ('novo', 'em_preparo', 'pronto', 'saiu_entrega', 'entregue', 'retirado', 'cancelado');
+  create type public.deliave_status_pedido as enum ('novo', 'em_preparo', 'pronto', 'saiu_entrega', 'entregue', 'retirado', 'cancelado');
 exception when duplicate_object then null; end $$;
 
 do $$ begin
-  create type public.cardapio_exemplo_tipo_cupom as enum ('percentual', 'valor_fixo');
+  create type public.deliave_tipo_cupom as enum ('percentual', 'valor_fixo');
 exception when duplicate_object then null; end $$;
 
-create or replace function public.cardapio_exemplo_set_updated_at()
+create or replace function public.deliave_set_updated_at()
 returns trigger
 language plpgsql
 set search_path = public, pg_temp
@@ -33,7 +33,7 @@ begin
 end;
 $$;
 
-create table if not exists public.cardapio_exemplo_perfis (
+create table if not exists public.deliave_perfis (
   id uuid primary key references auth.users(id) on delete cascade,
   nome text,
   papel text not null default 'cliente' check (papel in ('admin', 'cliente')),
@@ -41,9 +41,9 @@ create table if not exists public.cardapio_exemplo_perfis (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.cardapio_exemplo_configuracoes (
+create table if not exists public.deliave_configuracoes (
   id smallint primary key default 1 check (id = 1),
-  nome_estabelecimento text not null default 'BOM PA POXA' check (char_length(trim(nome_estabelecimento)) between 2 and 120),
+  nome_estabelecimento text not null default 'DELIAVE EXPERIENCE' check (char_length(trim(nome_estabelecimento)) between 2 and 120),
   descricao text check (descricao is null or char_length(descricao) <= 500),
   logo_url text,
   banner_url text,
@@ -57,12 +57,12 @@ create table if not exists public.cardapio_exemplo_configuracoes (
   estado text,
   cep text,
   mapa_url text,
-  cor_primaria text not null default '#B23A2A' check (cor_primaria ~ '^#[0-9A-Fa-f]{6}$'),
-  cor_secundaria text not null default '#F1E3CF' check (cor_secundaria ~ '^#[0-9A-Fa-f]{6}$'),
-  cor_destaque text not null default '#E8A33D' check (cor_destaque ~ '^#[0-9A-Fa-f]{6}$'),
-  cor_fundo text not null default '#FAF5EC' check (cor_fundo ~ '^#[0-9A-Fa-f]{6}$'),
-  cor_texto text not null default '#2A1710' check (cor_texto ~ '^#[0-9A-Fa-f]{6}$'),
-  tipografia text not null default 'fraunces_figtree' check (tipografia in ('fraunces_figtree', 'bricolage_figtree', 'playfair_dm', 'bebas_figtree')),
+  cor_primaria text not null default '#B18A4A' check (cor_primaria ~ '^#[0-9A-Fa-f]{6}$'),
+  cor_secundaria text not null default '#70452F' check (cor_secundaria ~ '^#[0-9A-Fa-f]{6}$'),
+  cor_destaque text not null default '#B18A4A' check (cor_destaque ~ '^#[0-9A-Fa-f]{6}$'),
+  cor_fundo text not null default '#171715' check (cor_fundo ~ '^#[0-9A-Fa-f]{6}$'),
+  cor_texto text not null default '#E9DFC9' check (cor_texto ~ '^#[0-9A-Fa-f]{6}$'),
+  tipografia text not null default 'bebas_figtree' check (tipografia in ('fraunces_figtree', 'bricolage_figtree', 'playfair_dm', 'bebas_figtree')),
   aceita_delivery boolean not null default true,
   aceita_retirada boolean not null default true,
   taxa_entrega numeric(10,2) not null default 0 check (taxa_entrega >= 0),
@@ -80,7 +80,7 @@ create table if not exists public.cardapio_exemplo_configuracoes (
   check (aceita_delivery or aceita_retirada)
 );
 
-create table if not exists public.cardapio_exemplo_horarios (
+create table if not exists public.deliave_horarios (
   id uuid primary key default gen_random_uuid(),
   dia_semana smallint not null check (dia_semana between 0 and 6),
   sequencia smallint not null default 1 check (sequencia between 1 and 4),
@@ -93,7 +93,7 @@ create table if not exists public.cardapio_exemplo_horarios (
   check (fechado or (abre is not null and fecha is not null and abre <> fecha))
 );
 
-create table if not exists public.cardapio_exemplo_categorias (
+create table if not exists public.deliave_categorias (
   id uuid primary key default gen_random_uuid(),
   nome text not null check (char_length(trim(nome)) between 1 and 80),
   descricao text check (descricao is null or char_length(descricao) <= 500),
@@ -105,9 +105,9 @@ create table if not exists public.cardapio_exemplo_categorias (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.cardapio_exemplo_produtos (
+create table if not exists public.deliave_produtos (
   id uuid primary key default gen_random_uuid(),
-  categoria_id uuid not null references public.cardapio_exemplo_categorias(id) on delete restrict,
+  categoria_id uuid not null references public.deliave_categorias(id) on delete restrict,
   nome text not null check (char_length(trim(nome)) between 1 and 120),
   descricao text check (descricao is null or char_length(descricao) <= 1200),
   preco numeric(10,2) not null check (preco >= 0),
@@ -126,9 +126,9 @@ create table if not exists public.cardapio_exemplo_produtos (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.cardapio_exemplo_adicionais (
+create table if not exists public.deliave_adicionais (
   id uuid primary key default gen_random_uuid(),
-  produto_id uuid not null references public.cardapio_exemplo_produtos(id) on delete cascade,
+  produto_id uuid not null references public.deliave_produtos(id) on delete cascade,
   nome text not null check (char_length(trim(nome)) between 1 and 80),
   descricao text check (descricao is null or char_length(descricao) <= 300),
   preco numeric(10,2) not null default 0 check (preco >= 0),
@@ -143,7 +143,7 @@ create table if not exists public.cardapio_exemplo_adicionais (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.cardapio_exemplo_combos (
+create table if not exists public.deliave_combos (
   id uuid primary key default gen_random_uuid(),
   nome text not null check (char_length(trim(nome)) between 1 and 120),
   descricao text check (descricao is null or char_length(descricao) <= 1200),
@@ -157,15 +157,15 @@ create table if not exists public.cardapio_exemplo_combos (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.cardapio_exemplo_combo_itens (
+create table if not exists public.deliave_combo_itens (
   id uuid primary key default gen_random_uuid(),
-  combo_id uuid not null references public.cardapio_exemplo_combos(id) on delete cascade,
-  produto_id uuid not null references public.cardapio_exemplo_produtos(id) on delete restrict,
+  combo_id uuid not null references public.deliave_combos(id) on delete cascade,
+  produto_id uuid not null references public.deliave_produtos(id) on delete restrict,
   quantidade integer not null default 1 check (quantidade > 0 and quantidade <= 50),
   unique (combo_id, produto_id)
 );
 
-create table if not exists public.cardapio_exemplo_banners (
+create table if not exists public.deliave_banners (
   id uuid primary key default gen_random_uuid(),
   titulo text not null check (char_length(trim(titulo)) between 1 and 120),
   subtitulo text check (subtitulo is null or char_length(subtitulo) <= 300),
@@ -177,10 +177,10 @@ create table if not exists public.cardapio_exemplo_banners (
   updated_at timestamptz not null default now()
 );
 
-create table if not exists public.cardapio_exemplo_cupons (
+create table if not exists public.deliave_cupons (
   id uuid primary key default gen_random_uuid(),
   codigo text not null check (codigo = upper(codigo) and char_length(codigo) between 3 and 40),
-  tipo public.cardapio_exemplo_tipo_cupom not null,
+  tipo public.deliave_tipo_cupom not null,
   valor numeric(10,2) not null check (valor > 0),
   pedido_minimo numeric(10,2) not null default 0 check (pedido_minimo >= 0),
   desconto_maximo numeric(10,2) check (desconto_maximo is null or desconto_maximo > 0),
@@ -196,13 +196,13 @@ create table if not exists public.cardapio_exemplo_cupons (
   check (tipo <> 'percentual' or valor <= 100)
 );
 
-create table if not exists public.cardapio_exemplo_pedidos (
+create table if not exists public.deliave_pedidos (
   id uuid primary key default gen_random_uuid(),
   numero bigint generated always as identity (start with 1001) unique,
   cliente_nome text not null check (char_length(trim(cliente_nome)) between 2 and 120),
   cliente_telefone text not null check (char_length(trim(cliente_telefone)) between 8 and 30),
   cliente_email text check (cliente_email is null or char_length(cliente_email) <= 160),
-  modalidade public.cardapio_exemplo_modalidade not null,
+  modalidade public.deliave_modalidade not null,
   cep text,
   endereco text,
   numero_endereco text,
@@ -212,10 +212,10 @@ create table if not exists public.cardapio_exemplo_pedidos (
   referencia text,
   latitude numeric(10,7) check (latitude is null or latitude between -90 and 90),
   longitude numeric(10,7) check (longitude is null or longitude between -180 and 180),
-  forma_pagamento public.cardapio_exemplo_forma_pagamento not null,
+  forma_pagamento public.deliave_forma_pagamento not null,
   troco_para numeric(10,2) check (troco_para is null or troco_para >= 0),
-  status public.cardapio_exemplo_status_pedido not null default 'novo',
-  status_pagamento public.cardapio_exemplo_status_pagamento not null default 'pendente',
+  status public.deliave_status_pedido not null default 'novo',
+  status_pagamento public.deliave_status_pagamento not null default 'pendente',
   subtotal numeric(10,2) not null default 0 check (subtotal >= 0),
   taxa_entrega numeric(10,2) not null default 0 check (taxa_entrega >= 0),
   desconto numeric(10,2) not null default 0 check (desconto >= 0),
@@ -229,11 +229,11 @@ create table if not exists public.cardapio_exemplo_pedidos (
   check (modalidade <> 'delivery' or (endereco is not null and numero_endereco is not null and bairro is not null and cidade is not null))
 );
 
-create table if not exists public.cardapio_exemplo_itens_pedido (
+create table if not exists public.deliave_itens_pedido (
   id uuid primary key default gen_random_uuid(),
-  pedido_id uuid not null references public.cardapio_exemplo_pedidos(id) on delete cascade,
-  produto_id uuid references public.cardapio_exemplo_produtos(id) on delete set null,
-  combo_id uuid references public.cardapio_exemplo_combos(id) on delete set null,
+  pedido_id uuid not null references public.deliave_pedidos(id) on delete cascade,
+  produto_id uuid references public.deliave_produtos(id) on delete set null,
+  combo_id uuid references public.deliave_combos(id) on delete set null,
   nome text not null,
   preco_unitario numeric(10,2) not null check (preco_unitario >= 0),
   quantidade integer not null check (quantidade > 0 and quantidade <= 50),
@@ -242,19 +242,19 @@ create table if not exists public.cardapio_exemplo_itens_pedido (
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.cardapio_exemplo_historico_pedidos (
+create table if not exists public.deliave_historico_pedidos (
   id uuid primary key default gen_random_uuid(),
-  pedido_id uuid not null references public.cardapio_exemplo_pedidos(id) on delete cascade,
-  status_anterior public.cardapio_exemplo_status_pedido,
-  status_novo public.cardapio_exemplo_status_pedido not null,
+  pedido_id uuid not null references public.deliave_pedidos(id) on delete cascade,
+  status_anterior public.deliave_status_pedido,
+  status_novo public.deliave_status_pedido not null,
   observacao text,
   criado_por uuid,
   created_at timestamptz not null default now()
 );
 
-create table if not exists public.cardapio_exemplo_avaliacoes (
+create table if not exists public.deliave_avaliacoes (
   id uuid primary key default gen_random_uuid(),
-  pedido_id uuid not null references public.cardapio_exemplo_pedidos(id) on delete cascade,
+  pedido_id uuid not null references public.deliave_pedidos(id) on delete cascade,
   cliente_nome text,
   nota smallint not null check (nota between 1 and 5),
   comentario text check (comentario is null or char_length(comentario) <= 1000),
@@ -264,62 +264,62 @@ create table if not exists public.cardapio_exemplo_avaliacoes (
   unique (pedido_id)
 );
 
-create index if not exists cardapio_exemplo_categorias_ordem_idx on public.cardapio_exemplo_categorias (ativo, ordem);
-create index if not exists cardapio_exemplo_produtos_categoria_idx on public.cardapio_exemplo_produtos (categoria_id, ativo, ordem);
-create index if not exists cardapio_exemplo_produtos_destaque_idx on public.cardapio_exemplo_produtos (destaque) where ativo;
-create index if not exists cardapio_exemplo_adicionais_produto_idx on public.cardapio_exemplo_adicionais (produto_id, disponivel, ordem);
-create index if not exists cardapio_exemplo_combo_itens_combo_idx on public.cardapio_exemplo_combo_itens (combo_id);
-create index if not exists cardapio_exemplo_combo_itens_produto_idx on public.cardapio_exemplo_combo_itens (produto_id);
-create index if not exists cardapio_exemplo_banners_ordem_idx on public.cardapio_exemplo_banners (ativo, ordem);
-create index if not exists cardapio_exemplo_cupons_codigo_idx on public.cardapio_exemplo_cupons (lower(codigo));
-create index if not exists cardapio_exemplo_pedidos_created_idx on public.cardapio_exemplo_pedidos (created_at desc);
-create index if not exists cardapio_exemplo_pedidos_status_idx on public.cardapio_exemplo_pedidos (status, created_at desc);
-create index if not exists cardapio_exemplo_itens_pedido_pedido_idx on public.cardapio_exemplo_itens_pedido (pedido_id);
-create index if not exists cardapio_exemplo_historico_pedido_idx on public.cardapio_exemplo_historico_pedidos (pedido_id, created_at);
-create index if not exists cardapio_exemplo_avaliacoes_aprovado_idx on public.cardapio_exemplo_avaliacoes (aprovado, created_at desc);
-create index if not exists cardapio_exemplo_horarios_dia_idx on public.cardapio_exemplo_horarios (dia_semana, sequencia);
+create index if not exists deliave_categorias_ordem_idx on public.deliave_categorias (ativo, ordem);
+create index if not exists deliave_produtos_categoria_idx on public.deliave_produtos (categoria_id, ativo, ordem);
+create index if not exists deliave_produtos_destaque_idx on public.deliave_produtos (destaque) where ativo;
+create index if not exists deliave_adicionais_produto_idx on public.deliave_adicionais (produto_id, disponivel, ordem);
+create index if not exists deliave_combo_itens_combo_idx on public.deliave_combo_itens (combo_id);
+create index if not exists deliave_combo_itens_produto_idx on public.deliave_combo_itens (produto_id);
+create index if not exists deliave_banners_ordem_idx on public.deliave_banners (ativo, ordem);
+create index if not exists deliave_cupons_codigo_idx on public.deliave_cupons (lower(codigo));
+create index if not exists deliave_pedidos_created_idx on public.deliave_pedidos (created_at desc);
+create index if not exists deliave_pedidos_status_idx on public.deliave_pedidos (status, created_at desc);
+create index if not exists deliave_itens_pedido_pedido_idx on public.deliave_itens_pedido (pedido_id);
+create index if not exists deliave_historico_pedido_idx on public.deliave_historico_pedidos (pedido_id, created_at);
+create index if not exists deliave_avaliacoes_aprovado_idx on public.deliave_avaliacoes (aprovado, created_at desc);
+create index if not exists deliave_horarios_dia_idx on public.deliave_horarios (dia_semana, sequencia);
 
-drop trigger if exists cardapio_exemplo_tg_configuracoes_updated on public.cardapio_exemplo_configuracoes;
-create trigger cardapio_exemplo_tg_configuracoes_updated before update on public.cardapio_exemplo_configuracoes
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_configuracoes_updated on public.deliave_configuracoes;
+create trigger deliave_tg_configuracoes_updated before update on public.deliave_configuracoes
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_horarios_updated on public.cardapio_exemplo_horarios;
-create trigger cardapio_exemplo_tg_horarios_updated before update on public.cardapio_exemplo_horarios
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_horarios_updated on public.deliave_horarios;
+create trigger deliave_tg_horarios_updated before update on public.deliave_horarios
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_categorias_updated on public.cardapio_exemplo_categorias;
-create trigger cardapio_exemplo_tg_categorias_updated before update on public.cardapio_exemplo_categorias
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_categorias_updated on public.deliave_categorias;
+create trigger deliave_tg_categorias_updated before update on public.deliave_categorias
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_produtos_updated on public.cardapio_exemplo_produtos;
-create trigger cardapio_exemplo_tg_produtos_updated before update on public.cardapio_exemplo_produtos
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_produtos_updated on public.deliave_produtos;
+create trigger deliave_tg_produtos_updated before update on public.deliave_produtos
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_adicionais_updated on public.cardapio_exemplo_adicionais;
-create trigger cardapio_exemplo_tg_adicionais_updated before update on public.cardapio_exemplo_adicionais
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_adicionais_updated on public.deliave_adicionais;
+create trigger deliave_tg_adicionais_updated before update on public.deliave_adicionais
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_combos_updated on public.cardapio_exemplo_combos;
-create trigger cardapio_exemplo_tg_combos_updated before update on public.cardapio_exemplo_combos
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_combos_updated on public.deliave_combos;
+create trigger deliave_tg_combos_updated before update on public.deliave_combos
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_banners_updated on public.cardapio_exemplo_banners;
-create trigger cardapio_exemplo_tg_banners_updated before update on public.cardapio_exemplo_banners
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_banners_updated on public.deliave_banners;
+create trigger deliave_tg_banners_updated before update on public.deliave_banners
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_cupons_updated on public.cardapio_exemplo_cupons;
-create trigger cardapio_exemplo_tg_cupons_updated before update on public.cardapio_exemplo_cupons
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_cupons_updated on public.deliave_cupons;
+create trigger deliave_tg_cupons_updated before update on public.deliave_cupons
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_pedidos_updated on public.cardapio_exemplo_pedidos;
-create trigger cardapio_exemplo_tg_pedidos_updated before update on public.cardapio_exemplo_pedidos
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_pedidos_updated on public.deliave_pedidos;
+create trigger deliave_tg_pedidos_updated before update on public.deliave_pedidos
+for each row execute function public.deliave_set_updated_at();
 
-drop trigger if exists cardapio_exemplo_tg_avaliacoes_updated on public.cardapio_exemplo_avaliacoes;
-create trigger cardapio_exemplo_tg_avaliacoes_updated before update on public.cardapio_exemplo_avaliacoes
-for each row execute function public.cardapio_exemplo_set_updated_at();
+drop trigger if exists deliave_tg_avaliacoes_updated on public.deliave_avaliacoes;
+create trigger deliave_tg_avaliacoes_updated before update on public.deliave_avaliacoes
+for each row execute function public.deliave_set_updated_at();
 
-create or replace function public.cardapio_exemplo_e_admin()
+create or replace function public.deliave_e_admin()
 returns boolean
 language sql
 stable
@@ -327,15 +327,15 @@ security definer
 set search_path = public, pg_temp
 as $$
   select exists (
-    select 1 from public.cardapio_exemplo_perfis
+    select 1 from public.deliave_perfis
     where id = auth.uid() and papel = 'admin'
   );
 $$;
 
-revoke all on function public.cardapio_exemplo_e_admin() from public, anon;
-grant execute on function public.cardapio_exemplo_e_admin() to authenticated, service_role;
+revoke all on function public.deliave_e_admin() from public, anon;
+grant execute on function public.deliave_e_admin() to authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_guardar_papel_perfil()
+create or replace function public.deliave_guardar_papel_perfil()
 returns trigger
 language plpgsql
 security definer
@@ -356,11 +356,11 @@ begin
 end;
 $$;
 
-drop trigger if exists cardapio_exemplo_tg_perfis_guard on public.cardapio_exemplo_perfis;
-create trigger cardapio_exemplo_tg_perfis_guard before insert or update on public.cardapio_exemplo_perfis
-for each row execute function public.cardapio_exemplo_guardar_papel_perfil();
+drop trigger if exists deliave_tg_perfis_guard on public.deliave_perfis;
+create trigger deliave_tg_perfis_guard before insert or update on public.deliave_perfis
+for each row execute function public.deliave_guardar_papel_perfil();
 
-create or replace function public.cardapio_exemplo_promover_admin(p_email text)
+create or replace function public.deliave_promover_admin(p_email text)
 returns uuid
 language plpgsql
 security definer
@@ -380,18 +380,18 @@ begin
     raise exception 'Usuário com o e-mail % não encontrado em auth.users', p_email;
   end if;
 
-  insert into public.cardapio_exemplo_perfis (id, nome, papel)
+  insert into public.deliave_perfis (id, nome, papel)
   values (v_id, v_nome, 'admin')
-  on conflict (id) do update set papel = 'admin', nome = coalesce(public.cardapio_exemplo_perfis.nome, excluded.nome), updated_at = now();
+  on conflict (id) do update set papel = 'admin', nome = coalesce(public.deliave_perfis.nome, excluded.nome), updated_at = now();
 
   return v_id;
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_promover_admin(text) from public, anon, authenticated;
-grant execute on function public.cardapio_exemplo_promover_admin(text) to service_role;
+revoke all on function public.deliave_promover_admin(text) from public, anon, authenticated;
+grant execute on function public.deliave_promover_admin(text) to service_role;
 
-create or replace function public.cardapio_exemplo_esta_aberto()
+create or replace function public.deliave_esta_aberto()
 returns boolean
 language plpgsql
 stable
@@ -404,7 +404,7 @@ declare
   v_ontem integer;
   v_hora time;
 begin
-  select status_abertura into v_status from public.cardapio_exemplo_configuracoes where id = 1;
+  select status_abertura into v_status from public.deliave_configuracoes where id = 1;
   if not found then return false; end if;
   if v_status = 'aberto' then return true; end if;
   if v_status = 'fechado' then return false; end if;
@@ -415,7 +415,7 @@ begin
 
   return exists (
     select 1
-    from public.cardapio_exemplo_horarios h
+    from public.deliave_horarios h
     where not h.fechado
       and h.abre is not null
       and h.fecha is not null
@@ -428,10 +428,10 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_esta_aberto() from public;
-grant execute on function public.cardapio_exemplo_esta_aberto() to anon, authenticated, service_role;
+revoke all on function public.deliave_esta_aberto() from public;
+grant execute on function public.deliave_esta_aberto() to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_registrar_historico()
+create or replace function public.deliave_registrar_historico()
 returns trigger
 language plpgsql
 security definer
@@ -439,21 +439,21 @@ set search_path = public, pg_temp
 as $$
 begin
   if tg_op = 'INSERT' then
-    insert into public.cardapio_exemplo_historico_pedidos (pedido_id, status_anterior, status_novo, observacao, criado_por)
+    insert into public.deliave_historico_pedidos (pedido_id, status_anterior, status_novo, observacao, criado_por)
     values (new.id, null, new.status, 'Pedido criado', auth.uid());
   elsif new.status is distinct from old.status then
-    insert into public.cardapio_exemplo_historico_pedidos (pedido_id, status_anterior, status_novo, observacao, criado_por)
+    insert into public.deliave_historico_pedidos (pedido_id, status_anterior, status_novo, observacao, criado_por)
     values (new.id, old.status, new.status, 'Status atualizado', auth.uid());
   end if;
   return new;
 end;
 $$;
 
-drop trigger if exists cardapio_exemplo_tg_pedidos_historico on public.cardapio_exemplo_pedidos;
-create trigger cardapio_exemplo_tg_pedidos_historico after insert or update of status on public.cardapio_exemplo_pedidos
-for each row execute function public.cardapio_exemplo_registrar_historico();
+drop trigger if exists deliave_tg_pedidos_historico on public.deliave_pedidos;
+create trigger deliave_tg_pedidos_historico after insert or update of status on public.deliave_pedidos
+for each row execute function public.deliave_registrar_historico();
 
-create or replace function public.cardapio_exemplo_validar_cupom(p_codigo text, p_subtotal numeric)
+create or replace function public.deliave_validar_cupom(p_codigo text, p_subtotal numeric)
 returns table (valido boolean, desconto numeric, mensagem text)
 language plpgsql
 stable
@@ -461,7 +461,7 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_cupom public.cardapio_exemplo_cupons%rowtype;
+  v_cupom public.deliave_cupons%rowtype;
   v_desc numeric := 0;
 begin
   if p_codigo is null or trim(p_codigo) = '' then
@@ -470,7 +470,7 @@ begin
   end if;
 
   select * into v_cupom
-  from public.cardapio_exemplo_cupons
+  from public.deliave_cupons
   where codigo = upper(trim(p_codigo));
 
   if not found then
@@ -512,17 +512,17 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_validar_cupom(text, numeric) from public;
-grant execute on function public.cardapio_exemplo_validar_cupom(text, numeric) to anon, authenticated, service_role;
+revoke all on function public.deliave_validar_cupom(text, numeric) from public;
+grant execute on function public.deliave_validar_cupom(text, numeric) to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_place_order(
+create or replace function public.deliave_place_order(
   p_cliente_nome text,
   p_cliente_telefone text,
   p_cliente_email text,
-  p_modalidade public.cardapio_exemplo_modalidade,
+  p_modalidade public.deliave_modalidade,
   p_endereco jsonb,
   p_itens jsonb,
-  p_forma_pagamento public.cardapio_exemplo_forma_pagamento,
+  p_forma_pagamento public.deliave_forma_pagamento,
   p_troco_para numeric,
   p_observacoes text,
   p_cupom text
@@ -541,14 +541,14 @@ security definer
 set search_path = public, pg_temp
 as $$
 declare
-  v_cfg public.cardapio_exemplo_configuracoes%rowtype;
+  v_cfg public.deliave_configuracoes%rowtype;
   v_pedido_id uuid;
   v_numero bigint;
   v_token uuid;
   v_item jsonb;
   v_qtd integer;
-  v_produto public.cardapio_exemplo_produtos%rowtype;
-  v_combo public.cardapio_exemplo_combos%rowtype;
+  v_produto public.deliave_produtos%rowtype;
+  v_combo public.deliave_combos%rowtype;
   v_addon_ids uuid[];
   v_addons jsonb;
   v_soma_adicionais numeric;
@@ -557,7 +557,7 @@ declare
   v_taxa numeric := 0;
   v_desconto numeric := 0;
   v_total numeric := 0;
-  v_cupom public.cardapio_exemplo_cupons%rowtype;
+  v_cupom public.deliave_cupons%rowtype;
   v_grupo record;
   v_grupo_qtd integer;
   v_qtd_adicionais integer;
@@ -574,10 +574,10 @@ declare
   v_obs text;
   v_cupom_codigo text;
 begin
-  select * into v_cfg from public.cardapio_exemplo_configuracoes where id = 1;
+  select * into v_cfg from public.deliave_configuracoes where id = 1;
   if not found then raise exception 'Cardápio ainda não configurado.'; end if;
   if not v_cfg.aceitando_pedidos then raise exception 'Os pedidos estão pausados neste momento.'; end if;
-  if not public.cardapio_exemplo_esta_aberto() then raise exception 'A loja está fechada neste momento.'; end if;
+  if not public.deliave_esta_aberto() then raise exception 'A loja está fechada neste momento.'; end if;
 
   if p_cliente_nome is null or char_length(trim(p_cliente_nome)) < 2 then
     raise exception 'Informe seu nome completo.';
@@ -622,7 +622,7 @@ begin
   v_obs := nullif(trim(p_observacoes), '');
   if v_obs is not null and char_length(v_obs) > 1000 then raise exception 'As observações são longas demais.'; end if;
 
-  insert into public.cardapio_exemplo_pedidos (
+  insert into public.deliave_pedidos (
     cliente_nome, cliente_telefone, cliente_email, modalidade,
     cep, endereco, numero_endereco, complemento, bairro, cidade, referencia,
     latitude, longitude, forma_pagamento, observacoes
@@ -631,7 +631,7 @@ begin
     v_cep, v_endereco, v_numero_endereco, v_complemento, v_bairro, v_cidade, v_referencia,
     v_latitude, v_longitude, p_forma_pagamento, v_obs
   )
-  returning cardapio_exemplo_pedidos.id, cardapio_exemplo_pedidos.numero, cardapio_exemplo_pedidos.tracking_token
+  returning deliave_pedidos.id, deliave_pedidos.numero, deliave_pedidos.tracking_token
   into v_pedido_id, v_numero, v_token;
 
   for v_item in select * from jsonb_array_elements(p_itens)
@@ -645,8 +645,8 @@ begin
 
     if nullif(v_item->>'produto_id', '') is not null then
       select p.* into v_produto
-      from public.cardapio_exemplo_produtos p
-      join public.cardapio_exemplo_categorias c on c.id = p.categoria_id
+      from public.deliave_produtos p
+      join public.deliave_categorias c on c.id = p.categoria_id
       where p.id = (v_item->>'produto_id')::uuid
         and p.ativo
         and c.ativo;
@@ -662,7 +662,7 @@ begin
       if v_qtd_adicionais > v_produto.max_adicionais then raise exception 'Adicionais demais em %.', v_produto.nome; end if;
 
       select count(*) into v_grupo_qtd
-      from public.cardapio_exemplo_adicionais a
+      from public.deliave_adicionais a
       where a.id = any(v_addon_ids)
         and a.produto_id = v_produto.id
         and a.disponivel;
@@ -672,12 +672,12 @@ begin
 
       for v_grupo in
         select a.grupo, max(a.min_qtd) as min_qtd, max(a.max_qtd) as max_qtd, bool_or(a.obrigatorio) as obrigatorio
-        from public.cardapio_exemplo_adicionais a
+        from public.deliave_adicionais a
         where a.produto_id = v_produto.id and a.disponivel
         group by a.grupo
       loop
         select count(*) into v_grupo_qtd
-        from public.cardapio_exemplo_adicionais a
+        from public.deliave_adicionais a
         where a.produto_id = v_produto.id
           and a.disponivel
           and a.grupo = v_grupo.grupo
@@ -693,37 +693,37 @@ begin
       select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'nome', a.nome, 'preco', a.preco) order by a.ordem), '[]'::jsonb),
              coalesce(sum(a.preco), 0)
         into v_addons, v_soma_adicionais
-      from public.cardapio_exemplo_adicionais a
+      from public.deliave_adicionais a
       where a.id = any(v_addon_ids)
         and a.produto_id = v_produto.id
         and a.disponivel;
 
       v_preco_unitario := coalesce(v_produto.preco_promocional, v_produto.preco) + v_soma_adicionais;
-      insert into public.cardapio_exemplo_itens_pedido
+      insert into public.deliave_itens_pedido
         (pedido_id, produto_id, nome, preco_unitario, quantidade, adicionais, observacao)
       values
         (v_pedido_id, v_produto.id, v_produto.nome, v_preco_unitario, v_qtd, v_addons, left(nullif(trim(v_item->>'observacao'), ''), 200));
 
     elsif nullif(v_item->>'combo_id', '') is not null then
       select c.* into v_combo
-      from public.cardapio_exemplo_combos c
+      from public.deliave_combos c
       where c.id = (v_item->>'combo_id')::uuid and c.ativo;
       if not found then raise exception 'Um dos combos não está mais disponível.'; end if;
       if not v_combo.disponivel then raise exception 'O combo % está esgotado.', v_combo.nome; end if;
-      if not exists (select 1 from public.cardapio_exemplo_combo_itens ci where ci.combo_id = v_combo.id) then
+      if not exists (select 1 from public.deliave_combo_itens ci where ci.combo_id = v_combo.id) then
         raise exception 'O combo % está indisponível.', v_combo.nome;
       end if;
 
       select count(*) into v_grupo_qtd
-      from public.cardapio_exemplo_combo_itens ci
-      join public.cardapio_exemplo_produtos p on p.id = ci.produto_id
-      join public.cardapio_exemplo_categorias cat on cat.id = p.categoria_id
+      from public.deliave_combo_itens ci
+      join public.deliave_produtos p on p.id = ci.produto_id
+      join public.deliave_categorias cat on cat.id = p.categoria_id
       where ci.combo_id = v_combo.id
         and (not p.ativo or not p.disponivel or not cat.ativo);
       if v_grupo_qtd > 0 then raise exception 'O combo % possui um item indisponível.', v_combo.nome; end if;
 
       v_preco_unitario := v_combo.preco;
-      insert into public.cardapio_exemplo_itens_pedido
+      insert into public.deliave_itens_pedido
         (pedido_id, combo_id, nome, preco_unitario, quantidade, adicionais, observacao)
       values
         (v_pedido_id, v_combo.id, v_combo.nome, v_preco_unitario, v_qtd, '[]'::jsonb, left(nullif(trim(v_item->>'observacao'), ''), 200));
@@ -750,7 +750,7 @@ begin
   v_cupom_codigo := nullif(upper(trim(p_cupom)), '');
   if v_cupom_codigo is not null then
     select * into v_cupom
-    from public.cardapio_exemplo_cupons
+    from public.deliave_cupons
     where codigo = v_cupom_codigo
     for update;
     if found then
@@ -768,7 +768,7 @@ begin
       if v_cupom.desconto_maximo is not null then v_desconto := least(v_desconto, v_cupom.desconto_maximo); end if;
       v_desconto := least(v_desconto, v_subtotal);
 
-      update public.cardapio_exemplo_cupons
+      update public.deliave_cupons
       set usos = usos + 1,
           ativo = case when usos_maximos is not null and usos + 1 >= usos_maximos then false else ativo end
       where id = v_cupom.id;
@@ -783,7 +783,7 @@ begin
     raise exception 'O valor para troco é menor que o total do pedido.';
   end if;
 
-  update public.cardapio_exemplo_pedidos
+  update public.deliave_pedidos
   set subtotal = v_subtotal,
       taxa_entrega = v_taxa,
       desconto = v_desconto,
@@ -796,10 +796,10 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_place_order(text, text, text, public.cardapio_exemplo_modalidade, jsonb, jsonb, public.cardapio_exemplo_forma_pagamento, numeric, text, text) from public;
-grant execute on function public.cardapio_exemplo_place_order(text, text, text, public.cardapio_exemplo_modalidade, jsonb, jsonb, public.cardapio_exemplo_forma_pagamento, numeric, text, text) to anon, authenticated, service_role;
+revoke all on function public.deliave_place_order(text, text, text, public.deliave_modalidade, jsonb, jsonb, public.deliave_forma_pagamento, numeric, text, text) from public;
+grant execute on function public.deliave_place_order(text, text, text, public.deliave_modalidade, jsonb, jsonb, public.deliave_forma_pagamento, numeric, text, text) to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_get_pedido(p_pedido_id uuid, p_token uuid)
+create or replace function public.deliave_get_pedido(p_pedido_id uuid, p_token uuid)
 returns jsonb
 language sql
 stable
@@ -834,27 +834,27 @@ as $$
         'id', i.id, 'nome', i.nome, 'preco_unitario', i.preco_unitario,
         'quantidade', i.quantidade, 'adicionais', i.adicionais, 'observacao', i.observacao
       ) order by i.created_at)
-      from public.cardapio_exemplo_itens_pedido i where i.pedido_id = o.id
+      from public.deliave_itens_pedido i where i.pedido_id = o.id
     ), '[]'::jsonb),
     'historico', coalesce((
       select jsonb_agg(jsonb_build_object(
         'status_anterior', h.status_anterior, 'status_novo', h.status_novo, 'created_at', h.created_at
       ) order by h.created_at)
-      from public.cardapio_exemplo_historico_pedidos h where h.pedido_id = o.id
+      from public.deliave_historico_pedidos h where h.pedido_id = o.id
     ), '[]'::jsonb),
     'avaliacao', (
       select jsonb_build_object('nota', a.nota, 'comentario', a.comentario, 'aprovado', a.aprovado)
-      from public.cardapio_exemplo_avaliacoes a where a.pedido_id = o.id
+      from public.deliave_avaliacoes a where a.pedido_id = o.id
     )
   )
-  from public.cardapio_exemplo_pedidos o
+  from public.deliave_pedidos o
   where o.id = p_pedido_id and o.tracking_token = p_token;
 $$;
 
-revoke all on function public.cardapio_exemplo_get_pedido(uuid, uuid) from public;
-grant execute on function public.cardapio_exemplo_get_pedido(uuid, uuid) to anon, authenticated, service_role;
+revoke all on function public.deliave_get_pedido(uuid, uuid) from public;
+grant execute on function public.deliave_get_pedido(uuid, uuid) to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_submit_avaliacao(
+create or replace function public.deliave_submit_avaliacao(
   p_pedido_id uuid,
   p_token uuid,
   p_nome text,
@@ -868,19 +868,19 @@ set search_path = public, pg_temp
 as $$
 declare
   v_id uuid;
-  v_pedido public.cardapio_exemplo_pedidos%rowtype;
+  v_pedido public.deliave_pedidos%rowtype;
 begin
   if p_nota < 1 or p_nota > 5 then raise exception 'A nota deve ser de 1 a 5 estrelas.'; end if;
   if p_comentario is not null and char_length(p_comentario) > 1000 then raise exception 'O comentário é longo demais.'; end if;
 
   select * into v_pedido
-  from public.cardapio_exemplo_pedidos
+  from public.deliave_pedidos
   where id = p_pedido_id and tracking_token = p_token;
   if not found then raise exception 'Pedido não encontrado.'; end if;
   if v_pedido.status not in ('entregue', 'retirado') then raise exception 'A avaliação fica disponível após a entrega ou retirada.'; end if;
-  if exists (select 1 from public.cardapio_exemplo_avaliacoes where pedido_id = p_pedido_id) then raise exception 'Este pedido já foi avaliado.'; end if;
+  if exists (select 1 from public.deliave_avaliacoes where pedido_id = p_pedido_id) then raise exception 'Este pedido já foi avaliado.'; end if;
 
-  insert into public.cardapio_exemplo_avaliacoes (pedido_id, cliente_nome, nota, comentario)
+  insert into public.deliave_avaliacoes (pedido_id, cliente_nome, nota, comentario)
   values (p_pedido_id, coalesce(nullif(trim(p_nome), ''), v_pedido.cliente_nome), p_nota, nullif(trim(p_comentario), ''))
   returning id into v_id;
 
@@ -888,10 +888,10 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_submit_avaliacao(uuid, uuid, text, integer, text) from public;
-grant execute on function public.cardapio_exemplo_submit_avaliacao(uuid, uuid, text, integer, text) to anon, authenticated, service_role;
+revoke all on function public.deliave_submit_avaliacao(uuid, uuid, text, integer, text) from public;
+grant execute on function public.deliave_submit_avaliacao(uuid, uuid, text, integer, text) to anon, authenticated, service_role;
 
-create or replace function public.cardapio_exemplo_admin_salvar_combo(p_combo jsonb, p_itens jsonb)
+create or replace function public.deliave_admin_salvar_combo(p_combo jsonb, p_itens jsonb)
 returns uuid
 language plpgsql
 security definer
@@ -901,7 +901,7 @@ declare
   v_id uuid;
   v_item jsonb;
 begin
-  if not public.cardapio_exemplo_e_admin() then
+  if not public.deliave_e_admin() then
     raise exception 'Acesso negado.' using errcode = '42501';
   end if;
   if p_combo is null or coalesce(trim(p_combo->>'nome'), '') = '' then
@@ -916,7 +916,7 @@ begin
 
   v_id := nullif(p_combo->>'id', '')::uuid;
   if v_id is null then
-    insert into public.cardapio_exemplo_combos (nome, descricao, imagem_url, preco, disponivel, destaque, ordem, ativo)
+    insert into public.deliave_combos (nome, descricao, imagem_url, preco, disponivel, destaque, ordem, ativo)
     values (
       trim(p_combo->>'nome'),
       nullif(trim(p_combo->>'descricao'), ''),
@@ -928,7 +928,7 @@ begin
       coalesce((p_combo->>'ativo')::boolean, true)
     ) returning id into v_id;
   else
-    update public.cardapio_exemplo_combos
+    update public.deliave_combos
     set nome = trim(p_combo->>'nome'),
         descricao = nullif(trim(p_combo->>'descricao'), ''),
         imagem_url = nullif(trim(p_combo->>'imagem_url'), ''),
@@ -941,10 +941,10 @@ begin
     if not found then raise exception 'Combo não encontrado.'; end if;
   end if;
 
-  delete from public.cardapio_exemplo_combo_itens where combo_id = v_id;
+  delete from public.deliave_combo_itens where combo_id = v_id;
   for v_item in select * from jsonb_array_elements(coalesce(p_itens, '[]'::jsonb))
   loop
-    insert into public.cardapio_exemplo_combo_itens (combo_id, produto_id, quantidade)
+    insert into public.deliave_combo_itens (combo_id, produto_id, quantidade)
     values (v_id, (v_item->>'produto_id')::uuid, coalesce((v_item->>'quantidade')::integer, 1));
   end loop;
 
@@ -952,279 +952,296 @@ begin
 end;
 $$;
 
-revoke all on function public.cardapio_exemplo_admin_salvar_combo(jsonb, jsonb) from public, anon;
-grant execute on function public.cardapio_exemplo_admin_salvar_combo(jsonb, jsonb) to authenticated, service_role;
+revoke all on function public.deliave_admin_salvar_combo(jsonb, jsonb) from public, anon;
+grant execute on function public.deliave_admin_salvar_combo(jsonb, jsonb) to authenticated, service_role;
 
-alter table public.cardapio_exemplo_perfis enable row level security;
-alter table public.cardapio_exemplo_configuracoes enable row level security;
-alter table public.cardapio_exemplo_horarios enable row level security;
-alter table public.cardapio_exemplo_categorias enable row level security;
-alter table public.cardapio_exemplo_produtos enable row level security;
-alter table public.cardapio_exemplo_adicionais enable row level security;
-alter table public.cardapio_exemplo_combos enable row level security;
-alter table public.cardapio_exemplo_combo_itens enable row level security;
-alter table public.cardapio_exemplo_banners enable row level security;
-alter table public.cardapio_exemplo_cupons enable row level security;
-alter table public.cardapio_exemplo_pedidos enable row level security;
-alter table public.cardapio_exemplo_itens_pedido enable row level security;
-alter table public.cardapio_exemplo_historico_pedidos enable row level security;
-alter table public.cardapio_exemplo_avaliacoes enable row level security;
+alter table public.deliave_perfis enable row level security;
+alter table public.deliave_configuracoes enable row level security;
+alter table public.deliave_horarios enable row level security;
+alter table public.deliave_categorias enable row level security;
+alter table public.deliave_produtos enable row level security;
+alter table public.deliave_adicionais enable row level security;
+alter table public.deliave_combos enable row level security;
+alter table public.deliave_combo_itens enable row level security;
+alter table public.deliave_banners enable row level security;
+alter table public.deliave_cupons enable row level security;
+alter table public.deliave_pedidos enable row level security;
+alter table public.deliave_itens_pedido enable row level security;
+alter table public.deliave_historico_pedidos enable row level security;
+alter table public.deliave_avaliacoes enable row level security;
 
-drop policy if exists "cardapio_exemplo_perfis_select_proprio" on public.cardapio_exemplo_perfis;
-create policy "cardapio_exemplo_perfis_select_proprio" on public.cardapio_exemplo_perfis
-for select to authenticated using (id = auth.uid() or public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_perfis_select_proprio" on public.deliave_perfis;
+create policy "deliave_perfis_select_proprio" on public.deliave_perfis
+for select to authenticated using (id = auth.uid() or public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_perfis_insert_proprio" on public.cardapio_exemplo_perfis;
-create policy "cardapio_exemplo_perfis_insert_proprio" on public.cardapio_exemplo_perfis
+drop policy if exists "deliave_perfis_insert_proprio" on public.deliave_perfis;
+create policy "deliave_perfis_insert_proprio" on public.deliave_perfis
 for insert to authenticated with check (id = auth.uid() and papel = 'cliente');
 
-drop policy if exists "cardapio_exemplo_perfis_update_proprio" on public.cardapio_exemplo_perfis;
-create policy "cardapio_exemplo_perfis_update_proprio" on public.cardapio_exemplo_perfis
+drop policy if exists "deliave_perfis_update_proprio" on public.deliave_perfis;
+create policy "deliave_perfis_update_proprio" on public.deliave_perfis
 for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 
-drop policy if exists "cardapio_exemplo_configuracoes_public_read" on public.cardapio_exemplo_configuracoes;
-create policy "cardapio_exemplo_configuracoes_public_read" on public.cardapio_exemplo_configuracoes
+drop policy if exists "deliave_configuracoes_public_read" on public.deliave_configuracoes;
+create policy "deliave_configuracoes_public_read" on public.deliave_configuracoes
 for select to anon, authenticated using (true);
 
-drop policy if exists "cardapio_exemplo_configuracoes_admin_all" on public.cardapio_exemplo_configuracoes;
-create policy "cardapio_exemplo_configuracoes_admin_all" on public.cardapio_exemplo_configuracoes
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_configuracoes_admin_all" on public.deliave_configuracoes;
+create policy "deliave_configuracoes_admin_all" on public.deliave_configuracoes
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_horarios_public_read" on public.cardapio_exemplo_horarios;
-create policy "cardapio_exemplo_horarios_public_read" on public.cardapio_exemplo_horarios
+drop policy if exists "deliave_horarios_public_read" on public.deliave_horarios;
+create policy "deliave_horarios_public_read" on public.deliave_horarios
 for select to anon, authenticated using (true);
 
-drop policy if exists "cardapio_exemplo_horarios_admin_all" on public.cardapio_exemplo_horarios;
-create policy "cardapio_exemplo_horarios_admin_all" on public.cardapio_exemplo_horarios
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_horarios_admin_all" on public.deliave_horarios;
+create policy "deliave_horarios_admin_all" on public.deliave_horarios
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_categorias_public_read" on public.cardapio_exemplo_categorias;
-create policy "cardapio_exemplo_categorias_public_read" on public.cardapio_exemplo_categorias
+drop policy if exists "deliave_categorias_public_read" on public.deliave_categorias;
+create policy "deliave_categorias_public_read" on public.deliave_categorias
 for select to anon, authenticated using (ativo);
 
-drop policy if exists "cardapio_exemplo_categorias_admin_all" on public.cardapio_exemplo_categorias;
-create policy "cardapio_exemplo_categorias_admin_all" on public.cardapio_exemplo_categorias
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_categorias_admin_all" on public.deliave_categorias;
+create policy "deliave_categorias_admin_all" on public.deliave_categorias
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_produtos_public_read" on public.cardapio_exemplo_produtos;
-create policy "cardapio_exemplo_produtos_public_read" on public.cardapio_exemplo_produtos
+drop policy if exists "deliave_produtos_public_read" on public.deliave_produtos;
+create policy "deliave_produtos_public_read" on public.deliave_produtos
 for select to anon, authenticated using (
   ativo and exists (
-    select 1 from public.cardapio_exemplo_categorias c
+    select 1 from public.deliave_categorias c
     where c.id = categoria_id and c.ativo
   )
 );
 
-drop policy if exists "cardapio_exemplo_produtos_admin_all" on public.cardapio_exemplo_produtos;
-create policy "cardapio_exemplo_produtos_admin_all" on public.cardapio_exemplo_produtos
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_produtos_admin_all" on public.deliave_produtos;
+create policy "deliave_produtos_admin_all" on public.deliave_produtos
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_adicionais_public_read" on public.cardapio_exemplo_adicionais;
-create policy "cardapio_exemplo_adicionais_public_read" on public.cardapio_exemplo_adicionais
+drop policy if exists "deliave_adicionais_public_read" on public.deliave_adicionais;
+create policy "deliave_adicionais_public_read" on public.deliave_adicionais
 for select to anon, authenticated using (
   disponivel and exists (
-    select 1 from public.cardapio_exemplo_produtos p
-    join public.cardapio_exemplo_categorias c on c.id = p.categoria_id
+    select 1 from public.deliave_produtos p
+    join public.deliave_categorias c on c.id = p.categoria_id
     where p.id = produto_id and p.ativo and c.ativo
   )
 );
 
-drop policy if exists "cardapio_exemplo_adicionais_admin_all" on public.cardapio_exemplo_adicionais;
-create policy "cardapio_exemplo_adicionais_admin_all" on public.cardapio_exemplo_adicionais
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_adicionais_admin_all" on public.deliave_adicionais;
+create policy "deliave_adicionais_admin_all" on public.deliave_adicionais
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_combos_public_read" on public.cardapio_exemplo_combos;
-create policy "cardapio_exemplo_combos_public_read" on public.cardapio_exemplo_combos
+drop policy if exists "deliave_combos_public_read" on public.deliave_combos;
+create policy "deliave_combos_public_read" on public.deliave_combos
 for select to anon, authenticated using (ativo);
 
-drop policy if exists "cardapio_exemplo_combos_admin_all" on public.cardapio_exemplo_combos;
-create policy "cardapio_exemplo_combos_admin_all" on public.cardapio_exemplo_combos
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_combos_admin_all" on public.deliave_combos;
+create policy "deliave_combos_admin_all" on public.deliave_combos
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_combo_itens_public_read" on public.cardapio_exemplo_combo_itens;
-create policy "cardapio_exemplo_combo_itens_public_read" on public.cardapio_exemplo_combo_itens
+drop policy if exists "deliave_combo_itens_public_read" on public.deliave_combo_itens;
+create policy "deliave_combo_itens_public_read" on public.deliave_combo_itens
 for select to anon, authenticated using (
-  exists (select 1 from public.cardapio_exemplo_combos c where c.id = combo_id and c.ativo)
+  exists (select 1 from public.deliave_combos c where c.id = combo_id and c.ativo)
 );
 
-drop policy if exists "cardapio_exemplo_combo_itens_admin_all" on public.cardapio_exemplo_combo_itens;
-create policy "cardapio_exemplo_combo_itens_admin_all" on public.cardapio_exemplo_combo_itens
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_combo_itens_admin_all" on public.deliave_combo_itens;
+create policy "deliave_combo_itens_admin_all" on public.deliave_combo_itens
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_banners_public_read" on public.cardapio_exemplo_banners;
-create policy "cardapio_exemplo_banners_public_read" on public.cardapio_exemplo_banners
+drop policy if exists "deliave_banners_public_read" on public.deliave_banners;
+create policy "deliave_banners_public_read" on public.deliave_banners
 for select to anon, authenticated using (ativo);
 
-drop policy if exists "cardapio_exemplo_banners_admin_all" on public.cardapio_exemplo_banners;
-create policy "cardapio_exemplo_banners_admin_all" on public.cardapio_exemplo_banners
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_banners_admin_all" on public.deliave_banners;
+create policy "deliave_banners_admin_all" on public.deliave_banners
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_cupons_admin_all" on public.cardapio_exemplo_cupons;
-create policy "cardapio_exemplo_cupons_admin_all" on public.cardapio_exemplo_cupons
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_cupons_admin_all" on public.deliave_cupons;
+create policy "deliave_cupons_admin_all" on public.deliave_cupons
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_pedidos_admin_all" on public.cardapio_exemplo_pedidos;
-create policy "cardapio_exemplo_pedidos_admin_all" on public.cardapio_exemplo_pedidos
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_pedidos_admin_all" on public.deliave_pedidos;
+create policy "deliave_pedidos_admin_all" on public.deliave_pedidos
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_itens_admin_all" on public.cardapio_exemplo_itens_pedido;
-create policy "cardapio_exemplo_itens_admin_all" on public.cardapio_exemplo_itens_pedido
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_itens_admin_all" on public.deliave_itens_pedido;
+create policy "deliave_itens_admin_all" on public.deliave_itens_pedido
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_historico_admin_read" on public.cardapio_exemplo_historico_pedidos;
-create policy "cardapio_exemplo_historico_admin_read" on public.cardapio_exemplo_historico_pedidos
-for select to authenticated using (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_historico_admin_read" on public.deliave_historico_pedidos;
+create policy "deliave_historico_admin_read" on public.deliave_historico_pedidos
+for select to authenticated using (public.deliave_e_admin());
 
-drop policy if exists "cardapio_exemplo_avaliacoes_public_read" on public.cardapio_exemplo_avaliacoes;
-create policy "cardapio_exemplo_avaliacoes_public_read" on public.cardapio_exemplo_avaliacoes
+drop policy if exists "deliave_avaliacoes_public_read" on public.deliave_avaliacoes;
+create policy "deliave_avaliacoes_public_read" on public.deliave_avaliacoes
 for select to anon, authenticated using (aprovado);
 
-drop policy if exists "cardapio_exemplo_avaliacoes_admin_all" on public.cardapio_exemplo_avaliacoes;
-create policy "cardapio_exemplo_avaliacoes_admin_all" on public.cardapio_exemplo_avaliacoes
-for all to authenticated using (public.cardapio_exemplo_e_admin()) with check (public.cardapio_exemplo_e_admin());
+drop policy if exists "deliave_avaliacoes_admin_all" on public.deliave_avaliacoes;
+create policy "deliave_avaliacoes_admin_all" on public.deliave_avaliacoes
+for all to authenticated using (public.deliave_e_admin()) with check (public.deliave_e_admin());
 
 revoke all on table
-  public.cardapio_exemplo_perfis,
-  public.cardapio_exemplo_configuracoes,
-  public.cardapio_exemplo_horarios,
-  public.cardapio_exemplo_categorias,
-  public.cardapio_exemplo_produtos,
-  public.cardapio_exemplo_adicionais,
-  public.cardapio_exemplo_combos,
-  public.cardapio_exemplo_combo_itens,
-  public.cardapio_exemplo_banners,
-  public.cardapio_exemplo_cupons,
-  public.cardapio_exemplo_pedidos,
-  public.cardapio_exemplo_itens_pedido,
-  public.cardapio_exemplo_historico_pedidos,
-  public.cardapio_exemplo_avaliacoes
+  public.deliave_perfis,
+  public.deliave_configuracoes,
+  public.deliave_horarios,
+  public.deliave_categorias,
+  public.deliave_produtos,
+  public.deliave_adicionais,
+  public.deliave_combos,
+  public.deliave_combo_itens,
+  public.deliave_banners,
+  public.deliave_cupons,
+  public.deliave_pedidos,
+  public.deliave_itens_pedido,
+  public.deliave_historico_pedidos,
+  public.deliave_avaliacoes
 from anon, authenticated;
 
 grant select on table
-  public.cardapio_exemplo_configuracoes,
-  public.cardapio_exemplo_horarios,
-  public.cardapio_exemplo_categorias,
-  public.cardapio_exemplo_produtos,
-  public.cardapio_exemplo_adicionais,
-  public.cardapio_exemplo_combos,
-  public.cardapio_exemplo_combo_itens,
-  public.cardapio_exemplo_banners,
-  public.cardapio_exemplo_avaliacoes
+  public.deliave_configuracoes,
+  public.deliave_horarios,
+  public.deliave_categorias,
+  public.deliave_produtos,
+  public.deliave_adicionais,
+  public.deliave_combos,
+  public.deliave_combo_itens,
+  public.deliave_banners,
+  public.deliave_avaliacoes
 to anon, authenticated;
 
-grant select on table public.cardapio_exemplo_perfis to authenticated;
-grant insert (id, nome) on table public.cardapio_exemplo_perfis to authenticated;
-grant update (nome) on table public.cardapio_exemplo_perfis to authenticated;
+grant select on table public.deliave_perfis to authenticated;
+grant insert (id, nome) on table public.deliave_perfis to authenticated;
+grant update (nome) on table public.deliave_perfis to authenticated;
 
 grant insert, update, delete on table
-  public.cardapio_exemplo_configuracoes,
-  public.cardapio_exemplo_horarios,
-  public.cardapio_exemplo_categorias,
-  public.cardapio_exemplo_produtos,
-  public.cardapio_exemplo_adicionais,
-  public.cardapio_exemplo_combos,
-  public.cardapio_exemplo_combo_itens,
-  public.cardapio_exemplo_banners,
-  public.cardapio_exemplo_cupons,
-  public.cardapio_exemplo_pedidos,
-  public.cardapio_exemplo_itens_pedido,
-  public.cardapio_exemplo_avaliacoes
+  public.deliave_configuracoes,
+  public.deliave_horarios,
+  public.deliave_categorias,
+  public.deliave_produtos,
+  public.deliave_adicionais,
+  public.deliave_combos,
+  public.deliave_combo_itens,
+  public.deliave_banners,
+  public.deliave_cupons,
+  public.deliave_pedidos,
+  public.deliave_itens_pedido,
+  public.deliave_avaliacoes
 to authenticated;
 
-grant select on table public.cardapio_exemplo_cupons to authenticated;
-grant select on table public.cardapio_exemplo_pedidos to authenticated;
-grant select on table public.cardapio_exemplo_itens_pedido to authenticated;
-grant select on table public.cardapio_exemplo_historico_pedidos to authenticated;
+grant select on table public.deliave_cupons to authenticated;
+grant select on table public.deliave_pedidos to authenticated;
+grant select on table public.deliave_itens_pedido to authenticated;
+grant select on table public.deliave_historico_pedidos to authenticated;
 
 grant all on table
-  public.cardapio_exemplo_perfis,
-  public.cardapio_exemplo_configuracoes,
-  public.cardapio_exemplo_horarios,
-  public.cardapio_exemplo_categorias,
-  public.cardapio_exemplo_produtos,
-  public.cardapio_exemplo_adicionais,
-  public.cardapio_exemplo_combos,
-  public.cardapio_exemplo_combo_itens,
-  public.cardapio_exemplo_banners,
-  public.cardapio_exemplo_cupons,
-  public.cardapio_exemplo_pedidos,
-  public.cardapio_exemplo_itens_pedido,
-  public.cardapio_exemplo_historico_pedidos,
-  public.cardapio_exemplo_avaliacoes
+  public.deliave_perfis,
+  public.deliave_configuracoes,
+  public.deliave_horarios,
+  public.deliave_categorias,
+  public.deliave_produtos,
+  public.deliave_adicionais,
+  public.deliave_combos,
+  public.deliave_combo_itens,
+  public.deliave_banners,
+  public.deliave_cupons,
+  public.deliave_pedidos,
+  public.deliave_itens_pedido,
+  public.deliave_historico_pedidos,
+  public.deliave_avaliacoes
 to service_role;
 
-grant usage, select on sequence public.cardapio_exemplo_pedidos_numero_seq to authenticated, service_role;
+grant usage, select on sequence public.deliave_pedidos_numero_seq to authenticated, service_role;
 
-insert into public.cardapio_exemplo_configuracoes (
+insert into public.deliave_configuracoes (
   id, nome_estabelecimento, descricao, cidade, estado,
+  endereco, bairro, cep, instagram_url,
   cor_primaria, cor_secundaria, cor_destaque, cor_fundo, cor_texto, tipografia,
   aceita_delivery, aceita_retirada, status_abertura, aceitando_pedidos,
   mensagem_boas_vindas, rodape
 ) values (
-  1, 'BOM PA POXA', 'Comida boa, feita com carinho.', null, null,
-  '#B23A2A', '#F1E3CF', '#E8A33D', '#FAF5EC', '#2A1710', 'fraunces_figtree',
+  1, 'DELIAVE EXPERIENCE', 'Steakhouse, parrilla e American BBQ em Barreiras, Bahia.', 'Barreiras', 'BA',
+  'R. Itamarati, 45', 'Renato Gonçalves', '47806-032', 'https://www.instagram.com/deliave_steakhouse/',
+  '#B18A4A', '#70452F', '#B18A4A', '#171715', '#E9DFC9', 'bebas_figtree',
   true, true, 'automatico', true,
-  'Bem-vindo! Monte seu pedido e acompanhe tudo pelo celular.',
-  'BOM PA POXA • Cardápio digital'
+  'Carne na brasa, parrilla e o melhor da American BBQ. Reserve sua mesa ou monte seu pedido.',
+  'DELIAVE EXPERIENCE • Steakhouse, Parrilla & American BBQ'
 ) on conflict (id) do nothing;
 
-insert into public.cardapio_exemplo_horarios (dia_semana, sequencia, fechado)
-select d, 1, true from generate_series(0, 6) as d
+insert into public.deliave_horarios (dia_semana, sequencia, fechado, abre, fecha)
+values
+  (0, 1, false, '12:00', '15:00'),
+  (0, 2, true, null, null),
+  (1, 1, true, null, null),
+  (2, 1, false, '12:00', '15:00'),
+  (2, 2, false, '18:00', '23:00'),
+  (3, 1, false, '12:00', '15:00'),
+  (3, 2, false, '18:00', '23:00'),
+  (4, 1, false, '12:00', '15:00'),
+  (4, 2, false, '18:00', '23:00'),
+  (5, 1, false, '12:00', '15:00'),
+  (5, 2, false, '18:00', '23:00'),
+  (6, 1, false, '12:00', '15:00'),
+  (6, 2, false, '18:00', '23:00')
 on conflict (dia_semana, sequencia) do nothing;
 
-insert into public.cardapio_exemplo_categorias (nome, descricao, ordem, ativo, destaque)
+insert into public.deliave_categorias (nome, descricao, ordem, ativo, destaque)
 select * from (values
-  ('Pratos', 'Pratos principais preparados na hora.', 0, true, false),
-  ('Bebidas', 'Para acompanhar.', 1, true, false),
-  ('Sobremesas', 'Para fechar com doçura.', 2, true, false)
+  ('Carnes na Parrilla', 'Cortes preparados na brasa.', 0, true, true),
+  ('American BBQ', 'Costelas, burgers e clássicos defumados.', 1, true, true),
+  ('Acompanhamentos', 'Para dividir e acompanhar.', 2, true, false),
+  ('Bebidas', 'Para acompanhar a refeição.', 3, true, false),
+  ('Sobremesas', 'Para fechar a noite.', 4, true, false)
 ) as v(nome, descricao, ordem, ativo, destaque)
 where not exists (
-  select 1 from public.cardapio_exemplo_categorias c where c.nome = v.nome
+  select 1 from public.deliave_categorias c where c.nome = v.nome
 );
 
-insert into public.cardapio_exemplo_banners (titulo, subtitulo, ordem, ativo)
-select 'BOM PA POXA', 'Comida boa, feita com carinho.', 0, true
-where not exists (select 1 from public.cardapio_exemplo_banners);
+insert into public.deliave_banners (titulo, subtitulo, ordem, ativo)
+select 'DELIAVE EXPERIENCE', 'Steakhouse • Parrilla • American BBQ', 0, true
+where not exists (select 1 from public.deliave_banners);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
-  'cardapio-exemplo-imagens',
-  'cardapio-exemplo-imagens',
+  'deliave-imagens',
+  'deliave-imagens',
   true,
   8388608,
   array['image/jpeg', 'image/png', 'image/webp', 'image/avif']
 )
 on conflict (id) do nothing;
 
-drop policy if exists "cardapio_exemplo_imagens_public_read" on storage.objects;
-create policy "cardapio_exemplo_imagens_public_read" on storage.objects
-for select to anon, authenticated using (bucket_id = 'cardapio-exemplo-imagens');
+drop policy if exists "deliave_imagens_public_read" on storage.objects;
+create policy "deliave_imagens_public_read" on storage.objects
+for select to anon, authenticated using (bucket_id = 'deliave-imagens');
 
-drop policy if exists "cardapio_exemplo_imagens_admin_insert" on storage.objects;
-create policy "cardapio_exemplo_imagens_admin_insert" on storage.objects
+drop policy if exists "deliave_imagens_admin_insert" on storage.objects;
+create policy "deliave_imagens_admin_insert" on storage.objects
 for insert to authenticated with check (
-  bucket_id = 'cardapio-exemplo-imagens'
-  and public.cardapio_exemplo_e_admin()
+  bucket_id = 'deliave-imagens'
+  and public.deliave_e_admin()
   and (storage.foldername(name))[1] in ('logo', 'banners', 'categorias', 'produtos', 'combos')
 );
 
-drop policy if exists "cardapio_exemplo_imagens_admin_update" on storage.objects;
-create policy "cardapio_exemplo_imagens_admin_update" on storage.objects
+drop policy if exists "deliave_imagens_admin_update" on storage.objects;
+create policy "deliave_imagens_admin_update" on storage.objects
 for update to authenticated using (
-  bucket_id = 'cardapio-exemplo-imagens'
-  and public.cardapio_exemplo_e_admin()
+  bucket_id = 'deliave-imagens'
+  and public.deliave_e_admin()
   and (storage.foldername(name))[1] in ('logo', 'banners', 'categorias', 'produtos', 'combos')
 ) with check (
-  bucket_id = 'cardapio-exemplo-imagens'
-  and public.cardapio_exemplo_e_admin()
+  bucket_id = 'deliave-imagens'
+  and public.deliave_e_admin()
   and (storage.foldername(name))[1] in ('logo', 'banners', 'categorias', 'produtos', 'combos')
 );
 
-drop policy if exists "cardapio_exemplo_imagens_admin_delete" on storage.objects;
-create policy "cardapio_exemplo_imagens_admin_delete" on storage.objects
+drop policy if exists "deliave_imagens_admin_delete" on storage.objects;
+create policy "deliave_imagens_admin_delete" on storage.objects
 for delete to authenticated using (
-  bucket_id = 'cardapio-exemplo-imagens'
-  and public.cardapio_exemplo_e_admin()
+  bucket_id = 'deliave-imagens'
+  and public.deliave_e_admin()
   and (storage.foldername(name))[1] in ('logo', 'banners', 'categorias', 'produtos', 'combos')
 );
 

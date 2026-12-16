@@ -292,7 +292,7 @@ function Conteudo({
             <nav
               id="cardapio"
               aria-label="Categorias do cardápio"
-              className="sticky top-16 z-30 scroll-mt-24 border-y border-white/10 bg-[#090909]/90 backdrop-blur-xl"
+              className="sticky top-16 z-30 scroll-mt-24 border-y border-white/10 bg-[#171715]/90 backdrop-blur-xl"
             >
               <div className="mx-auto max-w-[1400px] px-4 py-3 sm:px-6">
                 <div className="flex items-center gap-2">
@@ -437,7 +437,7 @@ function Conteudo({
                       const link = urlExterna(banner.link_url);
                       const conteudo = (
                         <>
-                          <div className="relative aspect-[16/9] overflow-hidden rounded-[1.2rem] bg-[#141414]">
+                          <div className="relative aspect-[16/9] overflow-hidden rounded-[1.2rem] bg-[#28251F]">
                             {banner.imagem_url ? (
                               <img
                                 src={banner.imagem_url}
@@ -475,12 +475,12 @@ function Conteudo({
                               href={link}
                               target="_blank"
                               rel="noreferrer"
-                              className="block rounded-[1.4rem] border border-white/10 bg-[#141414] p-2.5 transition hover:border-gold/40"
+                              className="block rounded-[1.4rem] border border-white/10 bg-[#28251F] p-2.5 transition hover:border-gold/40"
                             >
                               {conteudo}
                             </a>
                           ) : (
-                            <div className="rounded-[1.4rem] border border-white/10 bg-[#141414] p-2.5">
+                            <div className="rounded-[1.4rem] border border-white/10 bg-[#28251F] p-2.5">
                               {conteudo}
                             </div>
                           )}
@@ -566,14 +566,14 @@ function Conteudo({
                   type="button"
                   onClick={() => setSacolaAberta(true)}
                   className={cn(
-                    "group flex w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#141414]/95 p-2.5 pl-3 shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.95)] backdrop-blur-xl transition hover:border-primary/50 sm:gap-3 sm:pl-4",
+                    "group flex w-full min-w-0 items-center justify-between gap-2 rounded-2xl border border-white/10 bg-[#28251F]/95 p-2.5 pl-3 shadow-[0_-20px_60px_-20px_rgba(0,0,0,0.95)] backdrop-blur-xl transition hover:border-primary/50 sm:gap-3 sm:pl-4",
                     pulsoCarrinho && "cart-pop",
                   )}
                 >
                   <span className="flex min-w-0 items-center gap-2 sm:gap-3">
-                    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-white shadow-[0_10px_28px_-10px_rgba(229,9,20,0.9)]">
+                    <span className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full bg-primary text-white shadow-[0_10px_28px_-10px_rgba(177,138,74,0.9)]">
                       <ShoppingBag className="h-4 w-4" />
-                      <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border border-[#141414] bg-white px-1 text-[10px] font-bold text-[#090909]">
+                      <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full border border-[#28251F] bg-white px-1 text-[10px] font-bold text-[#171715]">
                         {carrinho.quantidade}
                       </span>
                     </span>
@@ -707,7 +707,7 @@ function Hero({
     <section
       id="inicio"
       className={cn(
-        "relative isolate min-h-[100svh] overflow-hidden bg-[#090909]",
+        "relative isolate min-h-[100svh] overflow-hidden bg-[#171715]",
         motionForcado && "hero-motion-forced",
       )}
     >
@@ -740,7 +740,7 @@ function Hero({
       </div>
 
       <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/40 to-black/10" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#090909] via-[#090909]/25 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#171715] via-[#171715]/25 to-transparent" />
       <div className="absolute inset-x-0 top-0 h-44 bg-gradient-to-b from-black/80 to-transparent" />
 
       <div
@@ -757,7 +757,7 @@ function Hero({
             className="hero-up mt-3 font-display text-[clamp(4.8rem,16vw,11rem)] leading-[0.78] tracking-[0.02em] text-white"
             style={{ animationDelay: "90ms" }}
           >
-            BOM PA POXA
+            DELIAVE EXPERIENCE
           </h1>
           <p
             className="hero-up mt-5 max-w-xl text-lg leading-relaxed text-white/70 sm:text-xl"
@@ -950,12 +950,12 @@ function AboutSection({
   return (
     <section
       id="a-casa"
-      className="relative overflow-hidden border-y border-white/10 bg-[#0b0b0b] py-14 sm:py-20"
+      className="relative overflow-hidden border-y border-white/10 bg-[#1D1B17] py-14 sm:py-20"
     >
       <div className="absolute inset-0 cinema-glow opacity-70" />
       <div className="relative mx-auto grid max-w-[1400px] items-center gap-10 px-4 sm:px-6 lg:grid-cols-[0.9fr_1.1fr]">
         <Reveal className="relative">
-          <div className="aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/10 bg-[#141414] sm:aspect-[5/4]">
+          <div className="aspect-[4/5] overflow-hidden rounded-[2rem] border border-white/10 bg-[#28251F] sm:aspect-[5/4]">
             {imagem ? (
               <img
                 src={imagem}
@@ -965,12 +965,12 @@ function AboutSection({
               />
             ) : (
               <div className="pattern-hero grid h-full place-items-center p-8 text-center text-white/60">
-                BOM PA POXA
+                DELIAVE EXPERIENCE
               </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
           </div>
-          <span className="absolute -bottom-4 right-4 rounded-full border border-gold/35 bg-[#090909] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold shadow-xl sm:right-6">
+          <span className="absolute -bottom-4 right-4 rounded-full border border-gold/35 bg-[#171715] px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-gold shadow-xl sm:right-6">
             Feito na chapa
           </span>
         </Reveal>
@@ -1032,7 +1032,7 @@ function ReviewsSection({
         <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {avaliacoes.slice(0, 6).map((avaliacao, indice) => (
             <Reveal key={avaliacao.id} delay={indice * 60} className="h-full">
-              <article className="flex h-full flex-col rounded-2xl border border-white/10 bg-[#141414] p-5">
+              <article className="flex h-full flex-col rounded-2xl border border-white/10 bg-[#28251F] p-5">
                 <Estrelas nota={avaliacao.nota} />
                 {avaliacao.comentario ? (
                   <p className="mt-4 flex-1 text-sm leading-relaxed text-white/70">
@@ -1084,7 +1084,7 @@ function Chip({
       className={cn(
         "shrink-0 rounded-full border px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] transition",
         ativo
-          ? "border-primary bg-primary text-white shadow-[0_10px_26px_-14px_rgba(229,9,20,0.9)]"
+          ? "border-primary bg-primary text-white shadow-[0_10px_26px_-14px_rgba(177,138,74,0.9)]"
           : "border-white/10 bg-white/[0.03] text-white/50 hover:border-gold/40 hover:text-white",
       )}
     >
@@ -1114,7 +1114,7 @@ function CarregandoCardapio() {
           {[0, 1, 2, 3].map((n) => (
             <div
               key={n}
-              className="w-64 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#141414]"
+              className="w-64 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#28251F]"
             >
               <Skeleton className="aspect-[4/3] rounded-none" />
               <div className="space-y-2 p-4">
@@ -1141,7 +1141,7 @@ function ErroCardapio({
     <div className="theme-cinema min-h-screen bg-background px-4 py-16 text-foreground">
       <div className="mx-auto max-w-2xl">
         <div className="text-center">
-          <p className="eyebrow">BOM PA POXA</p>
+          <p className="eyebrow">DELIAVE EXPERIENCE</p>
           <h1 className="mt-3 font-display text-6xl uppercase leading-none text-white">
             Cardápio em preparação
           </h1>

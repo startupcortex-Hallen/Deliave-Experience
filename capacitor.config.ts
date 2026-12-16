@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.bompapoxa.app",
-  appName: "BOM PA POXA",
+  appId: "com.deliave.experience",
+  appName: "DELIAVE EXPERIENCE",
   webDir: "dist",
   server: {
     androidScheme: "https",

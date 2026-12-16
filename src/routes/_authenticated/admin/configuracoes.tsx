@@ -472,7 +472,7 @@ function ConfiguracoesForm({ config }: { config: Configuracoes }) {
             })}
           >
             <div className="rounded-lg bg-background p-3 text-foreground">
-              <p className="font-display text-lg leading-tight">{nome || "BOM PA POXA"}</p>
+              <p className="font-display text-lg leading-tight">{nome || "DELIAVE EXPERIENCE"}</p>
               <p className="mt-1 text-xs text-muted-foreground">Prévia das cores e da fonte</p>
               <div className="mt-2 flex gap-2">
                 <span className="rounded-full bg-primary px-3 py-1 text-[10px] text-primary-foreground">

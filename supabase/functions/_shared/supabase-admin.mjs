@@ -34,7 +34,7 @@ export async function requireAdmin(req) {
   if (authError || !auth.user) throw new HttpError("Sessão inválida ou expirada.", 401);
 
   const { data: perfil, error: perfilError } = await admin
-    .from("cardapio_exemplo_perfis")
+    .from("deliave_perfis")
     .select("papel")
     .eq("id", auth.user.id)
     .maybeSingle();

@@ -71,7 +71,7 @@ async function main() {
   async function ping(conectada) {
     info.connected = conectada;
     info.lastCheckAt = new Date().toISOString();
-    const { error } = await supabase.rpc("cardapio_exemplo_agente_ping", {
+    const { error } = await supabase.rpc("deliave_agente_ping", {
       p_token: config.deviceToken,
       p_info: info,
     });
@@ -79,7 +79,7 @@ async function main() {
   }
 
   async function concluir(jobId, sucesso, erro) {
-    const { error } = await supabase.rpc("cardapio_exemplo_agente_concluir", {
+    const { error } = await supabase.rpc("deliave_agente_concluir", {
       p_token: config.deviceToken,
       p_job_id: jobId,
       p_sucesso: sucesso,
@@ -117,7 +117,7 @@ async function main() {
 
       await ping(true);
 
-      const { data: jobs, error: claimError } = await supabase.rpc("cardapio_exemplo_agente_claim_jobs", {
+      const { data: jobs, error: claimError } = await supabase.rpc("deliave_agente_claim_jobs", {
         p_token: config.deviceToken,
         p_limit: config.batchSize,
       });
@@ -156,7 +156,7 @@ async function main() {
     }
   }
 
-  log(`Agente BOM PA POXA iniciado. Impressora: ${config.printerInterface}; largura: ${config.printerWidthMm} mm.`);
+  log(`Agente DELIAVE EXPERIENCE iniciado. Impressora: ${config.printerInterface}; largura: ${config.printerWidthMm} mm.`);
   log("Fila consultada a cada", config.pollIntervalMs, "ms.");
   void ciclo();
 

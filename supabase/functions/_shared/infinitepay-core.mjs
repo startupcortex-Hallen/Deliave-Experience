@@ -72,7 +72,7 @@ function emailValido(value) {
 
 function descricaoPedido(order) {
   const numero = order?.numero ?? "";
-  const base = `Pedido ${numero ? `#${numero} ` : ""}- BOM PA POXA`;
+  const base = `Pedido ${numero ? `#${numero} ` : ""}- DELIAVE EXPERIENCE`;
   return base.slice(0, 120);
 }
 
@@ -143,7 +143,7 @@ export function extractCheckoutUrl(response) {
 export function parseOrderNsu(value) {
   const bruto = String(value ?? "").trim();
   if (!bruto) return "";
-  return bruto.startsWith("bompapoxa:") ? bruto.slice("bompapoxa:".length) : bruto;
+  return bruto.startsWith("deliave-experience:") ? bruto.slice("deliave-experience:".length) : bruto;
 }
 
 export function parseWebhookEvent({ query = {}, body = {}, header = {} } = {}) {

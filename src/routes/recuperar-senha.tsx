@@ -12,7 +12,7 @@ export const Route = createFileRoute("/recuperar-senha")({
 });
 
 function RecuperarPage() {
-  useTitulo("Recuperar senha", "Recupere o acesso administrativo da BOM PA POXA.");
+  useTitulo("Recuperar senha", "Recupere o acesso administrativo da DELIAVE EXPERIENCE.");
   const [email, setEmail] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);

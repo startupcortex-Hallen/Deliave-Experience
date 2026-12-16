@@ -1,4 +1,4 @@
-# Impressão Bluetooth — BOM PA POXA
+# Impressão Bluetooth — DELIAVE EXPERIENCE
 
 ## 1. O que foi implementado
 
@@ -65,7 +65,7 @@ O APK acima é de **debug** e serve para instalação interna. Para publicar na 
 
 ### Plugin nativo
 
-- `android/app/src/main/java/com/bompapoxa/app/ThermalPrinterPlugin.java`
+- `android/app/src/main/java/com/Deliave-Experience/app/ThermalPrinterPlugin.java`
   - Lista impressoras Clássico pareadas.
   - Abre socket SPP (`00001101-0000-1000-8000-00805F9B34FB`).
   - Envia os bytes ESC/POS em Base64.

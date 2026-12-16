@@ -1,6 +1,6 @@
 # InfinitePay — Checkout Integrado, ativação e operação
 
-Esta é a integração oficial usada pelo BOM PA POXA após a substituição do Mercado Pago. Nenhuma credencial real está no repositório.
+Esta é a integração oficial usada pelo DELIAVE EXPERIENCE após a substituição do Mercado Pago. Nenhuma credencial real está no repositório.
 
 ## 1. Decisão de arquitetura
 
@@ -55,12 +55,12 @@ O frontend nunca calcula preço, nunca cria pagamento e nunca aprova pedido. O v
 
 ### Banco
 
-- Base: `supabase/migrations/202611180001_bompapoxa_pagamentos_impressao.sql`
-- Transição: `supabase/migrations/202611190001_bompapoxa_infinitepay.sql`
-- Tabelas: `cardapio_exemplo_pagamentos`, `cardapio_exemplo_pagamento_eventos`, `cardapio_exemplo_webhooks_processados`, `cardapio_exemplo_pagamento_config`.
-- RPC pública: `cardapio_exemplo_pagamento_publico()`.
-- `cardapio_exemplo_get_pedido()` devolve o resumo do pagamento online.
-- `cardapio_exemplo_payload_impressao()` inclui os IDs neutros do gateway.
+- Base: `supabase/migrations/202611180001_deliave-experience_pagamentos_impressao.sql`
+- Transição: `supabase/migrations/202611190001_deliave-experience_infinitepay.sql`
+- Tabelas: `deliave_pagamentos`, `deliave_pagamento_eventos`, `deliave_webhooks_processados`, `deliave_pagamento_config`.
+- RPC pública: `deliave_pagamento_publico()`.
+- `deliave_get_pedido()` devolve o resumo do pagamento online.
+- `deliave_payload_impressao()` inclui os IDs neutros do gateway.
 
 ## 3. Credenciais
 
@@ -80,7 +80,7 @@ Crie `supabase/.env` a partir de `supabase/.env.example`:
 ```env
 INFINITEPAY_HANDLE=minha-handle
 INFINITEPAY_API_KEY=inchk_...
-APP_PUBLIC_URL=https://startupcortex-hallen.github.io/bompapoxa
+APP_PUBLIC_URL=https://startupcortex-hallen.github.io/Deliave-Experience
 # Opcional
 INFINITEPAY_WEBHOOK_URL=
 ```
@@ -113,7 +113,7 @@ O `supabase/config.toml` define `verify_jwt = false` para as quatro funções. A
 No SQL Editor, execute primeiro a migration base (se ainda não existir) e depois:
 
 ```text
-supabase/migrations/202611190001_bompapoxa_infinitepay.sql
+supabase/migrations/202611190001_deliave-experience_infinitepay.sql
 ```
 
 A migration de transição é idempotente e:
@@ -233,7 +233,7 @@ Checklist:
 
 | Sintoma | Causa | Ação |
 | --- | --- | --- |
-| Opção online não aparece | Integração inativa ou migration ausente | Verifique `cardapio_exemplo_pagamento_publico` e ative no painel |
+| Opção online não aparece | Integração inativa ou migration ausente | Verifique `deliave_pagamento_publico` e ative no painel |
 | `Credenciais ausentes` | Segredos não cadastrados | `supabase secrets set` |
 | `A integração ainda não foi publicada` | Edge Function ausente | Deploy das funções |
 | `external_checkout_not_enabled` | Checkout Integrado desligado | Ative em Vendas > Checkout > Configurações |
