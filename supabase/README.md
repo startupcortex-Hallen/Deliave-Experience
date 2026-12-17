@@ -1,9 +1,9 @@
 # Supabase — DELIAVE EXPERIENCE
 
-## Isolamento no projeto compartilhado
+## Isolamento por loja
 
-Este projeto usa o mesmo projeto Supabase do Bom Papo Xá (`tbckigurtfwpgnuhrapr`), mas todos os
-objetos criados pela Deliave usam o prefixo `deliave_`:
+Este projeto usa o projeto Supabase da Deliave (`kybqgnghxeyahdsgzvlx`) e todos os objetos
+criados pela Deliave usam o prefixo `deliave_`:
 
 - tabelas `deliave_*`
 - tipos `deliave_*`
@@ -14,7 +14,7 @@ objetos criados pela Deliave usam o prefixo `deliave_`:
 - bucket `deliave-imagens`
 
 Nenhuma migration altera, renomeia ou remove tabelas, funções ou políticas do Bom Papo Xá. Os
-dados das duas casas ficam separados por prefixo, RLS e funções próprias. A `service_role` nunca é
+dados de cada loja ficam separados por prefixo, RLS e funções próprias. A `service_role` nunca é
 usada no frontend.
 
 ## Migrations (aplicar na ordem)
@@ -34,7 +34,7 @@ usada no frontend.
 
 ### Como aplicar
 
-1. Abra o projeto `tbckigurtfwpgnuhrapr` no Supabase.
+1. Abra o projeto `kybqgnghxeyahdsgzvlx` no Supabase.
 2. Em **SQL Editor**, execute os arquivos de `supabase/migrations/` na ordem dos nomes (ou use
    `supabase db push` com o projeto vinculado e credencial administrativa).
 3. Confira em **Table Editor** as tabelas `deliave_*` (29 tabelas) e em **Storage** o bucket

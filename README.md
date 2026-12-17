@@ -109,12 +109,12 @@ permissões no banco.
 - O fechamento exige que não haja pedidos em preparação, registra o pagamento manual em
   `deliave_pagamentos` (com `comanda_id`) e grava evento em `deliave_pagamento_eventos`.
 
-## Supabase — mesmo projeto, dados isolados
+## Supabase — projeto próprio, dados isolados por loja
 
-O projeto usa o mesmo projeto Supabase do Bom Papo Xá (`tbckigurtfwpgnuhrapr`), porém **todos os
-objetos da Deliave usam o prefixo `deliave_`** (tabelas, tipos, funções, triggers, índices,
-políticas RLS e bucket `deliave-imagens`). Nenhuma tabela, função ou política do Bom Papo Xá é
-alterada ou removida.
+O projeto usa o projeto Supabase próprio da Deliave (`kybqgnghxeyahdsgzvlx`) e mantém **todos os
+objetos com o prefixo `deliave_`** (tabelas, tipos, funções, triggers, índices, políticas RLS e
+bucket `deliave-imagens`), garantindo isolamento por loja e permitindo convivência futura com
+outros aplicativos no mesmo projeto. Nenhuma tabela, função ou política do Bom Papo Xá é tocada.
 
 Migrations em `supabase/migrations/` (aplicar na ordem):
 
@@ -133,9 +133,10 @@ Migrations em `supabase/migrations/` (aplicar na ordem):
 
 As migrations foram validadas automaticamente em PostgreSQL (PGlite) por `npm run test:sql`,
 incluindo concorrência de reservas, capacidade, bloqueios, permissões por papel, comanda,
-cozinha, fechamento, pagamento e o cardápio real (categorias, produtos e preços). Para ativar no projeto Supabase compartilhado, aplique os
-arquivos no SQL Editor (ou `supabase db push` autenticado). Nenhuma credencial administrativa,
-Service Role Key ou Personal Access Token está no repositório.
+cozinha, fechamento, pagamento e o cardápio real (categorias, produtos e preços). As migrations
+já foram aplicadas no projeto Supabase da Deliave, as Edge Functions `deliave-*` estão publicadas
+e o frontend está publicado no GitHub Pages. Nenhuma credencial administrativa, Service Role Key
+ou Personal Access Token está no repositório.
 
 ### Segurança e RLS
 
