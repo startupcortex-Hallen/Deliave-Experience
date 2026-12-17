@@ -74,7 +74,10 @@ export function ProdutoModal({
   const grupos = useMemo(() => agruparAdicionais(produto?.adicionais ?? []), [produto]);
   const imagens = useMemo(() => {
     if (!produto) return [];
-    return [produto.imagem_url, ...produto.galeria].filter((url): url is string => Boolean(url));
+    const lista = [produto.imagem_url, ...produto.galeria].filter(
+      (url): url is string => Boolean(url),
+    );
+    return [...new Set(lista)];
   }, [produto]);
 
   useEffect(() => {
