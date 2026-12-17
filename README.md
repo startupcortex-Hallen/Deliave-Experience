@@ -24,12 +24,15 @@ Antes de fechar a identidade visual foram consultadas fontes públicas da própr
 O logo oficial foi incluído em `public/logo-deliave.png` e é usado como marca padrão quando não há
 logo enviada pelo painel. O favicon e a imagem Open Graph foram refeitos na paleta da casa.
 
-**Nada de produtos, preços, promoções, telefone ou WhatsApp foi inventado.** O catálogo inicial
-nasce sem produtos (apenas as categorias estruturais: Carnes na Parrilla, American BBQ,
-Acompanhamentos, Bebidas e Sobremesas), sem mesas cadastradas e sem dados fictícios. O
-estabelecimento cadastra cardápio, mesas e informações comerciais pelo painel. Os únicos dados
-comerciais públicos aproveitados são os confirmados nas fontes oficiais acima (horários, cidade,
-endereço e Instagram).
+**Nada de produtos, preços, promoções, telefone ou WhatsApp foi inventado.** O cardápio inicial
+traz os itens reais da Deliave transcritos do PDF público
+`CARDÁPIO_Deliave Meat House.pdf` (indicado na ficha pública do restaurante em
+`restaurantguru.com.br/Deliave-Barreiras/menu`), com **14 categorias e 115 produtos**: entradas
+e saladas, pescados, steaks, BBQ e defumados, acompanhamentos, sandubas, molhos e adicionais,
+sobremesas, cervejas e chopp, destilados, drinks e cocktails, vinhos e espumantes e bebidas. A
+migration `202612170001_deliave_cardapio_real.sql` grava esse catálogo; revise/ajuste preços pelo
+painel antes de publicar. Não há mesas fictícias, clientes, reservas ou informações de contato
+inventadas.
 
 ## O que o sistema faz
 
@@ -126,10 +129,11 @@ Migrations em `supabase/migrations/` (aplicar na ordem):
 | `202611220001_deliave_protege_pagamento_online.sql` | Protege pagamentos online contra confirmação manual indevida. |
 | `202612030001_deliave_crud_admin.sql` | Múltiplos turnos de funcionamento, resposta de avaliações e estoque com baixa automática. |
 | `202612160001_deliave_experiencia.sql` | **Deliave Experience**: papéis `admin`/`gerente`/`garcom`/`cozinha`, funções de permissão, tabelas `deliave_clientes`, `deliave_funcionarios`, `deliave_mesas`, `deliave_turnos_reserva`, `deliave_bloqueios`, `deliave_reservas`, `deliave_comandas`, extensões de pedidos/pagamentos, funções de reserva, mapa de mesas, comandas, cozinha, fechamento, RLS, Realtime e turnos iniciais. |
+| `202612170001_deliave_cardapio_real.sql` | Catálogo real da Deliave (14 categorias e 115 produtos) transcrito do PDF público do cardápio, substituindo as categorias estruturais iniciais. |
 
 As migrations foram validadas automaticamente em PostgreSQL (PGlite) por `npm run test:sql`,
 incluindo concorrência de reservas, capacidade, bloqueios, permissões por papel, comanda,
-cozinha, fechamento e pagamento. Para ativar no projeto Supabase compartilhado, aplique os
+cozinha, fechamento, pagamento e o cardápio real (categorias, produtos e preços). Para ativar no projeto Supabase compartilhado, aplique os
 arquivos no SQL Editor (ou `supabase db push` autenticado). Nenhuma credencial administrativa,
 Service Role Key ou Personal Access Token está no repositório.
 

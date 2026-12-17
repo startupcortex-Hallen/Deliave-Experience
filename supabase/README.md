@@ -30,6 +30,7 @@ usada no frontend.
 | `202611220001_deliave_protege_pagamento_online.sql` | Trigger que impede confirmação manual de pagamento online por usuário autenticado. |
 | `202612030001_deliave_crud_admin.sql` | Múltiplos turnos de funcionamento por dia, resposta do estabelecimento em avaliações, estoque por produto com baixa automática e devolução ao cancelar. |
 | `202612160001_deliave_experiencia.sql` | **Reservas, mapa de mesas, comandas, garçons, cozinha e permissões**: novos papéis, funções de permissão, novas tabelas, extensões em pedidos/itens/pagamentos, RPCs de reserva e atendimento, RLS, Realtime, turnos iniciais de reserva e dados públicos atualizados. |
+| `202612170001_deliave_cardapio_real.sql` | **Cardápio real da Deliave**: substitui o catálogo estrutural inicial por 14 categorias e 115 produtos reais transcritos do PDF público `CARDÁPIO_Deliave Meat House.pdf` (ficha pública do restaurante em `restaurantguru.com.br/Deliave-Barreiras/menu`), com preços do material. Execute apenas em instalação nova antes de editar o cardápio pelo painel; revise os preços antes de publicar. |
 
 ### Como aplicar
 

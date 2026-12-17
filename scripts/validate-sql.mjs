@@ -1205,7 +1205,55 @@ const cozinhaCategoria = await as("authenticated", cozinhaId, async () => {
 });
 assert.match(cozinhaCategoria, /^negado:/, "cozinha não altera o cardápio");
 
+// ---------------------------------------------------------------------------
+// Card?pio real da Deliave (migration 202612170001)
+// ---------------------------------------------------------------------------
+
+assert.ok(fs.existsSync("supabase/migrations/202612170001_deliave_cardapio_real.sql"));
+await db.exec(fs.readFileSync("supabase/migrations/202612170001_deliave_cardapio_real.sql", "utf8"));
+
+const totalCategoriasReais = await db.query(
+  "select count(*)::int as total from public.deliave_categorias",
+);
+assert.equal(totalCategoriasReais.rows[0].total, 14, "devem existir 14 categorias reais");
+const totalProdutosReais = await db.query(
+  "select count(*)::int as total from public.deliave_produtos",
+);
+assert.equal(totalProdutosReais.rows[0].total, 115, "devem existir 115 produtos reais");
+
+const picanhaReal = await db.query(
+  `select p.preco, c.nome as categoria, c.permite_ponto_carne
+   from public.deliave_produtos p
+   join public.deliave_categorias c on c.id = p.categoria_id
+   where p.nome = 'Picanha Angus Steak 400g'`,
+);
+assert.equal(picanhaReal.rows.length, 1);
+assert.equal(Number(picanhaReal.rows[0].preco), 129);
+assert.equal(picanhaReal.rows[0].categoria, "Steak");
+assert.equal(picanhaReal.rows[0].permite_ponto_carne, true);
+
+const tomahawkReal = await db.query(
+  "select preco from public.deliave_produtos where nome = 'Tomahawk 1,2kg'",
+);
+assert.equal(Number(tomahawkReal.rows[0].preco), 259);
+const brisketReal = await db.query(
+  "select preco from public.deliave_produtos where nome = 'Brisket'",
+);
+assert.equal(Number(brisketReal.rows[0].preco), 69);
+const arrozCaldosoReal = await db.query(
+  "select count(*)::int as total from public.deliave_produtos where nome = 'Arroz Caldoso da Chef'",
+);
+assert.equal(arrozCaldosoReal.rows[0].total, 1);
+
+const produtosSemCategoria = await db.query(
+  `select count(*)::int as total
+   from public.deliave_produtos p
+   left join public.deliave_categorias c on c.id = p.categoria_id
+   where c.id is null or p.preco <= 0`,
+);
+assert.equal(produtosSemCategoria.rows[0].total, 0, "todo produto real deve ter categoria e preco > 0");
+
 await db.close();
 console.log(
-  "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão, reservas, mesas, comandas, cozinha e RLS aprovados.",
+  "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão, reservas, mesas, comandas, cozinha, RLS e card?pio real aprovados.",
 );

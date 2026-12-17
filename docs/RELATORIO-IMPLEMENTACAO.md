@@ -18,6 +18,8 @@
   carne, adicionais e observa??es, enviar ? cozinha, acompanhar prepara??o, entregar no sal?o e
   fechar comanda com pagamento registrado.
 - Painel de cozinha em tempo real com novos, em preparo e prontos.
+- Card?pio real da Deliave (14 categorias e 115 produtos) transcrito do PDF p?blico do card?pio
+  da casa, com pre?os reais; revise os valores pelo painel antes de publicar.
 - Painel administrativo com dashboard, card?pio, reservas, mesas, gar?ons, comandas, pedidos,
   cozinha, clientes, relat?rios, pagamentos, impress?o, avalia??es, configura??es, conta e equipe.
 - Integra??o InfinitePay independente, com Edge Functions pr?prias e vari?veis `DELIAVE_*`,
