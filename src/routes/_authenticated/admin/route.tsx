@@ -29,6 +29,7 @@ import {
   Star,
   Store,
   Tags,
+  Target,
   TicketPercent,
   UserRound,
   Users,
@@ -74,6 +75,7 @@ const GRUPOS: { rotulo: string; itens: ItemMenu[] }[] = [
     rotulo: "Operação",
     itens: [
       { to: "/admin", rotulo: "Dashboard", icone: LayoutDashboard, papeis: GESTAO },
+      { to: "/crm", rotulo: "CRM & funil (Twenty)", icone: Target, papeis: GESTAO },
       { to: "/admin/comandas", rotulo: "Comandas & Garçom", icone: ClipboardList, papeis: OPERACAO },
       { to: "/admin/cozinha", rotulo: "Cozinha", icone: ChefHat, papeis: COZINHA },
       { to: "/admin/mesas", rotulo: "Mapa de mesas", icone: Grid3X3, papeis: OPERACAO },

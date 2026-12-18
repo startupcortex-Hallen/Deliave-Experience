@@ -17,6 +17,7 @@ import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
 import { Route as ReservarRouteImport } from './routes/reservar'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
+import { Route as AuthenticatedCrmRouteRouteImport } from './routes/_authenticated/crm/route'
 import { Route as ComboComboIdRouteImport } from './routes/combo.$comboId'
 import { Route as ProdutoProdutoIdRouteImport } from './routes/produto.$produtoId'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
@@ -41,6 +42,11 @@ import { Route as AuthenticatedAdminProdutosRouteImport } from './routes/_authen
 import { Route as AuthenticatedAdminQrRouteImport } from './routes/_authenticated/admin/qr'
 import { Route as AuthenticatedAdminRelatoriosRouteImport } from './routes/_authenticated/admin/relatorios'
 import { Route as AuthenticatedAdminReservasRouteImport } from './routes/_authenticated/admin/reservas'
+import { Route as AuthenticatedCrmIndexRouteImport } from './routes/_authenticated/crm/index'
+import { Route as AuthenticatedCrmClientesRouteImport } from './routes/_authenticated/crm/clientes'
+import { Route as AuthenticatedCrmConfiguracoesRouteImport } from './routes/_authenticated/crm/configuracoes'
+import { Route as AuthenticatedCrmNegociosRouteImport } from './routes/_authenticated/crm/negocios'
+import { Route as AuthenticatedCrmTarefasRouteImport } from './routes/_authenticated/crm/tarefas'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -79,6 +85,11 @@ const ReservarRoute = ReservarRouteImport.update({
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCrmRouteRoute = AuthenticatedCrmRouteRouteImport.update({
+  id: '/crm',
+  path: '/crm',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const ComboComboIdRoute = ComboComboIdRouteImport.update({
@@ -219,6 +230,34 @@ const AuthenticatedAdminReservasRoute =
     path: '/reservas',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedCrmIndexRoute = AuthenticatedCrmIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
+const AuthenticatedCrmClientesRoute =
+  AuthenticatedCrmClientesRouteImport.update({
+    id: '/clientes',
+    path: '/clientes',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
+const AuthenticatedCrmConfiguracoesRoute =
+  AuthenticatedCrmConfiguracoesRouteImport.update({
+    id: '/configuracoes',
+    path: '/configuracoes',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
+const AuthenticatedCrmNegociosRoute =
+  AuthenticatedCrmNegociosRouteImport.update({
+    id: '/negocios',
+    path: '/negocios',
+    getParentRoute: () => AuthenticatedCrmRouteRoute,
+  } as any)
+const AuthenticatedCrmTarefasRoute = AuthenticatedCrmTarefasRouteImport.update({
+  id: '/tarefas',
+  path: '/tarefas',
+  getParentRoute: () => AuthenticatedCrmRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -228,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reservar': typeof ReservarRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/combo/$comboId': typeof ComboComboIdRoute
   '/produto/$produtoId': typeof ProdutoProdutoIdRoute
   '/admin/adicionais': typeof AuthenticatedAdminAdicionaisRoute
@@ -251,7 +291,12 @@ export interface FileRoutesByFullPath {
   '/admin/qr': typeof AuthenticatedAdminQrRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/admin/reservas': typeof AuthenticatedAdminReservasRoute
+  '/crm/clientes': typeof AuthenticatedCrmClientesRoute
+  '/crm/configuracoes': typeof AuthenticatedCrmConfiguracoesRoute
+  '/crm/negocios': typeof AuthenticatedCrmNegociosRoute
+  '/crm/tarefas': typeof AuthenticatedCrmTarefasRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/crm/': typeof AuthenticatedCrmIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -283,7 +328,12 @@ export interface FileRoutesByTo {
   '/admin/qr': typeof AuthenticatedAdminQrRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/admin/reservas': typeof AuthenticatedAdminReservasRoute
+  '/crm/clientes': typeof AuthenticatedCrmClientesRoute
+  '/crm/configuracoes': typeof AuthenticatedCrmConfiguracoesRoute
+  '/crm/negocios': typeof AuthenticatedCrmNegociosRoute
+  '/crm/tarefas': typeof AuthenticatedCrmTarefasRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/crm': typeof AuthenticatedCrmIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -295,6 +345,7 @@ export interface FileRoutesById {
   '/redefinir-senha': typeof RedefinirSenhaRoute
   '/reservar': typeof ReservarRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/_authenticated/crm': typeof AuthenticatedCrmRouteRouteWithChildren
   '/combo/$comboId': typeof ComboComboIdRoute
   '/produto/$produtoId': typeof ProdutoProdutoIdRoute
   '/_authenticated/admin/adicionais': typeof AuthenticatedAdminAdicionaisRoute
@@ -318,7 +369,12 @@ export interface FileRoutesById {
   '/_authenticated/admin/qr': typeof AuthenticatedAdminQrRoute
   '/_authenticated/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/_authenticated/admin/reservas': typeof AuthenticatedAdminReservasRoute
+  '/_authenticated/crm/clientes': typeof AuthenticatedCrmClientesRoute
+  '/_authenticated/crm/configuracoes': typeof AuthenticatedCrmConfiguracoesRoute
+  '/_authenticated/crm/negocios': typeof AuthenticatedCrmNegociosRoute
+  '/_authenticated/crm/tarefas': typeof AuthenticatedCrmTarefasRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/crm/': typeof AuthenticatedCrmIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -330,6 +386,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/reservar'
     | '/admin'
+    | '/crm'
     | '/combo/$comboId'
     | '/produto/$produtoId'
     | '/admin/adicionais'
@@ -353,7 +410,12 @@ export interface FileRouteTypes {
     | '/admin/qr'
     | '/admin/relatorios'
     | '/admin/reservas'
+    | '/crm/clientes'
+    | '/crm/configuracoes'
+    | '/crm/negocios'
+    | '/crm/tarefas'
     | '/admin/'
+    | '/crm/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -385,7 +447,12 @@ export interface FileRouteTypes {
     | '/admin/qr'
     | '/admin/relatorios'
     | '/admin/reservas'
+    | '/crm/clientes'
+    | '/crm/configuracoes'
+    | '/crm/negocios'
+    | '/crm/tarefas'
     | '/admin'
+    | '/crm'
   id:
     | '__root__'
     | '/'
@@ -396,6 +463,7 @@ export interface FileRouteTypes {
     | '/redefinir-senha'
     | '/reservar'
     | '/_authenticated/admin'
+    | '/_authenticated/crm'
     | '/combo/$comboId'
     | '/produto/$produtoId'
     | '/_authenticated/admin/adicionais'
@@ -419,7 +487,12 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/qr'
     | '/_authenticated/admin/relatorios'
     | '/_authenticated/admin/reservas'
+    | '/_authenticated/crm/clientes'
+    | '/_authenticated/crm/configuracoes'
+    | '/_authenticated/crm/negocios'
+    | '/_authenticated/crm/tarefas'
     | '/_authenticated/admin/'
+    | '/_authenticated/crm/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -490,6 +563,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/crm': {
+      id: '/_authenticated/crm'
+      path: '/crm'
+      fullPath: '/crm'
+      preLoaderRoute: typeof AuthenticatedCrmRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/combo/$comboId': {
@@ -660,6 +740,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminReservasRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/crm/': {
+      id: '/_authenticated/crm/'
+      path: '/'
+      fullPath: '/crm/'
+      preLoaderRoute: typeof AuthenticatedCrmIndexRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/clientes': {
+      id: '/_authenticated/crm/clientes'
+      path: '/clientes'
+      fullPath: '/crm/clientes'
+      preLoaderRoute: typeof AuthenticatedCrmClientesRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/configuracoes': {
+      id: '/_authenticated/crm/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/crm/configuracoes'
+      preLoaderRoute: typeof AuthenticatedCrmConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/negocios': {
+      id: '/_authenticated/crm/negocios'
+      path: '/negocios'
+      fullPath: '/crm/negocios'
+      preLoaderRoute: typeof AuthenticatedCrmNegociosRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
+    '/_authenticated/crm/tarefas': {
+      id: '/_authenticated/crm/tarefas'
+      path: '/tarefas'
+      fullPath: '/crm/tarefas'
+      preLoaderRoute: typeof AuthenticatedCrmTarefasRouteImport
+      parentRoute: typeof AuthenticatedCrmRouteRoute
+    }
   }
 }
 
@@ -719,12 +834,35 @@ const AuthenticatedAdminRouteRouteWithChildren =
     AuthenticatedAdminRouteRouteChildren,
   )
 
+interface AuthenticatedCrmRouteRouteChildren {
+  AuthenticatedCrmClientesRoute: typeof AuthenticatedCrmClientesRoute
+  AuthenticatedCrmConfiguracoesRoute: typeof AuthenticatedCrmConfiguracoesRoute
+  AuthenticatedCrmNegociosRoute: typeof AuthenticatedCrmNegociosRoute
+  AuthenticatedCrmTarefasRoute: typeof AuthenticatedCrmTarefasRoute
+  AuthenticatedCrmIndexRoute: typeof AuthenticatedCrmIndexRoute
+}
+
+const AuthenticatedCrmRouteRouteChildren: AuthenticatedCrmRouteRouteChildren = {
+  AuthenticatedCrmClientesRoute: AuthenticatedCrmClientesRoute,
+  AuthenticatedCrmConfiguracoesRoute: AuthenticatedCrmConfiguracoesRoute,
+  AuthenticatedCrmNegociosRoute: AuthenticatedCrmNegociosRoute,
+  AuthenticatedCrmTarefasRoute: AuthenticatedCrmTarefasRoute,
+  AuthenticatedCrmIndexRoute: AuthenticatedCrmIndexRoute,
+}
+
+const AuthenticatedCrmRouteRouteWithChildren =
+  AuthenticatedCrmRouteRoute._addFileChildren(
+    AuthenticatedCrmRouteRouteChildren,
+  )
+
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
+  AuthenticatedCrmRouteRoute: typeof AuthenticatedCrmRouteRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
+  AuthenticatedCrmRouteRoute: AuthenticatedCrmRouteRouteWithChildren,
 }
 
 const AuthenticatedRouteRouteWithChildren =

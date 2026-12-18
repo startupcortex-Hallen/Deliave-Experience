@@ -6,7 +6,7 @@ import { podeCozinha, podeOperar, podeGerenciar } from "@/lib/auth";
 import type { Papel } from "@/lib/types";
 
 export function usePerfilAdmin() {
-  const { data } = useQuery(adminPerfilQuery);
+  const { data, isLoading } = useQuery(adminPerfilQuery);
   const papel: Papel | null = data?.perfil?.papel ?? null;
   return {
     perfil: data?.perfil ?? null,
@@ -16,6 +16,7 @@ export function usePerfilAdmin() {
     operacao: podeOperar(papel),
     cozinha: podeCozinha(papel),
     admin: papel === "admin",
+    carregando: isLoading,
   };
 }
 

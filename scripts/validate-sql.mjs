@@ -1253,7 +1253,75 @@ const produtosSemCategoria = await db.query(
 );
 assert.equal(produtosSemCategoria.rows[0].total, 0, "todo produto real deve ter categoria e preco > 0");
 
+// ---------------------------------------------------------------------------
+// CRM (migration 202612170002)
+// ---------------------------------------------------------------------------
+
+assert.ok(fs.existsSync("supabase/migrations/202612170002_deliave_crm.sql"));
+await db.exec(fs.readFileSync("supabase/migrations/202612170002_deliave_crm.sql", "utf8"));
+
+const etapasCrm = await db.query(
+  "select id, nome, tipo from public.deliave_crm_etapas order by ordem",
+);
+assert.equal(etapasCrm.rows.length, 6, "CRM deve iniciar com 6 etapas no funil");
+assert.equal(etapasCrm.rows[0].nome, "Novo contato");
+
+const negocioCrm = await as("authenticated", adminId, async () => {
+  const resposta = await db.query(
+    `insert into public.deliave_crm_negocios (titulo, etapa_id, valor, probabilidade)
+     values ('Negocio teste CRM', $1, 450, 40) returning id`,
+    [etapasCrm.rows[0].id],
+  );
+  return resposta.rows[0].id;
+});
+assert.ok(negocioCrm, "admin deve criar negocio no CRM");
+
+const dashGerente = await as("authenticated", gerenteId, async () => {
+  const resposta = await db.query("select public.deliave_crm_dashboard() as dados");
+  return resposta.rows[0].dados;
+});
+assert.ok(Number(dashGerente.negocios_abertos) >= 1, "dashboard CRM deve contar negocios abertos");
+assert.ok(Number(dashGerente.pipeline_valor) >= 450, "dashboard CRM deve somar pipeline");
+
+const dashGarcom = await as("authenticated", garcomId, async () => {
+  try {
+    await db.query("select public.deliave_crm_dashboard()");
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(dashGarcom, /^negado:/, "garcom nao pode acessar o CRM");
+
+const etapasGarcom = await as("authenticated", garcomId, async () => {
+  const resposta = await db.query("select count(*)::int as total from public.deliave_crm_etapas");
+  return resposta.rows[0].total;
+});
+assert.equal(etapasGarcom, 0, "RLS do CRM deve ocultar etapas para garcom");
+
+await as("authenticated", gerenteId, async () => {
+  await db.query(
+    "insert into public.deliave_crm_atividades (titulo, tipo, negocio_id, data_hora) values ('Ligar para cliente', 'ligacao', $1, now())",
+    [negocioCrm],
+  );
+  await db.query("insert into public.deliave_crm_etiquetas (nome, cor) values ('VIP', '#B18A4A')");
+  await db.query(
+    "insert into public.deliave_crm_notas (negocio_id, conteudo) values ($1, 'Primeiro contato')",
+    [negocioCrm],
+  );
+});
+
+const totaisCrm = await db.query(
+  `select
+    (select count(*)::int from public.deliave_crm_atividades) as atividades,
+    (select count(*)::int from public.deliave_crm_etiquetas) as etiquetas,
+    (select count(*)::int from public.deliave_crm_notas) as notas`,
+);
+assert.equal(totaisCrm.rows[0].atividades, 1);
+assert.equal(totaisCrm.rows[0].etiquetas, 1);
+assert.equal(totaisCrm.rows[0].notas, 1);
+
 await db.close();
 console.log(
-  "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão, reservas, mesas, comandas, cozinha, RLS e card?pio real aprovados.",
+  "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão, reservas, mesas, comandas, cozinha, RLS, card?pio real e CRM aprovados.",
 );
