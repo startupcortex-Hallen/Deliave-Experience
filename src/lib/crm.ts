@@ -31,6 +31,9 @@ export type CrmNegocio = {
   contato_telefone: string | null;
   contato_email: string | null;
   etapa_id: string;
+  motivo_perda?: string | null;
+  reserva_id?: string | null;
+  pedido_id?: string | null;
   valor: number;
   probabilidade: number;
   origem: string;
@@ -139,6 +142,9 @@ function mapNegocio(row: Row): CrmNegocio {
     contato_telefone: textoNulo(row.contato_telefone),
     contato_email: textoNulo(row.contato_email),
     etapa_id: texto(row.etapa_id),
+    motivo_perda: textoNulo(row.motivo_perda),
+    reserva_id: textoNulo(row.reserva_id),
+    pedido_id: textoNulo(row.pedido_id),
     valor: numero(row.valor),
     probabilidade: numero(row.probabilidade),
     origem: texto(row.origem) || "outro",
@@ -288,6 +294,7 @@ export async function salvarCrmNegocio(
     responsavel_id: dados.responsavel_id || null,
     proxima_acao_em: dados.proxima_acao_em || null,
     observacoes: dados.observacoes?.trim() || null,
+    motivo_perda: dados.motivo_perda?.trim() || null,
   };
   const resposta = dados.id
     ? await supabase

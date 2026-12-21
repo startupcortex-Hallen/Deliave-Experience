@@ -32,6 +32,7 @@ usada no frontend.
 | `202612160001_deliave_experiencia.sql` | **Reservas, mapa de mesas, comandas, garçons, cozinha e permissões**: novos papéis, funções de permissão, novas tabelas, extensões em pedidos/itens/pagamentos, RPCs de reserva e atendimento, RLS, Realtime, turnos iniciais de reserva e dados públicos atualizados. |
 | `202612170001_deliave_cardapio_real.sql` | **Cardápio real da Deliave**: substitui o catálogo estrutural inicial por 14 categorias e 115 produtos reais transcritos do PDF público `CARDÁPIO_Deliave Meat House.pdf` (ficha pública do restaurante em `restaurantguru.com.br/Deliave-Barreiras/menu`), com preços do material. Execute apenas em instalação nova antes de editar o cardápio pelo painel; revise os preços antes de publicar. |
 | `202612170002_deliave_crm.sql` | **Modo CRM (Deliave CRM)**: tabelas `deliave_crm_etapas`, `deliave_crm_negocios`, `deliave_crm_atividades`, `deliave_crm_notas`, `deliave_crm_etiquetas`, `deliave_crm_contato_etiquetas`; 6 etapas iniciais; RLS exclusiva para administrador/gerente; RPC `deliave_crm_dashboard()` para o dashboard de relacionamento + operação; Realtime; não altera objetos existentes. |
+| `202612180001_deliave_estoque_crm_avancado.sql` | **Estoque avançado + CRM fase 2**: `deliave_estoque_movimentacoes`, baixa/restauração de estoque de componentes de combos, RPC `deliave_ajustar_estoque`, integração automática reserva/pedido → negócio + tarefa de follow-up, `deliave_crm_templates`, `deliave_crm_metas`, motivo de perda, forecast/meta no dashboard. |
 
 ### Como aplicar
 

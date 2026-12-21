@@ -1321,7 +1321,143 @@ assert.equal(totaisCrm.rows[0].atividades, 1);
 assert.equal(totaisCrm.rows[0].etiquetas, 1);
 assert.equal(totaisCrm.rows[0].notas, 1);
 
+// ---------------------------------------------------------------------------
+// Estoque avan?ado + integra??o CRM (migration 202612180001)
+// ---------------------------------------------------------------------------
+
+assert.ok(fs.existsSync("supabase/migrations/202612180001_deliave_estoque_crm_avancado.sql"));
+await db.exec(fs.readFileSync("supabase/migrations/202612180001_deliave_estoque_crm_avancado.sql", "utf8"));
+
+const templatesCrm = await db.query("select count(*)::int as total from public.deliave_crm_templates");
+assert.equal(templatesCrm.rows[0].total, 4, "CRM deve ter 4 modelos de mensagem iniciais");
+
+const categoriaEstoque = await db.query("select id from public.deliave_categorias order by ordem limit 1");
+const produtoEstoqueAv = await db.query(
+  `insert into public.deliave_produtos (categoria_id, nome, preco, disponivel, ativo, estoque)
+   values ($1, 'Produto Estoque QA', 10, true, true, 5) returning id`,
+  [categoriaEstoque.rows[0].id],
+);
+const produtoEstoqueIdAv = produtoEstoqueAv.rows[0].id;
+
+const pedidoEstoqueAv = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_place_order('Cliente Estoque QA', '(77) 95555-0001', null, 'retirada', null, $1::jsonb, 'pix', null, null, null)",
+    [JSON.stringify([{ produto_id: produtoEstoqueIdAv, quantidade: 2 }])],
+  );
+  return resposta.rows[0];
+});
+const saldoAposVenda = await db.query("select estoque from public.deliave_produtos where id = $1", [produtoEstoqueIdAv]);
+assert.equal(saldoAposVenda.rows[0].estoque, 3, "venda deve baixar estoque do produto");
+const movVenda = await db.query(
+  "select tipo, delta, saldo_anterior, saldo_novo from public.deliave_estoque_movimentacoes where pedido_id = $1 and produto_id = $2",
+  [pedidoEstoqueAv.pedido_id, produtoEstoqueIdAv],
+);
+assert.equal(movVenda.rows[0].tipo, "venda");
+assert.equal(movVenda.rows[0].delta, -2);
+assert.equal(movVenda.rows[0].saldo_novo, 3);
+
+const negocioPedido = await db.query(
+  "select id from public.deliave_crm_negocios where pedido_id = $1",
+  [pedidoEstoqueAv.pedido_id],
+);
+assert.equal(negocioPedido.rows.length, 1, "primeiro pedido deve gerar neg?cio no CRM");
+const tarefaPedido = await db.query(
+  "select count(*)::int as total from public.deliave_crm_atividades where negocio_id = $1",
+  [negocioPedido.rows[0].id],
+);
+assert.equal(tarefaPedido.rows[0].total, 1, "neg?cio do pedido deve gerar tarefa de follow-up");
+
+const comboEstoque = await as("authenticated", adminId, async () => {
+  const resposta = await db.query(
+    "select public.deliave_admin_salvar_combo($1::jsonb, $2::jsonb) as id",
+    [
+      JSON.stringify({ nome: "Combo Estoque QA", preco: 18, disponivel: true, ativo: true }),
+      JSON.stringify([{ produto_id: produtoEstoqueIdAv, quantidade: 1 }]),
+    ],
+  );
+  return resposta.rows[0].id;
+});
+const pedidoCombo = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_place_order('Cliente Combo QA', '(77) 95555-0002', null, 'retirada', null, $1::jsonb, 'pix', null, null, null)",
+    [JSON.stringify([{ combo_id: comboEstoque, quantidade: 2 }])],
+  );
+  return resposta.rows[0];
+});
+const saldoAposCombo = await db.query("select estoque from public.deliave_produtos where id = $1", [produtoEstoqueIdAv]);
+assert.equal(saldoAposCombo.rows[0].estoque, 1, "venda de combo deve baixar os componentes");
+const movCombo = await db.query(
+  "select tipo, delta from public.deliave_estoque_movimentacoes where pedido_id = $1 and tipo = 'venda_combo'",
+  [pedidoCombo.pedido_id],
+);
+assert.equal(movCombo.rows.length, 1);
+assert.equal(movCombo.rows[0].delta, -2);
+
+await db.query("update public.deliave_pedidos set status = 'cancelado' where id = $1", [pedidoCombo.pedido_id]);
+const saldoRestaurado = await db.query("select estoque from public.deliave_produtos where id = $1", [produtoEstoqueIdAv]);
+assert.equal(saldoRestaurado.rows[0].estoque, 3, "cancelamento deve devolver estoque do combo");
+const movCancelCombo = await db.query(
+  "select tipo, delta from public.deliave_estoque_movimentacoes where pedido_id = $1 and tipo = 'cancelamento_combo'",
+  [pedidoCombo.pedido_id],
+);
+assert.equal(movCancelCombo.rows.length, 1);
+assert.equal(movCancelCombo.rows[0].delta, 2);
+
+const ajusteEstoque = await as("authenticated", adminId, async () => {
+  const resposta = await db.query(
+    "select public.deliave_ajustar_estoque($1, 10, 'Reposi??o QA') as estoque",
+    [produtoEstoqueIdAv],
+  );
+  return resposta.rows[0].estoque;
+});
+assert.equal(ajusteEstoque, 10, "admin deve ajustar estoque manualmente");
+const movAjuste = await db.query(
+  "select tipo, delta, motivo from public.deliave_estoque_movimentacoes where produto_id = $1 and tipo = 'entrada' order by created_at desc limit 1",
+  [produtoEstoqueIdAv],
+);
+assert.equal(movAjuste.rows[0].delta, 7);
+assert.equal(movAjuste.rows[0].motivo, "Reposi??o QA");
+const movGarcom = await as("authenticated", garcomId, async () => {
+  const resposta = await db.query("select count(*)::int as total from public.deliave_estoque_movimentacoes");
+  return resposta.rows[0].total;
+});
+assert.equal(movGarcom, 0, "gar?om n?o acessa movimenta??es de estoque");
+
+const reservaCrm = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_criar_reserva($1::date, '19:00'::time, 2, 'Cliente Reserva CRM', '(77) 95555-0003')",
+    [dataReserva],
+  );
+  return resposta.rows[0];
+});
+const negocioReserva = await db.query(
+  "select id, origem, reserva_id from public.deliave_crm_negocios where reserva_id = $1",
+  [reservaCrm.id],
+);
+assert.equal(negocioReserva.rows.length, 1, "reserva deve gerar neg?cio no CRM");
+assert.equal(negocioReserva.rows[0].origem, "reserva");
+const tarefaReserva = await db.query(
+  "select count(*)::int as total from public.deliave_crm_atividades where negocio_id = $1",
+  [negocioReserva.rows[0].id],
+);
+assert.equal(tarefaReserva.rows[0].total, 1, "reserva deve gerar lembrete/follow-up");
+
+await as("authenticated", adminId, async () => {
+  await db.query(
+    `insert into public.deliave_crm_metas (ano, mes, meta_valor, meta_negocios)
+     values (extract(year from (now() at time zone 'America/Bahia'))::int,
+             extract(month from (now() at time zone 'America/Bahia'))::int, 5000, 10)
+     on conflict (ano, mes) do update set meta_valor = 5000, meta_negocios = 10`,
+  );
+});
+const dashMeta = await as("authenticated", adminId, async () => {
+  const resposta = await db.query("select public.deliave_crm_dashboard() as dados");
+  return resposta.rows[0].dados;
+});
+assert.equal(Number(dashMeta.meta_mes), 5000, "dashboard deve refletir meta do m?s");
+assert.ok(Number(dashMeta.forecast_ponderado) >= 0, "dashboard deve calcular forecast ponderado");
+
 await db.close();
 console.log(
-  "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão, reservas, mesas, comandas, cozinha, RLS, card?pio real e CRM aprovados.",
+  "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão, reservas, mesas, comandas, cozinha, RLS, card?pio real, CRM, estoque avan?ado e integra??es aprovados.",
 );

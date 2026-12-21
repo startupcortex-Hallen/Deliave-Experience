@@ -91,6 +91,7 @@ const GRUPOS: { rotulo: string; itens: ItemMenu[] }[] = [
       { to: "/admin/produtos", rotulo: "Produtos", icone: UtensilsCrossed, papeis: GESTAO },
       { to: "/admin/adicionais", rotulo: "Adicionais", icone: PlusCircle, papeis: GESTAO },
       { to: "/admin/combos", rotulo: "Combos", icone: Package, papeis: GESTAO },
+      { to: "/admin/estoque", rotulo: "Estoque", icone: Package, papeis: GESTAO },
     ],
   },
   {
@@ -132,6 +133,7 @@ const RESTRICOES: { prefixo: string; papeis: Papel[] }[] = [
   { prefixo: "/admin/produtos", papeis: GESTAO },
   { prefixo: "/admin/adicionais", papeis: GESTAO },
   { prefixo: "/admin/combos", papeis: GESTAO },
+  { prefixo: "/admin/estoque", papeis: GESTAO },
   { prefixo: "/admin/banners", papeis: GESTAO },
   { prefixo: "/admin/cupons", papeis: GESTAO },
   { prefixo: "/admin/pagamentos", papeis: GESTAO },

@@ -150,6 +150,7 @@ Migrations em `supabase/migrations/` (aplicar na ordem):
 | `202612160001_deliave_experiencia.sql` | **Deliave Experience**: papéis `admin`/`gerente`/`garcom`/`cozinha`, funções de permissão, tabelas `deliave_clientes`, `deliave_funcionarios`, `deliave_mesas`, `deliave_turnos_reserva`, `deliave_bloqueios`, `deliave_reservas`, `deliave_comandas`, extensões de pedidos/pagamentos, funções de reserva, mapa de mesas, comandas, cozinha, fechamento, RLS, Realtime e turnos iniciais. |
 | `202612170001_deliave_cardapio_real.sql` | Catálogo real da Deliave (14 categorias e 115 produtos) transcrito do PDF público do cardápio, substituindo as categorias estruturais iniciais. |
 | `202612170002_deliave_crm.sql` | **CRM**: tabelas `deliave_crm_etapas`, `deliave_crm_negocios`, `deliave_crm_atividades`, `deliave_crm_notas`, `deliave_crm_etiquetas`, `deliave_crm_contato_etiquetas`, RLS admin/gerente, etapas iniciais, RPC `deliave_crm_dashboard()` e Realtime. |
+| `202612180001_deliave_estoque_crm_avancado.sql` | **Estoque avançado + CRM fase 2**: `deliave_estoque_movimentacoes`, baixa/restauração de estoque de componentes de combos, RPC `deliave_ajustar_estoque`, integração automática reserva/pedido → negócio + tarefa de follow-up, `deliave_crm_templates`, `deliave_crm_metas`, motivo de perda, forecast/meta no dashboard. |
 
 As migrations foram validadas automaticamente em PostgreSQL (PGlite) por `npm run test:sql`,
 incluindo concorrência de reservas, capacidade, bloqueios, permissões por papel, comanda,
