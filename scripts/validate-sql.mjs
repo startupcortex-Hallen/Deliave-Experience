@@ -1844,6 +1844,180 @@ const removerElementoQa = await as("authenticated", adminId, async () => {
 assert.ok(!removerElementoQa.elementos.some((elemento) => elemento.id === elementoQaId));
 assert.ok(!removerElementoQa.mesas.some((mesa) => mesa.id === mesaBloqueadaQaId));
 
+// ---------------------------------------------------------------------------
+// Cardápio 3D e AR: CRUD administrativo, constraints, RLS e Storage
+// ---------------------------------------------------------------------------
+const produto3dQaId = "a5555555-5555-4555-8555-555555555555";
+const glbQa = "https://exemplo.supabase.co/storage/v1/object/public/deliave-modelos-3d/produtos/qa.glb";
+const usdzQa = "https://exemplo.supabase.co/storage/v1/object/public/deliave-modelos-3d/produtos/qa.usdz";
+const hotspotsQa = JSON.stringify([
+  { id: "h1", titulo: "Queijo", descricao: "Derretido", posicao: "0 0.1 0", normal: null },
+]);
+
+const produto3dCriado = await as("authenticated", adminId, async () => {
+  const resposta = await db.query(
+    `insert into public.deliave_produtos (
+      id, categoria_id, nome, preco, ativo, disponivel,
+      modelo_3d_glb_url, modelo_3d_usdz_url,
+      largura_real_cm, altura_real_cm, profundidade_real_cm,
+      escala_3d, hotspots_json, modelo_3d_ativo
+    )
+    select $1, id, 'Produto QA 3D', 19.90, true, true,
+      $2, $3, 12, 6, 12, 1, $4::jsonb, true
+    from public.deliave_categorias
+    order by ordem
+    limit 1
+    returning *`,
+    [produto3dQaId, glbQa, usdzQa, hotspotsQa],
+  );
+  return resposta.rows[0];
+});
+assert.equal(produto3dCriado.modelo_3d_glb_url, glbQa);
+assert.equal(produto3dCriado.modelo_3d_usdz_url, usdzQa);
+assert.equal(Number(produto3dCriado.largura_real_cm), 12);
+assert.equal(Number(produto3dCriado.altura_real_cm), 6);
+assert.equal(Number(produto3dCriado.profundidade_real_cm), 12);
+assert.equal(Number(produto3dCriado.escala_3d), 1);
+assert.equal(produto3dCriado.modelo_3d_ativo, true);
+assert.equal(produto3dCriado.hotspots_json.length, 1);
+assert.equal(produto3dCriado.hotspots_json[0].titulo, "Queijo");
+
+const produto3dPublico = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select nome, modelo_3d_glb_url, largura_real_cm, modelo_3d_ativo from public.deliave_produtos where id = $1",
+    [produto3dQaId],
+  );
+  return resposta.rows[0] ?? null;
+});
+assert.equal(produto3dPublico?.nome, "Produto QA 3D");
+assert.equal(produto3dPublico?.modelo_3d_glb_url, glbQa);
+assert.equal(Number(produto3dPublico?.largura_real_cm), 12);
+assert.equal(produto3dPublico?.modelo_3d_ativo, true);
+
+const produto3dAtualizado = await as("authenticated", adminId, async () => {
+  const resposta = await db.query(
+    `update public.deliave_produtos
+     set largura_real_cm = $2,
+         altura_real_cm = $3,
+         profundidade_real_cm = $4,
+         escala_3d = $5,
+         modelo_3d_glb_url = $6,
+         modelo_3d_usdz_url = null,
+         modelo_3d_ativo = false
+     where id = $1
+     returning *`,
+    [produto3dQaId, 26, 4, 26, 1.25, "https://exemplo.supabase.co/storage/v1/object/public/deliave-modelos-3d/produtos/qa-v2.glb"],
+  );
+  return resposta.rows[0];
+});
+assert.equal(Number(produto3dAtualizado.largura_real_cm), 26);
+assert.equal(Number(produto3dAtualizado.altura_real_cm), 4);
+assert.equal(Number(produto3dAtualizado.profundidade_real_cm), 26);
+assert.equal(Number(produto3dAtualizado.escala_3d), 1.25);
+assert.equal(produto3dAtualizado.modelo_3d_usdz_url, null);
+assert.equal(produto3dAtualizado.modelo_3d_ativo, false);
+
+const produto3dSemModelo = await as("authenticated", adminId, async () => {
+  const resposta = await db.query(
+    `update public.deliave_produtos
+     set modelo_3d_glb_url = null, modelo_3d_usdz_url = null, modelo_3d_ativo = false
+     where id = $1
+     returning *`,
+    [produto3dQaId],
+  );
+  return resposta.rows[0];
+});
+assert.equal(produto3dSemModelo.modelo_3d_glb_url, null);
+assert.equal(produto3dSemModelo.modelo_3d_ativo, false);
+
+const ativar3dSemModelo = await as("authenticated", adminId, async () => {
+  try {
+    await db.query("update public.deliave_produtos set modelo_3d_ativo = true where id = $1", [
+      produto3dQaId,
+    ]);
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(ativar3dSemModelo, /^negado:23514/, "constraint impede ativar 3D sem arquivo");
+
+const dimensaoInvalida = await as("authenticated", adminId, async () => {
+  try {
+    await db.query("update public.deliave_produtos set largura_real_cm = 0 where id = $1", [
+      produto3dQaId,
+    ]);
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(dimensaoInvalida, /^negado:23514/, "constraint valida dimensões reais > 0");
+
+const hotspotsInvalidos = await as("authenticated", adminId, async () => {
+  try {
+    await db.query(
+      "update public.deliave_produtos set hotspots_json = '{\"a\":1}'::jsonb where id = $1",
+      [produto3dQaId],
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(hotspotsInvalidos, /^negado:23514/, "constraint exige hotspots em array");
+
+const garcomAltera3d = await as("authenticated", garcomId, async () => {
+  const resposta = await db.query(
+    "update public.deliave_produtos set largura_real_cm = 99 where id = $1 returning id",
+    [produto3dQaId],
+  );
+  return resposta.rows.length;
+});
+assert.equal(garcomAltera3d, 0, "garçom não altera produto pela RLS");
+
+const garcomInsere3d = await as("authenticated", garcomId, async () => {
+  try {
+    await db.query(
+      `insert into public.deliave_produtos (categoria_id, nome, preco)
+       select id, 'Produto QA Garçom', 10 from public.deliave_categorias limit 1`,
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(garcomInsere3d, /^negado:/, "garçom não cria produto");
+
+async function uploadModelo(role, sub, nome) {
+  return as(role, sub, async () => {
+    try {
+      await db.query("insert into storage.objects (bucket_id, name) values ($1, $2)", [
+        "deliave-modelos-3d",
+        nome,
+      ]);
+      return "permitido";
+    } catch (erro) {
+      return `negado:${erro.code}`;
+    }
+  });
+}
+assert.equal(await uploadModelo("authenticated", adminId, "produtos/qa.glb"), "permitido");
+assert.equal(await uploadModelo("authenticated", adminId, "produtos/qa.usdz"), "permitido");
+assert.match(await uploadModelo("authenticated", adminId, "produtos/qa.txt"), /^negado:/);
+assert.match(await uploadModelo("authenticated", adminId, "fora/qa.glb"), /^negado:/);
+assert.match(await uploadModelo("authenticated", garcomId, "produtos/qa2.glb"), /^negado:/);
+assert.match(await uploadModelo("anon", null, "produtos/qa3.glb"), /^negado:/);
+
+const produto3dExcluido = await as("authenticated", adminId, async () => {
+  const resposta = await db.query(
+    "delete from public.deliave_produtos where id = $1 returning id",
+    [produto3dQaId],
+  );
+  return resposta.rows.length;
+});
+assert.equal(produto3dExcluido, 1, "administrador remove o produto de QA");
+
 // Gerador de layout inicial em um banco limpo: n?o cria reservas nem altera turnos.
 const fresh = new PGlite();
 await fresh.exec(stubs);

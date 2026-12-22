@@ -25,6 +25,8 @@ type ModelViewerJsxProps = React.HTMLAttributes<ModelViewerElement> & {
   "camera-orbit"?: string;
   "camera-target"?: string;
   "field-of-view"?: string;
+  "min-field-of-view"?: string;
+  "max-field-of-view"?: string;
   "min-camera-orbit"?: string;
   "max-camera-orbit"?: string;
   "auto-rotate"?: boolean;

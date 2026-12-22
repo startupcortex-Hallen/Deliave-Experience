@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   calcularEscalaModelo,
+  calcularEscalaVetorial,
+  classificarModelo3d,
   dimensoesProduto,
   dimensoesVerificadas,
   parseHotspots,
   produtoTemModelo3d,
   rotuloDimensoes,
   serializarHotspots,
+  statusModelo3d,
 } from "./produto-3d";
 import type { Produto } from "./types";
 
@@ -113,5 +116,84 @@ describe("produto-3d", () => {
 
     const serializados = serializarHotspots(hotspots);
     expect(serializados).toHaveLength(2);
+  });
+
+  it("calcula a escala vetorial exata para as três dimensões reais", () => {
+    const escala = calcularEscalaVetorial({
+      dimensoesModelo: { x: 2, y: 0.5, z: 1.5 },
+      dimensoesReais: { largura: 30, altura: 8, profundidade: 22 },
+      escalaAjuste: 1,
+    });
+    expect(escala.normalizado).toBe(true);
+    expect(escala.x).toBeCloseTo(0.15, 6);
+    expect(escala.y).toBeCloseTo(0.16, 6);
+    expect(escala.z).toBeCloseTo(0.146667, 5);
+
+    const comAjuste = calcularEscalaVetorial({
+      dimensoesModelo: { x: 2, y: 0.5, z: 1.5 },
+      dimensoesReais: { largura: 30, altura: 8, profundidade: 22 },
+      escalaAjuste: 2,
+    });
+    expect(comAjuste.x).toBeCloseTo(0.3, 6);
+
+    expect(
+      calcularEscalaVetorial({
+        dimensoesModelo: { x: 2, y: 0.5, z: 1.5 },
+        dimensoesReais: null,
+        escalaAjuste: 1.5,
+      }),
+    ).toEqual({ x: 1.5, y: 1.5, z: 1.5, normalizado: false });
+  });
+
+  it("classifica os estados do cadastro 3D e bloqueia AR sem dimensões completas", () => {
+    expect(classificarModelo3d({
+      modelo_3d_glb_url: null,
+      modelo_3d_usdz_url: null,
+      modelo_3d_ativo: false,
+      largura_real_cm: null,
+      altura_real_cm: null,
+      profundidade_real_cm: null,
+    }).estado).toBe("sem_modelo");
+
+    const enviado = classificarModelo3d({
+      ...baseProduto,
+      modelo_3d_ativo: false,
+      largura_real_cm: null,
+      altura_real_cm: null,
+      profundidade_real_cm: null,
+    });
+    expect(enviado.estado).toBe("modelo_enviado");
+    expect(enviado.prontoAr).toBe(false);
+    expect(enviado.dimensoesFaltantes).toEqual(["largura", "altura", "profundidade"]);
+
+    const parcial = classificarModelo3d({
+      ...baseProduto,
+      modelo_3d_ativo: false,
+      altura_real_cm: null,
+      profundidade_real_cm: null,
+    });
+    expect(parcial.estado).toBe("dimensoes_incompletas");
+    expect(parcial.prontoVisualizacao).toBe(false);
+    expect(parcial.prontoAr).toBe(false);
+
+    const naoPublicado = classificarModelo3d({ ...baseProduto, modelo_3d_ativo: false });
+    expect(naoPublicado.estado).toBe("pronto_visualizacao");
+    expect(naoPublicado.prontoAr).toBe(true);
+    expect(naoPublicado.ativo).toBe(false);
+
+    const pronto = statusModelo3d(baseProduto);
+    expect(pronto.estado).toBe("pronto_ar");
+    expect(pronto.rotulo).toBe("Pronto para realidade aumentada");
+    expect(pronto.prontoAr).toBe(true);
+    expect(pronto.dimensoesCompletas).toBe(true);
+
+    const somenteUsdz = classificarModelo3d({
+      ...baseProduto,
+      modelo_3d_glb_url: null,
+      modelo_3d_usdz_url: "https://exemplo.com/modelo.usdz",
+    });
+    expect(somenteUsdz.prontoAr).toBe(true);
+    expect(somenteUsdz.temGlb).toBe(false);
+    expect(somenteUsdz.estado).toBe("pronto_ar");
   });
 });

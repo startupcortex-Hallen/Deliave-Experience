@@ -37,6 +37,7 @@ export function ProdutoCard({
         <ImagemProduto
           url={produto.imagem_url}
           nome={produto.nome}
+          modelo3d={tem3d ? produto.modelo_3d_glb_url : null}
           className="duration-700 group-hover:scale-[1.06]"
         />
         <div className="absolute inset-0 bg-gradient-to-t from-[#28251F] via-transparent to-black/25" />
@@ -75,7 +76,12 @@ export function ProdutoCard({
       </button>
 
       <div className="flex flex-1 flex-col p-4">
-        <button type="button" onClick={() => aoAbrir(produto)} className="min-w-0 text-left">
+        <button
+          type="button"
+          onClick={() => aoAbrir(produto)}
+          className="min-w-0 text-left"
+          aria-label={produto.nome}
+        >
           <h3 className="line-clamp-2 font-display text-[1.65rem] uppercase leading-[0.95] text-white transition group-hover:text-primary">
             {produto.nome}
           </h3>

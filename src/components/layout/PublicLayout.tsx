@@ -1,4 +1,4 @@
-import { Clock, Instagram, MapPin, MessageCircle, ShieldCheck } from "lucide-react";
+import { Clock, Instagram, MapPin, MessageCircle } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
@@ -29,9 +29,14 @@ function StatusLoja({
 }) {
   const ativo = aberto && config.aceitando_pedidos;
   return (
-    <Badge cor={ativo ? "success" : "neutral"} className={cn("whitespace-nowrap", className)}>
-      <span className={cn("h-1.5 w-1.5 rounded-full", ativo ? "bg-success" : "bg-muted-foreground")} />
-      {rotuloAbertura(config, horarios, aberto)}
+    <Badge cor={ativo ? "success" : "neutral"} className={cn("min-w-0 max-w-full", className)}>
+      <span
+        className={cn(
+          "h-1.5 w-1.5 shrink-0 rounded-full",
+          ativo ? "bg-success" : "bg-muted-foreground",
+        )}
+      />
+      <span className="truncate">{rotuloAbertura(config, horarios, aberto)}</span>
     </Badge>
   );
 }
@@ -93,11 +98,16 @@ export function PublicLayout({
             : "border-b border-white/10 bg-[#171715]/90 shadow-[0_18px_60px_-30px_rgba(0,0,0,0.95)] backdrop-blur-xl",
         )}
       >
-        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-3 px-4 sm:px-6">
-          <Link to="/" className="min-w-0" aria-label="Ir para o início">
-            <BrandLogo nome={config.nome_estabelecimento} logoUrl={config.logo_url} compacto />
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+          <Link to="/" className="flex min-w-0 shrink items-center" aria-label="Ir para o início">
+            <BrandLogo
+              nome={config.nome_estabelecimento}
+              logoUrl={config.logo_url}
+              compacto
+              className="max-w-[42vw] sm:max-w-[160px]"
+            />
           </Link>
-          <div className="flex items-center gap-2 sm:gap-4">
+          <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-4">
             <nav className="hidden items-center gap-5 text-xs font-medium uppercase tracking-[0.16em] md:flex">
               <Link
                 to="/"
@@ -131,20 +141,11 @@ export function PublicLayout({
               config={config}
               horarios={horarios}
               aberto={aberto}
-              className={cn(noTopo && "border-white/20 bg-black/30 text-white backdrop-blur-md")}
-            />
-            <Link
-              to="/login"
-              aria-label="Acesso administrativo"
               className={cn(
-                "grid h-9 w-9 place-items-center rounded-full border transition",
-                noTopo
-                  ? "border-white/20 text-white/70 hover:bg-white/10 hover:text-white"
-                  : "border-border text-muted-foreground hover:bg-secondary hover:text-foreground",
+                "max-w-[54vw] sm:max-w-none",
+                noTopo && "border-white/20 bg-black/30 text-white backdrop-blur-md",
               )}
-            >
-              <ShieldCheck className="h-4 w-4" />
-            </Link>
+            />
           </div>
         </div>
       </header>
@@ -249,7 +250,6 @@ export function PublicLayout({
     </div>
   );
 }
-;
 
 function LeadForm() {
   const [nome, setNome] = useState("");
@@ -263,7 +263,7 @@ function LeadForm() {
     event.preventDefault();
     setRetorno(null);
     if (nome.trim().length < 2) return setRetorno({ ok: false, texto: "Informe seu nome." });
-    if (telefone.replace(/\D/g, "").length < 8) return setRetorno({ ok: false, texto: "Informe um telefone v?lido com DDD." });
+    if (telefone.replace(/\D/g, "").length < 8) return setRetorno({ ok: false, texto: "Informe um telefone válido com DDD." });
     setEnviando(true);
     try {
       const { data, error } = await supabase.rpc("deliave_crm_lead_publico", {
@@ -277,7 +277,7 @@ function LeadForm() {
       setRetorno({ ok: true, texto: (data as { mensagem?: string } | null)?.mensagem ?? "Recebemos seu contato!" });
       setNome(""); setTelefone(""); setEmail(""); setMensagem("");
     } catch (erro) {
-      setRetorno({ ok: false, texto: erro instanceof Error ? erro.message : "N?o foi poss?vel enviar seu contato." });
+      setRetorno({ ok: false, texto: erro instanceof Error ? erro.message : "Não foi possível enviar seu contato." });
     } finally {
       setEnviando(false);
     }
@@ -288,7 +288,7 @@ function LeadForm() {
       <div>
         <p className="eyebrow">Fale com a casa</p>
         <h2 className="mt-2 font-display text-4xl uppercase leading-none text-white sm:text-5xl">
-          Eventos, reservas especiais ou d?vidas?
+          Eventos, reservas especiais ou dúvidas?
         </h2>
         <p className="mt-3 max-w-md text-sm leading-relaxed text-white/55">
           Deixe seus dados. Sua mensagem entra direto no CRM da Deliave e nossa equipe entra em contato pelo WhatsApp ou e-mail.
@@ -298,7 +298,7 @@ function LeadForm() {
         <input value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" required className="h-11 rounded-xl border border-white/10 bg-black/30 px-3.5 text-sm text-white placeholder:text-white/35 focus:border-primary focus:outline-none" />
         <input value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="Telefone / WhatsApp" required className="h-11 rounded-xl border border-white/10 bg-black/30 px-3.5 text-sm text-white placeholder:text-white/35 focus:border-primary focus:outline-none" />
         <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="E-mail (opcional)" className="h-11 rounded-xl border border-white/10 bg-black/30 px-3.5 text-sm text-white placeholder:text-white/35 focus:border-primary focus:outline-none sm:col-span-2" />
-        <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value)} placeholder="Conte o que voc? precisa (data, pessoas, tipo de evento...)" className="min-h-[84px] rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-primary focus:outline-none sm:col-span-2" />
+        <textarea value={mensagem} onChange={(e) => setMensagem(e.target.value)} placeholder="Conte o que você precisa (data, pessoas, tipo de evento...)" className="min-h-[84px] rounded-xl border border-white/10 bg-black/30 px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:border-primary focus:outline-none sm:col-span-2" />
         {retorno ? (
           <p className={cn("rounded-xl border px-3 py-2 text-sm sm:col-span-2", retorno.ok ? "border-success/30 bg-success/10 text-success" : "border-danger/30 bg-danger/10 text-danger")}>{retorno.texto}</p>
         ) : null}

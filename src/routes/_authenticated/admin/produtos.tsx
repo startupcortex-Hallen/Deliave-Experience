@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -21,11 +21,12 @@ import { Input, Select, Switch, Textarea } from "@/components/ui/form";
 import { Modal } from "@/components/ui/modal";
 import { adminProdutosQuery, chaves } from "@/lib/queries";
 import { atualizarProduto, excluirProduto, reordenar, salvarProduto } from "@/lib/api";
-import { enviarImagem } from "@/lib/image-upload";
+import { enviarImagem, removerImagens } from "@/lib/image-upload";
+import { removerModelos3d } from "@/lib/model-upload";
 import { moedaBRL, numero } from "@/lib/format";
 import {
+  classificarModelo3d,
   normalizarPosicaoHotspot,
-  produtoTemModelo3d,
   serializarHotspots,
 } from "@/lib/produto-3d";
 import { Produto3DForm, type Produto3DFormValores } from "@/components/produto3d/Produto3DForm";
@@ -186,7 +187,9 @@ function ProdutosPage() {
         </div>
       ) : lista.length ? (
         <div className="space-y-2">
-          {lista.map((produto) => (
+          {lista.map((produto) => {
+            const status3d = classificarModelo3d(produto);
+            return (
             <div
               key={produto.id}
               className="flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card p-3.5 sm:p-4"
@@ -232,9 +235,17 @@ function ProdutosPage() {
                   {produto.ativo && !produto.disponivel ? (
                     <Badge cor="danger">Esgotado</Badge>
                   ) : null}
-                  {produtoTemModelo3d(produto) ? (
-                    <Badge cor="accent">
-                      <Box className="h-3 w-3" /> 3D
+                  {status3d.temModelo ? (
+                    <Badge
+                      cor={
+                        status3d.estado === "pronto_ar"
+                          ? "accent"
+                          : status3d.estado === "pronto_visualizacao"
+                            ? "primary"
+                            : "neutral"
+                      }
+                    >
+                      <Box className="h-3 w-3" /> {status3d.rotulo}
                     </Badge>
                   ) : null}
                   {produto.estoque !== null ? (
@@ -302,7 +313,8 @@ function ProdutosPage() {
                 />
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <EstadoVazio
@@ -398,6 +410,35 @@ function ProdutoForm({
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviandoGaleria, setEnviandoGaleria] = useState(false);
+  const originaisRef = useRef(
+    new Set(
+      [
+        produto?.imagem_url,
+        ...(produto?.galeria ?? []),
+        produto?.modelo_3d_glb_url,
+        produto?.modelo_3d_usdz_url,
+      ].filter((url): url is string => Boolean(url)),
+    ),
+  );
+  const enviadosRef = useRef(new Set<string>());
+  const salvoRef = useRef(false);
+
+  const registrarEnviado = (url: string) => {
+    if (!originaisRef.current.has(url)) enviadosRef.current.add(url);
+  };
+
+  useEffect(() => {
+    const originais = originaisRef.current;
+    const enviados = enviadosRef.current;
+    return () => {
+      if (salvoRef.current) return;
+      const remover = [...enviados].filter((url) => !originais.has(url));
+      if (remover.length) {
+        void removerImagens(remover);
+        void removerModelos3d(remover);
+      }
+    };
+  }, []);
 
   const atualizar3d = (patch: Partial<Produto3DFormValores>) => {
     setValores3d((atual) => ({ ...atual, ...patch }));
@@ -409,6 +450,7 @@ function ProdutoForm({
     try {
       const url = await enviarImagem(arquivo, "produtos");
       setGaleria((atual) => [...atual, url]);
+      registrarEnviado(url);
       toast.success("Foto adicionada à galeria.");
     } catch (erroGaleria) {
       toast.error(
@@ -499,6 +541,24 @@ function ProdutoForm({
         hotspots_json: serializarHotspots(valores3d.hotspots_json),
         modelo_3d_ativo: valores3d.modelo_3d_ativo,
       });
+      salvoRef.current = true;
+      const salvos = new Set(
+        [
+          imagem,
+          ...galeria,
+          valores3d.modelo_3d_glb_url,
+          valores3d.modelo_3d_usdz_url,
+        ].filter((url): url is string => Boolean(url)),
+      );
+      const sobras = [...enviadosRef.current].filter(
+        (url) => !originaisRef.current.has(url) && !salvos.has(url),
+      );
+      if (sobras.length) {
+        await Promise.all([
+          removerImagens(sobras).catch(() => undefined),
+          removerModelos3d(sobras).catch(() => undefined),
+        ]);
+      }
       toast.success(produto ? "Produto atualizado." : "Produto criado.");
       await aoSalvar();
     } catch (erroSalvar) {
@@ -567,6 +627,7 @@ function ProdutoForm({
         <ImageUpload
           valor={imagem}
           onChange={setImagem}
+          onUpload={registrarEnviado}
           pasta="produtos"
           rotulo="Foto principal"
           descricao="Use uma foto nítida e apetitosa."
@@ -661,7 +722,11 @@ function ProdutoForm({
           <Switch checked={ativo} onChange={setAtivo} label="Produto visível" /> Visível
         </label>
       </div>
-      <Produto3DForm valores={valores3d} onChange={atualizar3d} />
+      <Produto3DForm
+        valores={valores3d}
+        onChange={atualizar3d}
+        onArquivoEnviado={registrarEnviado}
+      />
       <p className="rounded-lg bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
         Para cadastrar opções e complementos deste produto, use a seção{" "}
         <Link to="/admin/adicionais" className="underline underline-offset-4">

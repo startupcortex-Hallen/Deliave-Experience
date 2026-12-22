@@ -1,7 +1,9 @@
-import { ImageIcon, Minus, Plus, Star } from "lucide-react";
+import { Minus, Plus, Star } from "lucide-react";
 import { moedaBRL } from "@/lib/format";
 import type { Produto } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+export { ImagemProduto } from "./midia";
 
 export function precoVigente(produto: Pick<Produto, "preco" | "preco_promocional">): number {
   return produto.preco_promocional ?? produto.preco;
@@ -31,42 +33,6 @@ export function Preco({
       </span>
       {promo ? <span className="text-xs text-muted-foreground line-through">{moedaBRL(produto.preco)}</span> : null}
     </span>
-  );
-}
-
-export function ImagemProduto({
-  url,
-  nome,
-  className,
-  carregar = false,
-}: {
-  url: string | null | undefined;
-  nome: string;
-  className?: string;
-  carregar?: boolean;
-}) {
-  if (url) {
-    return (
-      <img
-        src={url}
-        alt={nome}
-        loading={carregar ? "eager" : "lazy"}
-        className={cn("h-full w-full object-cover", className)}
-      />
-    );
-  }
-  return (
-    <div
-      className={cn(
-        "relative grid h-full w-full place-items-center overflow-hidden bg-secondary text-secondary-foreground",
-        className,
-      )}
-      aria-label={`Sem foto para ${nome}`}
-    >
-      <div className="absolute inset-0 opacity-40 pattern-hero" />
-      <span className="relative font-display text-4xl font-semibold uppercase tracking-tight">{nome.slice(0, 1)}</span>
-      <ImageIcon className="absolute bottom-3 right-3 h-4 w-4 opacity-35" />
-    </div>
   );
 }
 

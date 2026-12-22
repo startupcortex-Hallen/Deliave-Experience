@@ -11,8 +11,11 @@ import {
 import { Badge } from "@/components/ui/feedback";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
-import { detectaWebGL, ehAppleTouch } from "@/lib/device";
+import { ImagemProduto } from "@/components/menu/midia";
+import { detectaWebGL } from "@/lib/device";
+import { detectarPlataformaAr, ehNavegadorInApp } from "@/lib/ar";
 import {
+  classificarModelo3d,
   dimensoesProduto,
   dimensoesVerificadas,
   produtoTemGlb,
@@ -20,7 +23,11 @@ import {
   rotuloDimensoes,
 } from "@/lib/produto-3d";
 import type { Produto } from "@/lib/types";
-import { ModelViewer3D } from "./ModelViewer";
+import {
+  ESTADO_VIEWER_3D_INICIAL,
+  ModelViewer3D,
+  type EstadoViewer3D,
+} from "./ModelViewer";
 
 function marcasRegua(larguraCm: number): number[] {
   const passos = [1, 2, 5, 10, 20, 50, 100];
@@ -140,7 +147,12 @@ export function Produto3DModal({
   const [suportaWebgl] = useState(() => detectaWebGL());
   const [telaCheia, setTelaCheia] = useState(false);
   const [compararEscala, setCompararEscala] = useState(false);
+  const [estadoViewer, setEstadoViewer] = useState<EstadoViewer3D>({
+    ...ESTADO_VIEWER_3D_INICIAL,
+  });
   const palcoRef = useRef<HTMLDivElement>(null);
+  const plataforma = useMemo(() => detectarPlataformaAr(), []);
+  const emApp = useMemo(() => ehNavegadorInApp(), []);
 
   useEffect(() => {
     if (!aberto) {
@@ -151,19 +163,30 @@ export function Produto3DModal({
   }, [aberto]);
 
   useEffect(() => {
+    setEstadoViewer({ ...ESTADO_VIEWER_3D_INICIAL });
+    setCompararEscala(false);
+    setTelaCheia(false);
+  }, [produto?.id, aberto]);
+
+  useEffect(() => {
     const aoMudar = () => setTelaCheia(document.fullscreenElement === palcoRef.current);
     document.addEventListener("fullscreenchange", aoMudar);
     return () => document.removeEventListener("fullscreenchange", aoMudar);
   }, []);
 
-  const dimensoes = produto ? dimensoesProduto(produto) : null;
-  const dimensoesOk = produto ? dimensoesVerificadas(produto) : false;
-  const temGlb = produto ? produtoTemGlb(produto) : false;
-  const temModelo = produto ? produtoTemModelo3d(produto) : false;
-  const habilitarAr = Boolean(temModelo && dimensoesOk && suportaWebgl);
-  const apple = useMemo(() => ehAppleTouch(), []);
-
   if (!produto) return null;
+
+  const dimensoes = dimensoesProduto(produto);
+  const dimensoesOk = dimensoesVerificadas(produto);
+  const temGlb = produtoTemGlb(produto);
+  const temModelo = produtoTemModelo3d(produto);
+  const status3d = classificarModelo3d(produto);
+  const apple = plataforma === "ios";
+  const habilitarAr = Boolean(temGlb && dimensoesOk && suportaWebgl);
+  const escalaValidada = Boolean(
+    dimensoesOk && estadoViewer.carregado && estadoViewer.escalaNormalizada,
+  );
+  const apenasUsdz = temModelo && !temGlb && Boolean(produto.modelo_3d_usdz_url);
 
   const alternarTelaCheia = () => {
     const palco = palcoRef.current;
@@ -175,14 +198,12 @@ export function Produto3DModal({
     void palco.requestFullscreen?.().catch(() => undefined);
   };
 
-  const apenasUsdz = temModelo && !temGlb && Boolean(produto.modelo_3d_usdz_url);
-
   return (
     <Modal
       aberto={aberto}
       aoFechar={aoFechar}
       titulo={`${produto.nome} em 3D`}
-      descricao="Gire, aproxime e explore os detalhes do produto."
+      descricao="Gire em 360°, aproxime, veja as medidas reais e experimente na sua mesa."
       largura="max-w-5xl"
       className="theme-cinema"
     >
@@ -193,22 +214,18 @@ export function Produto3DModal({
         >
           {!suportaWebgl ? (
             <div className="grid h-full place-items-center p-6 text-center">
-              {produto.imagem_url ? (
-                <img
-                  src={produto.imagem_url}
-                  alt={produto.nome}
-                  className="max-h-[70%] rounded-xl object-contain opacity-80"
-                />
-              ) : (
-                <Box className="h-10 w-10 text-white/25" />
-              )}
-              <div className="mt-3 max-w-sm">
-                <p className="text-sm font-medium text-white/85">
-                  Visualização 3D indisponível neste dispositivo
-                </p>
-                <p className="mt-1 text-xs leading-relaxed text-white/50">
-                  O WebGL não está disponível. Exibindo o fallback 2D com a foto do produto.
-                </p>
+              <div>
+                <div className="mx-auto h-40 w-40 overflow-hidden rounded-xl border border-white/10 opacity-85">
+                  <ImagemProduto url={produto.imagem_url} nome={produto.nome} />
+                </div>
+                <div className="mx-auto mt-3 max-w-sm">
+                  <p className="text-sm font-medium text-white/85">
+                    Visualização 3D indisponível neste dispositivo
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-white/50">
+                    O WebGL não está disponível. Exibindo o fallback com a fotografia do produto.
+                  </p>
+                </div>
               </div>
             </div>
           ) : apenasUsdz ? (
@@ -220,26 +237,26 @@ export function Produto3DModal({
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-white/55">
                   Este produto ainda não possui um arquivo GLB para o visualizador 3D universal. No
-                  iPhone, você pode abrir o modelo em realidade aumentada.
+                  iPhone/iPad, o AR Quick Look usa o USDZ enviado em escala real.
                 </p>
                 {apple && dimensoesOk && produto.modelo_3d_usdz_url ? (
-                  <a
-                    rel="ar"
-                    href={produto.modelo_3d_usdz_url}
-                    className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
-                  >
-                    <img
-                      src={produto.imagem_url ?? produto.modelo_3d_usdz_url}
-                      alt=""
-                      className="h-5 w-5 rounded-full object-cover"
-                    />
-                    Ver na minha mesa
-                  </a>
+                  <>
+                    <a
+                      rel="ar"
+                      href={produto.modelo_3d_usdz_url}
+                      className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
+                    >
+                      <Smartphone className="h-4 w-4" /> Ver na minha mesa
+                    </a>
+                    <p className="mt-2 text-[10px] leading-relaxed text-white/40">
+                      O Quick Look exibe o USDZ na escala gravada no arquivo (metros).
+                    </p>
+                  </>
                 ) : (
-                  <p className="mt-3 text-[11px] text-white/40">
+                  <p className="mt-3 text-[11px] leading-relaxed text-white/45">
                     {dimensoesOk
-                      ? "Abra em um iPhone compatível para usar o Quick Look."
-                      : "Cadastre as dimensões reais para liberar o AR em tamanho real."}
+                      ? "Abra em um iPhone ou iPad compatível para usar o Quick Look. Para visualização 3D em Android e computador, envie um modelo GLB."
+                      : "Cadastre largura, altura e profundidade reais para liberar o AR em tamanho real."}
                   </p>
                 )}
               </div>
@@ -253,24 +270,30 @@ export function Produto3DModal({
               escalaAjuste={produto.escala_3d}
               hotspots={produto.hotspots_json}
               habilitarAr={habilitarAr}
+              mostrarControles
+              onEstado={setEstadoViewer}
             />
           ) : null}
 
-          {suportaWebgl && temGlb ? (
-            <div className="absolute left-3 top-3 z-20 flex flex-wrap gap-1.5">
-              {dimensoesOk ? (
+          {suportaWebgl && temGlb && !estadoViewer.erro ? (
+            <div className="pointer-events-none absolute left-3 top-3 z-20 flex flex-wrap gap-1.5">
+              {escalaValidada ? (
                 <Badge cor="accent">
-                  <Ruler className="h-3 w-3" /> Escala 1:1 · dimensões cadastradas
+                  <Ruler className="h-3 w-3" /> Escala 1:1 · medidas reais
                 </Badge>
+              ) : dimensoesOk ? (
+                <span className="rounded-full border border-white/15 bg-black/60 px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-white/65 backdrop-blur">
+                  {estadoViewer.carregado ? "Escala não validada" : "Validando escala real…"}
+                </span>
               ) : (
                 <span className="rounded-full border border-white/15 bg-black/60 px-3 py-1 text-[10px] uppercase tracking-[0.12em] text-white/65 backdrop-blur">
-                  Dimensões não cadastradas
+                  Dimensões não cadastradas · escala ilustrativa
                 </span>
               )}
             </div>
           ) : null}
 
-          {suportaWebgl && temGlb ? (
+          {suportaWebgl && temGlb && !estadoViewer.erro ? (
             <button
               type="button"
               onClick={alternarTelaCheia}
@@ -289,8 +312,9 @@ export function Produto3DModal({
               <p className="flex items-start gap-2">
                 <Ruler className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
                 <span>
-                  <span className="font-medium text-white/80">Dimensões cadastradas:</span>{" "}
-                  {rotuloDimensoes(produto)}. A escala é ajustada para representar essas medidas.
+                  <span className="font-medium text-white/80">Medidas reais cadastradas:</span>{" "}
+                  {rotuloDimensoes(produto)}. A escala do modelo é normalizada para essas medidas;
+                  o selo 1:1 só aparece após a validação do modelo carregado.
                 </span>
               </p>
             ) : (
@@ -313,9 +337,21 @@ export function Produto3DModal({
               <p className="flex items-start gap-2">
                 <Smartphone className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
                 <span>
-                  <span className="font-medium text-white/80">Ver na minha mesa:</span> em aparelhos
-                  compatíveis, a câmera abre em realidade aumentada. Aponte para uma superfície plana
-                  da mesa e posicione o produto em tamanho real.
+                  <span className="font-medium text-white/80">Ver na minha mesa:</span>{" "}
+                  {estadoViewer.carregado && !estadoViewer.escalaNormalizada
+                    ? "não foi possível validar a escala real do modelo carregado; o AR em tamanho real fica bloqueado até a validação."
+                    : estadoViewer.arSuportado
+                      ? "em aparelhos compatíveis, a câmera abre em realidade aumentada. Aponte para uma superfície plana da mesa e posicione o prato em tamanho real."
+                      : "disponível em celulares compatíveis (Android com WebXR/Scene Viewer e iPhone com Quick Look). No computador permanece a visualização 3D interativa."}
+                  {emApp ? " Abra a página no navegador do aparelho para usar o AR." : ""}
+                </span>
+              </p>
+            ) : temModelo && !dimensoesOk ? (
+              <p className="flex items-start gap-2">
+                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
+                <span>
+                  O AR em tamanho real está bloqueado enquanto as três dimensões reais não forem
+                  cadastradas. Status atual: {status3d.rotulo.toLowerCase()}.
                 </span>
               </p>
             ) : null}

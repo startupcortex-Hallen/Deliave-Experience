@@ -81,6 +81,7 @@ export function StatCard({
 export function ImageUpload({
   valor,
   onChange,
+  onUpload,
   pasta,
   rotulo,
   descricao,
@@ -89,6 +90,7 @@ export function ImageUpload({
 }: {
   valor: string | null;
   onChange: (url: string | null) => void;
+  onUpload?: (url: string) => void;
   pasta: PastaImagem;
   rotulo: string;
   descricao?: string;
@@ -104,6 +106,7 @@ export function ImageUpload({
     try {
       const url = await enviarImagem(arquivo, pasta);
       onChange(url);
+      onUpload?.(url);
       toast.success("Imagem enviada.");
     } catch (erro) {
       toast.error(erro instanceof Error ? erro.message : "Não foi possível enviar a imagem.");

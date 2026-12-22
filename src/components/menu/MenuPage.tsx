@@ -38,6 +38,7 @@ import { cardapioQuery } from "@/lib/queries";
 import { urlExterna } from "@/lib/contact";
 import { dataBR, moedaBRL } from "@/lib/format";
 import { resumoFuncionamento } from "@/lib/hours";
+import { selecionarNovidades } from "@/lib/menu";
 import { FORMA_PAGAMENTO_LABEL } from "@/lib/order-status";
 import { useTitulo } from "@/lib/page-title";
 import type { CardapioPublico, Categoria, Combo, Produto } from "@/lib/types";
@@ -151,6 +152,14 @@ function Conteudo({
     () => (heroTemImagem ? banners.slice(1) : banners),
     [banners, heroTemImagem],
   );
+  const bannersNovidades = useMemo(
+    () =>
+      bannersNaSecao.filter(
+        (banner) => Boolean(banner.imagem_url || urlExterna(banner.link_url)),
+      ),
+    [bannersNaSecao],
+  );
+  const novidades = useMemo(() => selecionarNovidades(produtos), [produtos]);
 
   useEffect(() => {
     if (termo) return;
@@ -167,7 +176,14 @@ function Conteudo({
     );
     secoes.forEach((secao) => observer.observe(secao));
     return () => observer.disconnect();
-  }, [termo, categoriasVisiveis.length, destaques.length, combos.length, bannersNaSecao.length]);
+  }, [
+    termo,
+    categoriasVisiveis.length,
+    destaques.length,
+    combos.length,
+    bannersNovidades.length,
+    novidades.length,
+  ]);
 
   useEffect(() => {
     if (carrinho.quantidade > quantidadeAnterior.current) {
@@ -350,7 +366,7 @@ function Conteudo({
                         Combos
                       </Chip>
                     ) : null}
-                    {bannersNaSecao.length ? (
+                    {bannersNovidades.length || novidades.length ? (
                       <Chip ativo={ativo === "novidades"} onClick={() => irPara("novidades")}>
                         Novidades
                       </Chip>
@@ -439,32 +455,19 @@ function Conteudo({
               </section>
             ) : (
               <>
-                {bannersNaSecao.length ? (
+                {bannersNovidades.length || novidades.length ? (
                   <CollectionRow
                     id="novidades"
                     eyebrow="Novidades"
                     title="Da casa"
-                    description="Promoções e novidades para matar a fome."
+                    description="Novidades, experiências e produtos recém-chegados."
                   >
-                    {bannersNaSecao.map((banner, indice) => {
+                    {bannersNovidades.map((banner, indice) => {
                       const link = urlExterna(banner.link_url);
                       const conteudo = (
                         <>
                           <div className="relative aspect-[16/9] overflow-hidden rounded-[1.2rem] bg-[#28251F]">
-                            {banner.imagem_url ? (
-                              <img
-                                src={banner.imagem_url}
-                                alt={banner.titulo}
-                                loading="lazy"
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <div className="pattern-hero grid h-full place-items-center p-4 text-center">
-                                <span className="font-display text-2xl uppercase text-white">
-                                  {banner.titulo}
-                                </span>
-                              </div>
-                            )}
+                            <ImagemBanner src={banner.imagem_url} titulo={banner.titulo} />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/55 to-transparent" />
                           </div>
                           <p className="mt-3 line-clamp-2 font-display text-xl uppercase text-white">
@@ -479,7 +482,7 @@ function Conteudo({
                       );
                       return (
                         <Reveal
-                          key={banner.id}
+                          key={`banner-${banner.id}`}
                           delay={indice * 60}
                           className="w-[84vw] max-w-[380px] shrink-0 snap-start sm:w-[360px]"
                         >
@@ -500,6 +503,20 @@ function Conteudo({
                         </Reveal>
                       );
                     })}
+                    {novidades.map((item, indice) => (
+                      <Reveal
+                        key={`novidade-${item.id}`}
+                        delay={indice * 60}
+                        className="w-[82vw] max-w-[330px] shrink-0 snap-start sm:w-[300px] lg:w-[340px]"
+                      >
+                        <ProdutoCard
+                          produto={item}
+                          aoAbrir={abrirProduto}
+                          aoAdicionar={adicionarRapido}
+                          aoExplorar3d={setProduto3d}
+                        />
+                      </Reveal>
+                    ))}
                   </CollectionRow>
                 ) : null}
 
@@ -1105,6 +1122,32 @@ function ReviewsSection({
         />
       )}
     </section>
+  );
+}
+
+function ImagemBanner({ src, titulo }: { src: string | null; titulo: string }) {
+  const [falhou, setFalhou] = useState(false);
+
+  useEffect(() => {
+    setFalhou(false);
+  }, [src]);
+
+  if (!src || falhou) {
+    return (
+      <div className="pattern-hero grid h-full w-full place-items-center p-4 text-center">
+        <span className="font-display text-2xl uppercase text-white">{titulo}</span>
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={src}
+      alt={titulo}
+      loading="lazy"
+      onError={() => setFalhou(true)}
+      className="h-full w-full object-cover"
+    />
   );
 }
 

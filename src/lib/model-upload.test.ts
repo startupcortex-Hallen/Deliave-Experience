@@ -29,6 +29,14 @@ describe("model-upload", () => {
     expect(resultado).toEqual({ formato: "glb", contentType: "model/gltf-binary" });
   });
 
+  it("aceita USDZ com assinatura ZIP e contentType correto", async () => {
+    const valido = new File([new Uint8Array([0x50, 0x4b, 0x03, 0x04])], "prato.usdz", {
+      type: "model/vnd.usdz+zip",
+    });
+    const resultado = await validarArquivoModelo(valido);
+    expect(resultado).toEqual({ formato: "usdz", contentType: "model/vnd.usdz+zip" });
+  });
+
   it("rejeita arquivo maior que o limite", async () => {
     const grande = new File([new Uint8Array(4)], "grande.glb");
     Object.defineProperty(grande, "size", { value: 26 * 1024 * 1024 });

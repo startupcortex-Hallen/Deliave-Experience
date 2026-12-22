@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/form";
 import { moedaBRL } from "@/lib/format";
-import { produtoTemModelo3d } from "@/lib/produto-3d";
+import { dimensoesVerificadas, produtoTemModelo3d } from "@/lib/produto-3d";
 import type { Adicional, Produto } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ImagemProduto, Preco, Quantidade, precoVigente } from "./common";
@@ -118,6 +118,7 @@ export function ProdutoModal({
   };
 
   const tem3d = produtoTemModelo3d(produto);
+  const dimensoes3dCompletas = tem3d && dimensoesVerificadas(produto);
 
   const adicionar = () => {
     for (const grupo of grupos) {
@@ -157,11 +158,12 @@ export function ProdutoModal({
       <div className="grid gap-6 md:grid-cols-[1fr_1.1fr]">
         <div>
           <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-white/10 bg-[#1D1B17]">
-            {imagem ? (
-              <img src={imagem} alt={produto.nome} className="h-full w-full object-cover" />
-            ) : (
-              <ImagemProduto url={null} nome={produto.nome} />
-            )}
+            <ImagemProduto
+              url={imagem}
+              nome={produto.nome}
+              modelo3d={tem3d ? produto.modelo_3d_glb_url : null}
+              carregar
+            />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/35 via-transparent to-transparent" />
             <div className="absolute left-3 top-3 z-10 rounded-full border border-white/15 bg-black/45 px-3 py-1.5 backdrop-blur">
               <BrandLogo
@@ -228,15 +230,17 @@ export function ProdutoModal({
                   )}
                   aria-label={`Ver imagem ${indice + 1}`}
                 >
-                  <img src={url} alt="" className="h-full w-full object-cover" />
+                  <ImagemProduto url={url} nome={`${produto.nome} — imagem ${indice + 1}`} />
                 </button>
               ))}
             </div>
           ) : null}
           {imagens.length === 0 ? (
             <p className="mt-2 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-              <ImageIcon className="h-3 w-3" /> Foto do produto será adicionada pelo
-              estabelecimento.
+              <ImageIcon className="h-3 w-3" />{" "}
+              {tem3d
+                ? "Sem fotografia cadastrada. Exibindo a representação digital em 3D do produto."
+                : "Foto do produto será adicionada pelo estabelecimento."}
             </p>
           ) : null}
           {tem3d ? (
@@ -246,6 +250,11 @@ export function ProdutoModal({
               className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-gold/40 bg-gold/[0.08] px-4 text-xs font-semibold uppercase tracking-[0.14em] text-gold transition hover:border-gold/65 hover:bg-gold/15 active:scale-[0.99]"
             >
               <Box className="h-4 w-4" /> Explorar em 3D
+              {dimensoes3dCompletas ? (
+                <span className="rounded-full border border-gold/30 px-1.5 py-0.5 text-[8px] tracking-[0.1em]">
+                  AR
+                </span>
+              ) : null}
             </button>
           ) : null}
         </div>

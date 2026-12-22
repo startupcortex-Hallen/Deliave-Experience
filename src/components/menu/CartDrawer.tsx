@@ -839,7 +839,13 @@ export function CartDrawer({
                               aria-label={`Ver ${produto.nome}`}
                             >
                               <div className="aspect-[4/3] overflow-hidden bg-secondary">
-                                <ImagemProduto url={produto.imagem_url} nome={produto.nome} />
+                                <ImagemProduto
+                                  url={produto.imagem_url}
+                                  nome={produto.nome}
+                                  modelo3d={
+                                    produto.modelo_3d_ativo ? produto.modelo_3d_glb_url : null
+                                  }
+                                />
                               </div>
                               <p className="line-clamp-2 px-2 pt-1.5 text-[11px] font-medium leading-tight">
                                 {produto.nome}

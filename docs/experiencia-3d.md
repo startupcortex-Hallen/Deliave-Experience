@@ -45,12 +45,29 @@ Caminho: **Admin → Mapa de mesas → Editor do salão 3D**.
 Caminho: **Admin → Produtos → seção “Experiência 3D e Realidade Aumentada”**.
 
 - Upload de GLB (visualizador universal) e USDZ (Quick Look no iPhone), com validação de extensão, assinatura do arquivo e limite de 25 MB.
-- Dimensões reais em centímetros e ajuste fino de escala. Quando as três dimensões estão preenchidas, o modelo é normalizado para a largura real informada e o AR usa `ar-scale="fixed"` (1:1).
-- Sem as três dimensões, o visualizador mantém escala ilustrativa, informa que as dimensões não foram cadastradas e não libera o AR em tamanho real.
+- Dimensões reais em centímetros e ajuste fino de escala. Quando as três dimensões estão preenchidas, a escala é calculada por eixo (`largura/altura/profundidade` ÷ dimensões do GLB em metros) e aplicada ao modelo; o AR só é liberado com a escala validada e usa `ar-scale="fixed"` (1:1).
+- Sem as três dimensões, o visualizador mantém escala ilustrativa, informa que as dimensões não foram cadastradas e não libera o AR em tamanho real. O selo “Escala 1:1” só aparece depois que o modelo carrega e a escala é validada.
+- O painel administrativo mostra o estado do cadastro (**Sem modelo 3D**, **Com modelo enviado**, **Com dimensões incompletas**, **Pronto para visualização 3D**, **Pronto para realidade aumentada**), a lista de requisitos de AR e o estado de publicação. O AR fica bloqueado enquanto faltarem modelo, dimensões reais completas ou publicação.
+- Pré-visualização interativa antes de salvar, com rotação 360°, zoom por botões/pinça/scroll, centralização, dimensões originais do modelo e escala aplicada.
+- Uploads e arquivos substituídos/removidos são limpos com segurança: o arquivo antigo é apagado após salvar e uploads descartados/cancelados são removidos ao sair do formulário.
 - Hotspots configuráveis com título, descrição e posição `x y z` do GLB; no visualizador, tocar no ponto exibe a descrição.
 - Comparação de escala opcional com régua métrica e medidas em centímetros, sem objetos de referência inventados.
-- Botões “Explorar em 3D” nos produtos com modelo ativo (card e modal do produto). O visualizador usa `<model-viewer>` com carregamento progressivo, tratamento de erro, tela cheia, hotspots e fallback para foto quando WebGL não está disponível.
-- AR: WebXR, Scene Viewer (Android) e Quick Look (iPhone) via `<model-viewer>`, com mensagem de fallback quando o aparelho não suporta AR. Arquivos GLB devem ser otimizados fora do aplicativo (compressão de texturas, Draco/Meshopt quando suportado pelo visualizador) antes do upload.
+- Botões “Explorar em 3D” nos produtos com modelo ativo (card e modal do produto). O visualizador usa `<model-viewer>` com carregamento progressivo, timeout, tentativa novamente em erro, tela cheia, controles de zoom/centralização, hotspots e fallback para foto quando WebGL não está disponível.
+- AR: “Ver na minha mesa” usando WebXR e Scene Viewer no Android e Quick Look no iPhone/iPad via `<model-viewer>` (ou link `rel="ar"` quando só existe USDZ). Em computadores e aparelhos/navegadores incompatíveis, a experiência permanece no visualizador 3D com mensagem clara de indisponibilidade — não há simulação de câmera.
+- Os arquivos devem ser exportados em escala coerente (idealmente em metros no tamanho real, principalmente GLB para o fallback Scene Viewer e USDZ para o Quick Look, que usam a escala gravada no arquivo). O visualizador normaliza a escala cadastrada e valida antes de exibir o selo 1:1.
+
+## Cardápio público: Novidades, mídia e cabeçalho
+
+- A vitrine **Novidades** exibe produtos reais e ativos do cardápio (priorizando experiências 3D e itens mais recentes), todos clicáveis e levando à rota `/produto/$produtoId`. Banners sem imagem e sem link deixaram de ser renderizados como cards vazios; banners úteis continuam aparecendo quando têm mídia ou link.
+- `ImagemProduto` trata URL ausente ou com erro de carregamento: mostra fallback visual da marca (sem imagem quebrada ou ícone de erro) e, quando o produto tem modelo 3D ativo, usa uma renderização discreta do GLB identificada como “Representação 3D”.
+- O cabeçalho público não exibe mais o ícone de escudo/cadeado de acesso administrativo ao lado do status da loja; o acesso à equipe permanece no rodapé (“Área da equipe”). Espaçamentos e truncamento do status foram ajustados para telas pequenas.
+- O status de aberto/fechado continua vindo de `rotuloAbertura` e das regras existentes de funcionamento e aceite de pedidos.
+
+### Referências estudadas (conceitos aproveitados)
+
+- `Snail923/ar-menu`: normalização da escala real a partir da largura cadastrada, visualização/preview no admin e geração de alternativa visual a partir do modelo quando não há foto.
+- `CalGuo/DishAR`: wrapper de `<model-viewer>` com `ar-scale="fixed"`, timeout de carregamento, botão de nova tentativa, status de AR e dicas de posicionamento.
+- `avinrique/dineview`: escala real em metros, separação GLB/USDZ, orientação de uso por plataforma (Android/iPhone/desktop) e aviso para abrir em navegador compatível.
 
 ## Página de reservas
 
@@ -81,3 +98,5 @@ npm run build
 ```
 
 Testes manuais em aparelhos físicos Android/iPhone para WebXR, Scene Viewer e Quick Look, além de inspeção visual em navegador, devem ser feitos antes de marcar o deploy de produção como concluído.
+
+Cobertura automatizada adicionada: `src/lib/ar.test.ts`, `src/lib/menu.test.ts`, `src/components/menu/midia.test.tsx`, `src/components/menu/ProductCard.test.tsx`, `src/components/menu/MenuPage.test.tsx`, `src/components/layout/PublicLayout.test.tsx`, `src/components/produto3d/Produto3DForm.test.tsx`, `src/components/produto3d/Produto3DModal.test.tsx`, além do CRUD/constraints/RLS/Storage 3D em `scripts/validate-sql.mjs` (`npm run test:sql`).
