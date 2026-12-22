@@ -243,9 +243,18 @@ export function Produto3DModal({
                   <>
                     <a
                       rel="ar"
-                      href={produto.modelo_3d_usdz_url}
+                      href={`${produto.modelo_3d_usdz_url}#allowsContentScaling=0`}
                       className="mt-4 inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
                     >
+                      <img
+                        src={
+                          produto.imagem_url ??
+                          "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                        }
+                        alt=""
+                        aria-hidden="true"
+                        className="hidden"
+                      />
                       <Smartphone className="h-4 w-4" /> Ver na minha mesa
                     </a>
                     <p className="mt-2 text-[10px] leading-relaxed text-white/40">

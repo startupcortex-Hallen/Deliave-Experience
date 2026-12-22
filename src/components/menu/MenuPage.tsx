@@ -162,6 +162,28 @@ function Conteudo({
   const novidades = useMemo(() => selecionarNovidades(produtos), [produtos]);
 
   useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.replace(/^#/, ""));
+    if (!id) return;
+    let cancelado = false;
+    const inicio = Date.now();
+    let temporizador: number | null = null;
+    const tentar = () => {
+      if (cancelado) return;
+      const alvo = document.getElementById(id);
+      if (alvo) {
+        alvo.scrollIntoView({ block: "start" });
+        return;
+      }
+      if (Date.now() - inicio < 8000) temporizador = window.setTimeout(tentar, 150);
+    };
+    tentar();
+    return () => {
+      cancelado = true;
+      if (temporizador) window.clearTimeout(temporizador);
+    };
+  }, [produtos.length, categoriasVisiveis.length]);
+
+  useEffect(() => {
     if (termo) return;
     const secoes = Array.from(document.querySelectorAll<HTMLElement>("[data-secao]"));
     if (!secoes.length) return;

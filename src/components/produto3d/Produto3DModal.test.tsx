@@ -125,4 +125,30 @@ describe("Produto3DModal", () => {
     expect(screen.getAllByText(/Quick Look/).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Escala 1:1/)).not.toBeInTheDocument();
   });
+
+  it("usa link rel=ar com imagem filha no Quick Look do iPhone", async () => {
+    const ua = vi
+      .spyOn(window.navigator, "userAgent", "get")
+      .mockReturnValue(
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
+      );
+    try {
+      render(
+        <Produto3DModal
+          produto={{ ...produto3d, modelo_3d_glb_url: null, modelo_3d_usdz_url: "https://exemplo.com/burger.usdz" }}
+          aberto
+          aoFechar={() => undefined}
+        />,
+      );
+      const link = screen.getByRole("link", { name: /Ver na minha mesa/i });
+      expect(link).toHaveAttribute("rel", "ar");
+      expect(link).toHaveAttribute(
+        "href",
+        "https://exemplo.com/burger.usdz#allowsContentScaling=0",
+      );
+      expect(link.querySelector("img")).not.toBeNull();
+    } finally {
+      ua.mockRestore();
+    }
+  });
 });
