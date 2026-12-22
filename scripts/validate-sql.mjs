@@ -1457,6 +1457,465 @@ const dashMeta = await as("authenticated", adminId, async () => {
 assert.equal(Number(dashMeta.meta_mes), 5000, "dashboard deve refletir meta do m?s");
 assert.ok(Number(dashMeta.forecast_ponderado) >= 0, "dashboard deve calcular forecast ponderado");
 
+// ---------------------------------------------------------------------------
+// Experi?ncia 3D imersiva (migration 202612190001)
+// ---------------------------------------------------------------------------
+
+assert.ok(fs.existsSync("supabase/migrations/202612190001_deliave_3d_imersivo.sql"));
+await db.exec(fs.readFileSync("supabase/migrations/202612190001_deliave_3d_imersivo.sql", "utf8"));
+
+const setoresIniciais = await db.query(
+  "select slug from public.deliave_salao_setores order by ordem",
+);
+assert.deepEqual(
+  setoresIniciais.rows.map((row) => row.slug),
+  ["salao-principal", "varanda", "vip"],
+  "devem existir os tr?s setores iniciais configur?veis",
+);
+
+const colunasMesa3d = await db.query(`
+  select column_name from information_schema.columns
+  where table_schema = 'public' and table_name = 'deliave_mesas'
+`);
+const nomesColunasMesa3d = colunasMesa3d.rows.map((row) => row.column_name);
+for (const coluna of [
+  "formato",
+  "capacidade_min",
+  "largura",
+  "profundidade",
+  "altura",
+  "rotacao",
+  "observacoes",
+  "setor_id",
+  "versao",
+]) {
+  assert.ok(nomesColunasMesa3d.includes(coluna), `mesas deve ter a coluna ${coluna}`);
+}
+
+const colunasProduto3d = await db.query(`
+  select column_name from information_schema.columns
+  where table_schema = 'public' and table_name = 'deliave_produtos'
+`);
+const nomesColunasProduto3d = colunasProduto3d.rows.map((row) => row.column_name);
+for (const coluna of [
+  "modelo_3d_glb_url",
+  "modelo_3d_usdz_url",
+  "largura_real_cm",
+  "altura_real_cm",
+  "profundidade_real_cm",
+  "escala_3d",
+  "hotspots_json",
+  "modelo_3d_ativo",
+]) {
+  assert.ok(nomesColunasProduto3d.includes(coluna), `produtos deve ter a coluna ${coluna}`);
+}
+
+// O mapa n?o deve expor nada antes de ser publicado pela gest?o.
+const salaoOculto = await as("anon", null, async () => {
+  const resposta = await db.query("select public.deliave_salao_publico(null, null, null) as dados");
+  return resposta.rows[0].dados;
+});
+assert.equal(salaoOculto.publicado, false);
+assert.equal(salaoOculto.mesas.length, 0, "mapa n?o publicado n?o exp?e mesas");
+assert.equal(salaoOculto.setores.length, 0);
+
+// RLS: visitante/cliente n?o leem tabelas-base do sal?o; gar?om l?; quem edita ? a gest?o.
+assert.match(String(await contar("deliave_salao_setores", "anon", null)), /^negado:/);
+assert.match(String(await contar("deliave_salao_elementos", "anon", null)), /^negado:/);
+assert.equal(await contar("deliave_salao_setores", "authenticated", garcomId), 3);
+assert.equal(await contar("deliave_salao_setores", "authenticated", clientId), 0);
+
+const garcomInsereElemento = await as("authenticated", garcomId, async () => {
+  try {
+    await db.exec(
+      "insert into public.deliave_salao_elementos (tipo, nome) values ('planta', 'Planta proibida')",
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(garcomInsereElemento, /^negado:/, "gar?om n?o edita a planta do sal?o");
+
+const setorQaId = "a1111111-1111-4111-8111-111111111111";
+const mesaQaId = "a2222222-2222-4222-8222-222222222222";
+const mesaBloqueadaQaId = "a3333333-3333-4333-8333-333333333333";
+const elementoQaId = "a4444444-4444-4444-8444-444444444444";
+
+const snapshotSalvo = await as("authenticated", adminId, async () => {
+  const resposta = await db.query("select public.deliave_admin_salvar_salao($1::jsonb) as dados", [
+    JSON.stringify({
+      config: { mapa_3d_ativo: true, mapa_3d_layout_demonstrativo: true },
+      setores: [
+        {
+          id: setorQaId,
+          nome: "Setor QA 3D",
+          slug: "setor-qa-3d",
+          cor: "#B18A4A",
+          descricao: "Setor de teste",
+          ordem: 9,
+          ativo: true,
+        },
+      ],
+      mesas: [
+        {
+          id: mesaQaId,
+          nome: "Mesa QA 3D",
+          capacidade: 4,
+          capacidade_min: 2,
+          setor_id: setorQaId,
+          formato: "redonda",
+          posicao_x: 2.5,
+          posicao_y: 3.5,
+          rotacao: 45,
+          largura: 1.2,
+          profundidade: 1.2,
+          altura: 0.76,
+          ativa: true,
+          bloqueada: false,
+          observacoes: "Mesa de QA",
+        },
+        {
+          id: mesaBloqueadaQaId,
+          nome: "Mesa Bloqueada QA",
+          capacidade: 4,
+          capacidade_min: 1,
+          setor_id: setorQaId,
+          formato: "quadrada",
+          posicao_x: 5.5,
+          posicao_y: 3.5,
+          rotacao: 0,
+          largura: 1,
+          profundidade: 1,
+          altura: 0.76,
+          ativa: true,
+          bloqueada: true,
+          motivo_bloqueio: "Manuten??o de QA",
+        },
+      ],
+      elementos: [
+        {
+          id: elementoQaId,
+          tipo: "planta",
+          nome: "Planta QA",
+          setor_id: setorQaId,
+          posicao_x: 1,
+          posicao_y: 1,
+          rotacao: 0,
+          largura: 0.6,
+          profundidade: 0.6,
+          altura: 1.6,
+          ativo: true,
+        },
+      ],
+    }),
+  ]);
+  return resposta.rows[0].dados;
+});
+
+const mesaQaSalva = snapshotSalvo.mesas.find((mesa) => mesa.id === mesaQaId);
+assert.ok(mesaQaSalva, "gest?o deve criar mesa pelo salvamento at?mico");
+assert.equal(mesaQaSalva.versao, 1);
+assert.equal(mesaQaSalva.formato, "redonda");
+assert.equal(Number(mesaQaSalva.rotacao), 45);
+assert.equal(mesaQaSalva.area, "Setor QA 3D");
+assert.ok(snapshotSalvo.elementos.some((elemento) => elemento.id === elementoQaId));
+assert.equal(snapshotSalvo.config.mapa_3d_ativo, true);
+
+const snapshotAtualizado = await as("authenticated", adminId, async () => {
+  const resposta = await db.query("select public.deliave_admin_salvar_salao($1::jsonb) as dados", [
+    JSON.stringify({
+      mesas: [
+        {
+          id: mesaQaId,
+          versao: 1,
+          nome: "Mesa QA 3D",
+          capacidade: 4,
+          capacidade_min: 2,
+          setor_id: setorQaId,
+          formato: "redonda",
+          posicao_x: 3.25,
+          posicao_y: 4.75,
+          rotacao: 135,
+          largura: 1.2,
+          profundidade: 1.2,
+          altura: 0.76,
+          ativa: true,
+        },
+      ],
+    }),
+  ]);
+  return resposta.rows[0].dados;
+});
+const mesaQaAtualizada = snapshotAtualizado.mesas.find((mesa) => mesa.id === mesaQaId);
+assert.equal(mesaQaAtualizada.versao, 2);
+assert.equal(Number(mesaQaAtualizada.rotacao), 135);
+assert.equal(Number(mesaQaAtualizada.posicao_x), 3.25);
+
+const conflitoVersao = await as("authenticated", adminId, async () => {
+  try {
+    await db.query("select public.deliave_admin_salvar_salao($1::jsonb)", [
+      JSON.stringify({
+        mesas: [
+          {
+            id: mesaQaId,
+            versao: 1,
+            nome: "Mesa QA 3D",
+            capacidade: 4,
+            capacidade_min: 2,
+            formato: "redonda",
+            posicao_x: 9,
+            posicao_y: 9,
+          },
+        ],
+      }),
+    ]);
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}:${erro.message}`;
+  }
+});
+assert.match(conflitoVersao, /^negado:40001:/, "vers?o antiga deve gerar conflito de atualiza??o");
+
+const posicaoInvalida = await as("authenticated", adminId, async () => {
+  try {
+    await db.query("select public.deliave_admin_salvar_salao($1::jsonb)", [
+      JSON.stringify({
+        mesas: [
+          {
+            id: mesaQaId,
+            versao: 2,
+            nome: "Mesa QA 3D",
+            capacidade: 4,
+            capacidade_min: 2,
+            formato: "redonda",
+            posicao_x: 999,
+            posicao_y: 0,
+          },
+        ],
+      }),
+    ]);
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(posicaoInvalida, /^negado:.*limites/i, "coordenadas devem ser validadas no servidor");
+
+const garcomSalvaSalao = await as("authenticated", garcomId, async () => {
+  try {
+    await db.query("select public.deliave_admin_salvar_salao('{}'::jsonb)");
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.code}`;
+  }
+});
+assert.match(garcomSalvaSalao, /^negado:/, "gar?om n?o salva o sal?o");
+
+const salaoSemHora = await as("anon", null, async () => {
+  const resposta = await db.query("select public.deliave_salao_publico(null, null, null) as dados");
+  return resposta.rows[0].dados;
+});
+assert.equal(salaoSemHora.publicado, true);
+const mesaPublicaQa = salaoSemHora.mesas.find((mesa) => mesa.id === mesaQaId);
+assert.ok(mesaPublicaQa);
+assert.equal(mesaPublicaQa.status, "disponivel");
+assert.equal(mesaPublicaQa.capacidade, 4);
+assert.ok(!("cliente_nome" in mesaPublicaQa), "RPC publica nao expoe dados de clientes");
+assert.ok(!("motivo_bloqueio" in mesaPublicaQa), "RPC publica nao expoe dados internos");
+assert.ok(!("observacoes" in mesaPublicaQa), "RPC publica nao expoe observacoes internas");
+
+const salaoComHora = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select public.deliave_salao_publico($1::date, '21:00'::time, 4) as dados",
+    [dataReserva],
+  );
+  return resposta.rows[0].dados;
+});
+const mesaQaSlot = salaoComHora.mesas.find((mesa) => mesa.id === mesaQaId);
+const mesaBloqueadaSlot = salaoComHora.mesas.find((mesa) => mesa.id === mesaBloqueadaQaId);
+const mesaPequenaSlot = salaoComHora.mesas.find((mesa) => mesa.id === mesa2.id);
+assert.equal(mesaQaSlot.status, "disponivel");
+assert.equal(mesaBloqueadaSlot.status, "bloqueada");
+assert.equal(mesaPequenaSlot.status, "capacidade_incompativel");
+assert.equal(mesaPequenaSlot.motivo, "capacidade_excedida");
+
+const reservaMesaQa = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select * from public.deliave_criar_reserva_mesa($1::date, '21:00'::time, $2, 4, 'Cliente Mesa 3D', '(77) 94444-0001', null, 'Mesa escolhida no mapa')",
+    [dataReserva, mesaQaId],
+  );
+  return resposta.rows[0];
+});
+assert.equal(reservaMesaQa.status, "confirmada");
+assert.equal(reservaMesaQa.mesa_nome, "Mesa QA 3D");
+assert.equal(reservaMesaQa.duracao_min, 90);
+
+const reservaMesmaMesa = await as("anon", null, async () => {
+  try {
+    await db.query(
+      "select * from public.deliave_criar_reserva_mesa($1::date, '21:00'::time, $2, 4, 'Cliente Concorrente', '(77) 94444-0002')",
+      [dataReserva, mesaQaId],
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(
+  reservaMesmaMesa,
+  /^negado:.*reservada/i,
+  "segunda reserva simult?nea na mesma mesa deve ser recusada no servidor",
+);
+
+const reservaCapacidade = await as("anon", null, async () => {
+  try {
+    await db.query(
+      "select * from public.deliave_criar_reserva_mesa($1::date, '21:00'::time, $2, 4, 'Cliente Capacidade', '(77) 94444-0003')",
+      [dataReserva, mesa2.id],
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(reservaCapacidade, /^negado:.*comporta/i, "capacidade deve ser validada no servidor");
+
+const reservaBloqueadaQa = await as("anon", null, async () => {
+  try {
+    await db.query(
+      "select * from public.deliave_criar_reserva_mesa($1::date, '21:00'::time, $2, 2, 'Cliente Bloqueado', '(77) 94444-0004')",
+      [dataReserva, mesaBloqueadaQaId],
+    );
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(reservaBloqueadaQa, /^negado:.*bloqueada/i, "mesa bloqueada deve recusar reserva");
+
+const salaoAposReserva = await as("anon", null, async () => {
+  const resposta = await db.query(
+    "select public.deliave_salao_publico($1::date, '21:00'::time, 4) as dados",
+    [dataReserva],
+  );
+  return resposta.rows[0].dados;
+});
+assert.equal(
+  salaoAposReserva.mesas.find((mesa) => mesa.id === mesaQaId).status,
+  "indisponivel",
+  "mapa p?blico deve recalcular a disponibilidade ap?s a reserva",
+);
+
+const excluirMesaComHistorico = await as("authenticated", adminId, async () => {
+  try {
+    await db.query("select public.deliave_admin_salvar_salao($1::jsonb)", [
+      JSON.stringify({ remover_mesas: [mesaQaId] }),
+    ]);
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(
+  excluirMesaComHistorico,
+  /^negado:.*n.o pode ser exclu/i,
+  "mesa com reservas/comandas nao pode ser excluida",
+);
+
+const removerElementoQa = await as("authenticated", adminId, async () => {
+  const resposta = await db.query("select public.deliave_admin_salvar_salao($1::jsonb) as dados", [
+    JSON.stringify({ remover_elementos: [elementoQaId], remover_mesas: [mesaBloqueadaQaId] }),
+  ]);
+  return resposta.rows[0].dados;
+});
+assert.ok(!removerElementoQa.elementos.some((elemento) => elemento.id === elementoQaId));
+assert.ok(!removerElementoQa.mesas.some((mesa) => mesa.id === mesaBloqueadaQaId));
+
+// Gerador de layout inicial em um banco limpo: n?o cria reservas nem altera turnos.
+const fresh = new PGlite();
+await fresh.exec(stubs);
+for (const arquivo of [
+  "supabase/migrations/202611170001_deliave.sql",
+  "supabase/migrations/202611170002_deliave_endereco_mapa.sql",
+  "supabase/migrations/202611170003_deliave_tipografia_cinema.sql",
+  "supabase/migrations/202611170004_deliave_combos_configuraveis.sql",
+  "supabase/migrations/202611180001_deliave_pagamentos_impressao.sql",
+  "supabase/migrations/202611190001_deliave_infinitepay.sql",
+  "supabase/migrations/202611220001_deliave_protege_pagamento_online.sql",
+  "supabase/migrations/202612030001_deliave_crud_admin.sql",
+  "supabase/migrations/202612160001_deliave_experiencia.sql",
+  "supabase/migrations/202612170001_deliave_cardapio_real.sql",
+  "supabase/migrations/202612170002_deliave_crm.sql",
+  "supabase/migrations/202612180001_deliave_estoque_crm_avancado.sql",
+  "supabase/migrations/202612190001_deliave_3d_imersivo.sql",
+]) {
+  await fresh.exec(fs.readFileSync(arquivo, "utf8"));
+}
+await fresh.exec(`
+  insert into auth.users (id, email, raw_user_meta_data)
+  values ('${adminId}', 'admin@deliave.example', '{"full_name":"Admin"}'::jsonb);
+  select public.deliave_promover_admin('admin@deliave.example');
+`);
+async function asFresh(role, sub, fn) {
+  await fresh.exec("reset role");
+  await fresh.exec(`set role ${role}`);
+  await fresh.exec(`set request.jwt.claim.role = '${role}'`);
+  await fresh.exec(`set request.jwt.claim.sub = ${sub ? `'${sub}'` : "''"}`);
+  try {
+    return await fn();
+  } finally {
+    await fresh.exec("reset role");
+    await fresh.exec("reset request.jwt.claim.role");
+    await fresh.exec("reset request.jwt.claim.sub");
+  }
+}
+const turnosAntes = Number(
+  (await fresh.query("select count(*)::int as total from public.deliave_turnos_reserva")).rows[0].total,
+);
+const layoutInicial = await asFresh("authenticated", adminId, async () => {
+  const resposta = await fresh.query("select public.deliave_admin_gerar_layout_inicial() as dados");
+  return resposta.rows[0].dados;
+});
+assert.ok(layoutInicial.setores.length >= 3, "layout inicial deve ter os setores configur?veis");
+assert.equal(layoutInicial.mesas.length, 11, "layout inicial deve criar mesas demonstrativas");
+assert.ok(layoutInicial.elementos.length >= 30, "layout inicial deve criar estrutura e decora??o");
+assert.ok(
+  layoutInicial.mesas.some((mesa) => mesa.formato === "redonda") &&
+    layoutInicial.mesas.some((mesa) => mesa.formato === "quadrada") &&
+    layoutInicial.mesas.some((mesa) => mesa.formato === "retangular") &&
+    layoutInicial.mesas.some((mesa) => mesa.formato === "bistro") &&
+    layoutInicial.mesas.some((mesa) => mesa.formato === "vip"),
+  "layout inicial deve contemplar todos os formatos de mesa",
+);
+assert.equal(layoutInicial.config.mapa_3d_layout_demonstrativo, true);
+assert.equal(layoutInicial.config.mapa_3d_ativo, false, "layout inicial n?o deve publicar sozinho");
+assert.equal(
+  Number((await fresh.query("select count(*)::int as total from public.deliave_reservas")).rows[0].total),
+  0,
+  "layout inicial n?o cria reservas fict?cias",
+);
+assert.equal(
+  Number((await fresh.query("select count(*)::int as total from public.deliave_turnos_reserva")).rows[0].total),
+  turnosAntes,
+  "layout inicial n?o altera turnos existentes",
+);
+const gerarNovamente = await asFresh("authenticated", adminId, async () => {
+  try {
+    await fresh.query("select public.deliave_admin_gerar_layout_inicial()");
+    return "permitido";
+  } catch (erro) {
+    return `negado:${erro.message}`;
+  }
+});
+assert.match(gerarNovamente, /^negado:/, "gerador n?o sobrescreve mesas existentes");
+const layoutPublicoInicial = await asFresh("anon", null, async () => {
+  const resposta = await fresh.query("select public.deliave_salao_publico(null, null, null) as dados");
+  return resposta.rows[0].dados;
+});
+assert.equal(layoutPublicoInicial.publicado, false, "mapa gerado permanece oculto at? publica??o");
+await fresh.close();
+
 await db.close();
 console.log(
   "Validação SQL concluída: schema, pedidos, cupom, histórico, pagamentos, transição, impressão, reservas, mesas, comandas, cozinha, RLS, card?pio real, CRM, estoque avan?ado e integra??es aprovados.",

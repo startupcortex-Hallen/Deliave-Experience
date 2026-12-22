@@ -1,4 +1,5 @@
 ﻿import { numero } from "./format";
+import { parseHotspots } from "./produto-3d";
 import type {
   Adicional,
   Avaliacao,
@@ -80,6 +81,8 @@ export function mapConfig(row: Row): Configuracoes {
     reserva_antecedencia_max_dias: numero(row.reserva_antecedencia_max_dias) || 60,
     reserva_confirmacao_automatica: row.reserva_confirmacao_automatica !== false,
     reserva_max_pessoas: numero(row.reserva_max_pessoas) || 20,
+    mapa_3d_ativo: booleano(row.mapa_3d_ativo),
+    mapa_3d_layout_demonstrativo: row.mapa_3d_layout_demonstrativo !== false,
     updated_at: textoOu(row.updated_at, new Date().toISOString()),
   };
 }
@@ -137,6 +140,14 @@ export function mapProduto(row: Row, adicionais: Adicional[]): Produto {
     min_adicionais: numero(row.min_adicionais),
     max_adicionais: numero(row.max_adicionais),
     estoque: row.estoque == null ? null : numero(row.estoque),
+    modelo_3d_glb_url: texto(row.modelo_3d_glb_url),
+    modelo_3d_usdz_url: texto(row.modelo_3d_usdz_url),
+    largura_real_cm: row.largura_real_cm == null ? null : numero(row.largura_real_cm),
+    altura_real_cm: row.altura_real_cm == null ? null : numero(row.altura_real_cm),
+    profundidade_real_cm: row.profundidade_real_cm == null ? null : numero(row.profundidade_real_cm),
+    escala_3d: numero(row.escala_3d) || 1,
+    hotspots_json: parseHotspots(row.hotspots_json),
+    modelo_3d_ativo: booleano(row.modelo_3d_ativo),
     created_at: textoOu(row.created_at),
     updated_at: textoOu(row.updated_at),
     adicionais,

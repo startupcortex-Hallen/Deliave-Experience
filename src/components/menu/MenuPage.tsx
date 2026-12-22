@@ -1,4 +1,13 @@
-import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  lazy,
+  Suspense,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -40,6 +49,8 @@ import { ProdutoCard } from "./ProductCard";
 import { ProdutoModal } from "./ProductModal";
 import { ComboCard } from "./ComboCard";
 import { PublicLayout } from "@/components/layout/PublicLayout";
+
+const Produto3DModal = lazy(() => import("@/components/produto3d/Produto3DModal"));
 
 const BASE = import.meta.env.BASE_URL;
 const HERO_VIDEO_DESKTOP = `${BASE}videos/hero-cinema-720.mp4`;
@@ -95,6 +106,7 @@ function Conteudo({
   const carrinho = useCarrinho();
   const navigate = useNavigate();
   const [produto, setProduto] = useState<Produto | null>(null);
+  const [produto3d, setProduto3d] = useState<Produto | null>(null);
   const [combo, setCombo] = useState<Combo | null>(null);
   const [sacolaAberta, setSacolaAberta] = useState(false);
   const [busca, setBusca] = useState("");
@@ -390,6 +402,7 @@ function Conteudo({
                           produto={item}
                           aoAbrir={abrirProduto}
                           aoAdicionar={adicionarRapido}
+                          aoExplorar3d={setProduto3d}
                         />
                       </Reveal>
                     ))}
@@ -507,6 +520,7 @@ function Conteudo({
                           produto={item}
                           aoAbrir={abrirProduto}
                           aoAdicionar={adicionarRapido}
+                          aoExplorar3d={setProduto3d}
                         />
                       </Reveal>
                     ))}
@@ -543,6 +557,7 @@ function Conteudo({
                     produtos={produtos.filter((p) => p.categoria_id === categoria.id)}
                     aoAbrir={abrirProduto}
                     aoAdicionar={adicionarRapido}
+                    aoExplorar3d={setProduto3d}
                   />
                 ))}
 
@@ -610,6 +625,15 @@ function Conteudo({
         nomeEstabelecimento={config.nome_estabelecimento}
         logoUrl={config.logo_url}
       />
+      {produto3d ? (
+        <Suspense fallback={null}>
+          <Produto3DModal
+            produto={produto3d}
+            aberto
+            aoFechar={() => setProduto3d(null)}
+          />
+        </Suspense>
+      ) : null}
       <ComboModal
         combo={combo}
         aberto={Boolean(combo)}
@@ -915,11 +939,13 @@ function SecaoCategoria({
   produtos,
   aoAbrir,
   aoAdicionar,
+  aoExplorar3d,
 }: {
   categoria: Categoria;
   produtos: Produto[];
   aoAbrir: (produto: Produto) => void;
   aoAdicionar: (produto: Produto) => void;
+  aoExplorar3d?: (produto: Produto) => void;
 }) {
   if (!produtos.length) return null;
   return (
@@ -935,7 +961,12 @@ function SecaoCategoria({
           delay={indice * 60}
           className="w-[82vw] max-w-[330px] shrink-0 snap-start sm:w-[300px] lg:w-[340px]"
         >
-          <ProdutoCard produto={produto} aoAbrir={aoAbrir} aoAdicionar={aoAdicionar} />
+          <ProdutoCard
+            produto={produto}
+            aoAbrir={aoAbrir}
+            aoAdicionar={aoAdicionar}
+            aoExplorar3d={aoExplorar3d}
+          />
         </Reveal>
       ))}
     </CollectionRow>

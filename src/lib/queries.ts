@@ -12,6 +12,7 @@ import {
   carregarMesas,
   carregarPedidosCozinha,
   carregarReservas,
+  carregarSalaoAdminSnapshot,
   carregarTurnosReserva,
 } from "./operacao";
 import { estaAbertoLocal } from "./hours";
@@ -96,6 +97,7 @@ export const chaves = {
   adminReservas: ["admin", "reservas"] as const,
   adminMesas: ["admin", "mesas"] as const,
   adminMapaMesas: ["admin", "mapa-mesas"] as const,
+  adminSalao: ["admin", "salao-3d"] as const,
   adminTurnos: ["admin", "turnos-reserva"] as const,
   adminBloqueios: ["admin", "bloqueios"] as const,
   adminComandas: ["admin", "comandas"] as const,
@@ -793,6 +795,11 @@ export const adminMapaMesasQuery = queryOptions({
   queryKey: chaves.adminMapaMesas,
   queryFn: carregarMapaMesas,
   refetchInterval: 20_000,
+});
+export const adminSalaoQuery = queryOptions({
+  queryKey: chaves.adminSalao,
+  queryFn: carregarSalaoAdminSnapshot,
+  staleTime: 15_000,
 });
 export const adminTurnosQuery = queryOptions({
   queryKey: chaves.adminTurnos,

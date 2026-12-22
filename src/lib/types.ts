@@ -186,6 +186,8 @@ export type Configuracoes = {
   reserva_antecedencia_max_dias: number;
   reserva_confirmacao_automatica: boolean;
   reserva_max_pessoas: number;
+  mapa_3d_ativo: boolean;
+  mapa_3d_layout_demonstrativo: boolean;
   updated_at: string;
 };
 
@@ -219,6 +221,14 @@ export type Adicional = {
   updated_at: string;
 };
 
+export type Hotspot3D = {
+  id: string;
+  titulo: string;
+  descricao: string | null;
+  posicao: string;
+  normal: string | null;
+};
+
 export type Produto = {
   id: string;
   categoria_id: string;
@@ -237,6 +247,14 @@ export type Produto = {
   min_adicionais: number;
   max_adicionais: number;
   estoque: number | null;
+  modelo_3d_glb_url: string | null;
+  modelo_3d_usdz_url: string | null;
+  largura_real_cm: number | null;
+  altura_real_cm: number | null;
+  profundidade_real_cm: number | null;
+  escala_3d: number;
+  hotspots_json: Hotspot3D[];
+  modelo_3d_ativo: boolean;
   created_at: string;
   updated_at: string;
   adicionais: Adicional[];
@@ -455,18 +473,125 @@ export type ResultadoPedido = {
 
 export type StatusMesa = "livre" | "reservada" | "ocupada" | "bloqueada";
 
+export type FormatoMesa = "redonda" | "quadrada" | "retangular" | "bistro" | "vip";
+
 export type Mesa = {
   id: string;
   nome: string;
   capacidade: number;
+  capacidade_min: number;
   area: string | null;
+  setor_id: string | null;
+  formato: FormatoMesa;
   posicao_x: number;
   posicao_y: number;
+  rotacao: number;
+  largura: number;
+  profundidade: number;
+  altura: number;
+  observacoes: string | null;
   bloqueada: boolean;
   motivo_bloqueio: string | null;
   ativa: boolean;
+  versao: number;
   created_at: string;
   updated_at: string;
+};
+
+export type TipoElementoSalao =
+  | "sofa"
+  | "lounge"
+  | "cadeira"
+  | "banco"
+  | "balcao"
+  | "bar"
+  | "palco"
+  | "planta"
+  | "parede"
+  | "porta"
+  | "janela"
+  | "divisoria";
+
+export type SetorSalao = {
+  id: string;
+  nome: string;
+  slug: string;
+  cor: string;
+  descricao: string | null;
+  ordem: number;
+  ativo: boolean;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type ElementoSalao = {
+  id: string;
+  tipo: TipoElementoSalao;
+  nome: string | null;
+  setor_id: string | null;
+  posicao_x: number;
+  posicao_y: number;
+  rotacao: number;
+  largura: number;
+  profundidade: number;
+  altura: number;
+  cor: string | null;
+  ativo: boolean;
+  ordem: number;
+  versao: number;
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type StatusMesaSalao =
+  | "disponivel"
+  | "indisponivel"
+  | "bloqueada"
+  | "capacidade_incompativel"
+  | "fora_do_turno";
+
+export type MesaSalaoPublica = {
+  id: string;
+  nome: string;
+  capacidade: number;
+  capacidade_min: number;
+  setor_id: string | null;
+  formato: FormatoMesa;
+  posicao_x: number;
+  posicao_y: number;
+  rotacao: number;
+  largura: number;
+  profundidade: number;
+  altura: number;
+  observacoes: string | null;
+  status: StatusMesaSalao;
+  motivo: string | null;
+};
+
+export type ConfigSalao = {
+  mapa_3d_ativo: boolean;
+  mapa_3d_layout_demonstrativo: boolean;
+};
+
+export type SalaoPublico = {
+  publicado: boolean;
+  demonstrativo: boolean;
+  data: string | null;
+  hora: string | null;
+  pessoas: number | null;
+  duracao_min: number | null;
+  turno_encontrado: boolean | null;
+  motivo: string | null;
+  setores: SetorSalao[];
+  mesas: MesaSalaoPublica[];
+  elementos: ElementoSalao[];
+};
+
+export type SalaoAdminSnapshot = {
+  setores: SetorSalao[];
+  mesas: Mesa[];
+  elementos: ElementoSalao[];
+  config: ConfigSalao;
 };
 
 export type MapaMesa = Mesa & {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -26,8 +26,10 @@ import {
   horariosDisponiveis,
 } from "@/lib/operacao";
 import { useTitulo } from "@/lib/page-title";
-import type { ReservaPublica, StatusReserva } from "@/lib/types";
+import type { MesaSalaoPublica, ReservaPublica, StatusReserva } from "@/lib/types";
 import { cn } from "@/lib/utils";
+
+const SalaoViewerPublico = lazy(() => import("@/components/salao/SalaoViewerPublico"));
 
 export const Route = createFileRoute("/reservar")({
   component: ReservarPage,
@@ -98,6 +100,7 @@ function ReservarPage() {
   const [data, setData] = useState(() => adicionarDias(1));
   const [pessoas, setPessoas] = useState(2);
   const [hora, setHora] = useState("");
+  const [mesaSelecionada, setMesaSelecionada] = useState<MesaSalaoPublica | null>(null);
   const [nome, setNome] = useState("");
   const [telefone, setTelefone] = useState("");
   const [email, setEmail] = useState("");
@@ -121,7 +124,12 @@ function ReservarPage() {
 
   useEffect(() => {
     setHora("");
+    setMesaSelecionada(null);
   }, [data, pessoas]);
+
+  useEffect(() => {
+    setMesaSelecionada(null);
+  }, [hora]);
 
   const slotsQuery = useQuery({
     queryKey: ["deliave", "horarios-disponiveis", data, pessoas],
@@ -156,6 +164,7 @@ function ReservarPage() {
         telefone: telefone.trim(),
         email: email.trim() || undefined,
         observacoes: observacoes.trim() || undefined,
+        mesaId: mesaSelecionada?.id ?? null,
       });
       setReservaCriada(criada);
       setNome("");
@@ -163,19 +172,29 @@ function ReservarPage() {
       setEmail("");
       setObservacoes("");
       setHora("");
-      await queryClient.invalidateQueries({
-        queryKey: ["deliave", "horarios-disponiveis", data, pessoas],
-      });
+      setMesaSelecionada(null);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["deliave", "horarios-disponiveis", data, pessoas],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["deliave", "salao-publico"] }),
+      ]);
       toast.success("Reserva registrada!");
     } catch (erroReserva) {
-      setErroForm(
+      const mensagem =
         erroReserva instanceof Error
           ? erroReserva.message
-          : "Não foi possível concluir a reserva.",
-      );
-      await queryClient.invalidateQueries({
-        queryKey: ["deliave", "horarios-disponiveis", data, pessoas],
-      });
+          : "Não foi possível concluir a reserva.";
+      setErroForm(mensagem);
+      if (/mesa|reservad|bloquead|capacidade|hor[áa]rio/i.test(mensagem)) {
+        setMesaSelecionada(null);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: ["deliave", "horarios-disponiveis", data, pessoas],
+        }),
+        queryClient.invalidateQueries({ queryKey: ["deliave", "salao-publico"] }),
+      ]);
     } finally {
       setEnviando(false);
     }
@@ -482,7 +501,59 @@ function ReservarPage() {
                     )}
                   </div>
 
-                  <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                  {config.mapa_3d_ativo ? (
+                    <div className="mt-6">
+                      <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-medium text-muted-foreground">
+                            Salão em 3D
+                          </p>
+                          <p className="mt-0.5 text-sm text-foreground/80">
+                            Escolha sua mesa no mapa ou deixe que a casa selecione automaticamente.
+                          </p>
+                        </div>
+                        {mesaSelecionada ? (
+                          <Badge cor="accent">
+                            {mesaSelecionada.nome} •{" "}
+                            {mesaSelecionada.capacidade} {mesaSelecionada.capacidade === 1 ? "lugar" : "lugares"}
+                          </Badge>
+                        ) : (
+                          <span className="text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+                            Seleção opcional
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-3">
+                        <Suspense
+                          fallback={
+                            <Skeleton className="h-[420px] rounded-2xl sm:h-[480px]" />
+                          }
+                        >
+                          <SalaoViewerPublico
+                            data={data}
+                            hora={hora}
+                            pessoas={pessoas}
+                            selecionadaId={mesaSelecionada?.id ?? null}
+                            onSelecionar={setMesaSelecionada}
+                            onReservar={() => {
+                              document
+                                .getElementById("dados-reserva")
+                                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+                            }}
+                          />
+                        </Suspense>
+                      </div>
+                      {mesaSelecionada ? (
+                        <p className="mt-2 flex items-start gap-2 rounded-xl border border-gold/25 bg-gold/[0.06] px-3 py-2 text-xs leading-relaxed text-foreground/75">
+                          <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
+                          Mesa {mesaSelecionada.nome} selecionada para {hora}. Ao confirmar, a
+                          disponibilidade e a capacidade serão validadas novamente no servidor.
+                        </p>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  <div id="dados-reserva" className="mt-6 grid scroll-mt-24 gap-4 sm:grid-cols-2">
                     <Input
                       label="Nome completo"
                       obrigatorio
@@ -524,7 +595,7 @@ function ReservarPage() {
 
                   <div className="mt-6 flex flex-wrap items-center gap-3">
                     <Button type="submit" size="lg" carregando={enviando} disabled={!algumDisponivel}>
-                      Confirmar reserva
+                      {mesaSelecionada ? `Reservar ${mesaSelecionada.nome}` : "Confirmar reserva"}
                     </Button>
                     <span className="text-xs text-muted-foreground">
                       Ao confirmar, você recebe um código para consultar a reserva.

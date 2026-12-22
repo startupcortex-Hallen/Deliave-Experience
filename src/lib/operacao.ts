@@ -9,18 +9,27 @@ import type {
   BloqueioReserva,
   Cliente,
   Comanda,
+  ConfigSalao,
+  ElementoSalao,
+  FormatoMesa,
   Funcionario,
   HorarioDisponivel,
   MapaMesa,
   Mesa,
+  MesaSalaoPublica,
   Pagamento,
   Pedido,
   PontoCarne,
   Reserva,
   ReservaPublica,
+  SalaoAdminSnapshot,
+  SalaoPublico,
+  SetorSalao,
   StatusComanda,
   StatusMesa,
+  StatusMesaSalao,
   StatusReserva,
+  TipoElementoSalao,
   TurnoReserva,
 } from "./types";
 
@@ -91,19 +100,118 @@ function mapReservaPublica(row: Row): ReservaPublica {
   };
 }
 
+const FORMATOS_MESA_VALIDOS: FormatoMesa[] = [
+  "redonda",
+  "quadrada",
+  "retangular",
+  "bistro",
+  "vip",
+];
+
+const TIPOS_ELEMENTO_VALIDOS: TipoElementoSalao[] = [
+  "sofa",
+  "lounge",
+  "cadeira",
+  "banco",
+  "balcao",
+  "bar",
+  "palco",
+  "planta",
+  "parede",
+  "porta",
+  "janela",
+  "divisoria",
+];
+
+function mapFormatoMesa(valor: unknown): FormatoMesa {
+  return FORMATOS_MESA_VALIDOS.includes(valor as FormatoMesa) ? (valor as FormatoMesa) : "quadrada";
+}
+
+function mapTipoElemento(valor: unknown): TipoElementoSalao {
+  return TIPOS_ELEMENTO_VALIDOS.includes(valor as TipoElementoSalao)
+    ? (valor as TipoElementoSalao)
+    : "planta";
+}
+
 function mapMesa(row: Row): Mesa {
+  const capacidade = numero(row.capacidade);
   return {
     id: texto(row.id),
     nome: texto(row.nome),
-    capacidade: numero(row.capacidade),
+    capacidade,
+    capacidade_min: Math.max(1, Math.min(capacidade || 1, numero(row.capacidade_min) || 1)),
     area: textoNulo(row.area),
+    setor_id: textoNulo(row.setor_id),
+    formato: mapFormatoMesa(row.formato),
     posicao_x: numero(row.posicao_x),
     posicao_y: numero(row.posicao_y),
+    rotacao: numero(row.rotacao),
+    largura: numero(row.largura) || 1.2,
+    profundidade: numero(row.profundidade) || 1.2,
+    altura: numero(row.altura) || 0.76,
+    observacoes: textoNulo(row.observacoes),
     bloqueada: booleano(row.bloqueada),
     motivo_bloqueio: textoNulo(row.motivo_bloqueio),
     ativa: row.ativa !== false,
+    versao: numero(row.versao) || 1,
     created_at: texto(row.created_at),
     updated_at: texto(row.updated_at),
+  };
+}
+
+function mapSetor(row: Row): SetorSalao {
+  return {
+    id: texto(row.id),
+    nome: texto(row.nome),
+    slug: texto(row.slug),
+    cor: texto(row.cor) || "#B18A4A",
+    descricao: textoNulo(row.descricao),
+    ordem: numero(row.ordem),
+    ativo: row.ativo !== false,
+    created_at: textoNulo(row.created_at) ?? undefined,
+    updated_at: textoNulo(row.updated_at) ?? undefined,
+  };
+}
+
+function mapElementoSalao(row: Row): ElementoSalao {
+  return {
+    id: texto(row.id),
+    tipo: mapTipoElemento(row.tipo),
+    nome: textoNulo(row.nome),
+    setor_id: textoNulo(row.setor_id),
+    posicao_x: numero(row.posicao_x),
+    posicao_y: numero(row.posicao_y),
+    rotacao: numero(row.rotacao),
+    largura: numero(row.largura) || 1,
+    profundidade: numero(row.profundidade) || 1,
+    altura: numero(row.altura) || 1,
+    cor: textoNulo(row.cor),
+    ativo: row.ativo !== false,
+    ordem: numero(row.ordem),
+    versao: numero(row.versao) || 1,
+    created_at: textoNulo(row.created_at) ?? undefined,
+    updated_at: textoNulo(row.updated_at) ?? undefined,
+  };
+}
+
+function mapMesaPublica(row: Row): MesaSalaoPublica {
+  const capacidade = numero(row.capacidade);
+  return {
+    id: texto(row.id),
+    nome: texto(row.nome),
+    capacidade,
+    capacidade_min: numero(row.capacidade_min) || 1,
+    setor_id: textoNulo(row.setor_id),
+    formato: mapFormatoMesa(row.formato),
+    posicao_x: numero(row.posicao_x),
+    posicao_y: numero(row.posicao_y),
+    rotacao: numero(row.rotacao),
+    largura: numero(row.largura) || 1.2,
+    profundidade: numero(row.profundidade) || 1.2,
+    altura: numero(row.altura) || 0.76,
+    observacoes: textoNulo(row.observacoes),
+    status: (texto(row.status) as StatusMesaSalao) || "indisponivel",
+    motivo: textoNulo(row.motivo),
   };
 }
 
@@ -242,16 +350,28 @@ export async function criarReserva(entrada: {
   telefone: string;
   email?: string;
   observacoes?: string;
+  mesaId?: string | null;
 }): Promise<ReservaPublica> {
-  const { data, error } = await supabase.rpc("deliave_criar_reserva", {
-    p_data: entrada.data,
-    p_hora: entrada.hora,
-    p_pessoas: entrada.pessoas,
-    p_nome: entrada.nome,
-    p_telefone: entrada.telefone,
-    p_email: entrada.email ?? null,
-    p_observacoes: entrada.observacoes ?? null,
-  });
+  const { data, error } = entrada.mesaId
+    ? await supabase.rpc("deliave_criar_reserva_mesa", {
+        p_data: entrada.data,
+        p_hora: entrada.hora,
+        p_mesa_id: entrada.mesaId,
+        p_pessoas: entrada.pessoas,
+        p_nome: entrada.nome,
+        p_telefone: entrada.telefone,
+        p_email: entrada.email ?? null,
+        p_observacoes: entrada.observacoes ?? null,
+      })
+    : await supabase.rpc("deliave_criar_reserva", {
+        p_data: entrada.data,
+        p_hora: entrada.hora,
+        p_pessoas: entrada.pessoas,
+        p_nome: entrada.nome,
+        p_telefone: entrada.telefone,
+        p_email: entrada.email ?? null,
+        p_observacoes: entrada.observacoes ?? null,
+      });
   if (error) falhar(error);
   const row = rows(data)[0];
   if (!row) falhar(null);
@@ -464,6 +584,106 @@ export async function carregarMapaMesas(): Promise<MapaMesa[]> {
   const { data, error } = await supabase.rpc("deliave_mapa_mesas");
   if (error) falhar(error);
   return rows(data).map(mapMapaMesa);
+}
+
+// ---------------------------------------------------------------------------
+// Salão 3D: leitura pública, snapshot administrativo e salvamento atômico
+// ---------------------------------------------------------------------------
+
+export class ErroConflitoSalao extends Error {
+  constructor(mensagem: string) {
+    super(mensagem);
+    this.name = "ErroConflitoSalao";
+  }
+}
+
+export type DadosSalvarSalao = {
+  config?: Partial<ConfigSalao>;
+  setores?: SetorSalao[];
+  mesas?: Partial<Mesa>[];
+  elementos?: Partial<ElementoSalao>[];
+  remover_mesas?: string[];
+  remover_elementos?: string[];
+  remover_setores?: string[];
+};
+
+function objetoJson(valor: unknown): Row {
+  if (typeof valor === "string") {
+    try {
+      const parsed: unknown = JSON.parse(valor);
+      return parsed && typeof parsed === "object" ? (parsed as Row) : {};
+    } catch {
+      return {};
+    }
+  }
+  return valor && typeof valor === "object" ? (valor as Row) : {};
+}
+
+function mapSalaoAdminSnapshot(valor: unknown): SalaoAdminSnapshot {
+  const obj = objetoJson(valor);
+  const config = objetoJson(obj.config);
+  return {
+    setores: rows(obj.setores).map(mapSetor),
+    mesas: rows(obj.mesas).map(mapMesa),
+    elementos: rows(obj.elementos).map(mapElementoSalao),
+    config: {
+      mapa_3d_ativo: config.mapa_3d_ativo === true,
+      mapa_3d_layout_demonstrativo: config.mapa_3d_layout_demonstrativo !== false,
+    },
+  };
+}
+
+export async function carregarSalaoPublico(entrada?: {
+  data?: string | null;
+  hora?: string | null;
+  pessoas?: number | null;
+}): Promise<SalaoPublico> {
+  const { data, error } = await supabase.rpc("deliave_salao_publico", {
+    p_data: entrada?.data || null,
+    p_hora: entrada?.hora || null,
+    p_pessoas: entrada?.pessoas ?? null,
+  });
+  if (error) falhar(error);
+  const obj = objetoJson(data);
+  return {
+    publicado: obj.publicado === true,
+    demonstrativo: obj.demonstrativo !== false,
+    data: textoNulo(obj.data),
+    hora: obj.hora ? horaCurta(obj.hora) : null,
+    pessoas: obj.pessoas == null ? null : numero(obj.pessoas),
+    duracao_min: obj.duracao_min == null ? null : numero(obj.duracao_min),
+    turno_encontrado: typeof obj.turno_encontrado === "boolean" ? obj.turno_encontrado : null,
+    motivo: textoNulo(obj.motivo),
+    setores: rows(obj.setores).map(mapSetor),
+    mesas: rows(obj.mesas).map(mapMesaPublica),
+    elementos: rows(obj.elementos).map(mapElementoSalao),
+  };
+}
+
+export async function carregarSalaoAdminSnapshot(): Promise<SalaoAdminSnapshot> {
+  const { data, error } = await supabase.rpc("deliave_admin_salao_snapshot");
+  if (error) falhar(error);
+  if (!data) falhar(null);
+  return mapSalaoAdminSnapshot(data);
+}
+
+export async function salvarSalaoAdmin(dados: DadosSalvarSalao): Promise<SalaoAdminSnapshot> {
+  const { data, error } = await supabase.rpc("deliave_admin_salvar_salao", {
+    p_dados: dados,
+  });
+  if (error) {
+    if (error.code === "40001") throw new ErroConflitoSalao(error.message);
+    falhar(error);
+  }
+  if (!data) falhar(null);
+  return mapSalaoAdminSnapshot(data);
+}
+
+export async function gerarLayoutInicialSalao(): Promise<SalaoAdminSnapshot> {
+  const { data, error } = await supabase.rpc("deliave_admin_gerar_layout_inicial");
+  if (error) falhar(error);
+  if (!data) falhar(null);
+  return mapSalaoAdminSnapshot(data);
 }
 
 // ---------------------------------------------------------------------------

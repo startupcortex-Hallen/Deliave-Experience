@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { removerImagens } from "./image-upload";
+import { removerModelos3d } from "./model-upload";
 import { mensagemErro } from "./auth";
 import { numero } from "./format";
 import {
@@ -303,15 +304,34 @@ export async function salvarProduto(
     ativo: dados.ativo ?? true,
     min_adicionais: dados.min_adicionais ?? 0,
     max_adicionais: dados.max_adicionais ?? 20,
+    modelo_3d_glb_url: dados.modelo_3d_glb_url || null,
+    modelo_3d_usdz_url: dados.modelo_3d_usdz_url || null,
+    largura_real_cm: dados.largura_real_cm ?? null,
+    altura_real_cm: dados.altura_real_cm ?? null,
+    profundidade_real_cm: dados.profundidade_real_cm ?? null,
+    escala_3d: dados.escala_3d ?? 1,
+    hotspots_json: dados.hotspots_json ?? [],
+    modelo_3d_ativo: dados.modelo_3d_ativo ?? false,
   };
-  let anterior: { imagem_url: string | null; galeria: string[] | null } | null = null;
+  let anterior: {
+    imagem_url: string | null;
+    galeria: string[] | null;
+    modelo_3d_glb_url: string | null;
+    modelo_3d_usdz_url: string | null;
+  } | null = null;
   if (dados.id) {
     const { data } = await supabase
       .from("deliave_produtos")
-      .select("imagem_url, galeria")
+      .select("imagem_url, galeria, modelo_3d_glb_url, modelo_3d_usdz_url")
       .eq("id", dados.id)
       .maybeSingle();
-    anterior = (data as { imagem_url: string | null; galeria: string[] | null } | null) ?? null;
+    anterior =
+      (data as {
+        imagem_url: string | null;
+        galeria: string[] | null;
+        modelo_3d_glb_url: string | null;
+        modelo_3d_usdz_url: string | null;
+      } | null) ?? null;
   }
   const resposta = dados.id
     ? await supabase
@@ -331,6 +351,16 @@ export async function salvarProduto(
     );
     const remover = antigas.filter((url) => !novas.has(url));
     if (remover.length) await removerImagens(remover);
+    const modelosNovos = new Set(
+      [registro.modelo_3d_glb_url, registro.modelo_3d_usdz_url].filter((url): url is string =>
+        Boolean(url),
+      ),
+    );
+    const modelosAntigos = [anterior.modelo_3d_glb_url, anterior.modelo_3d_usdz_url].filter(
+      (url): url is string => Boolean(url),
+    );
+    const removerModelos = modelosAntigos.filter((url) => !modelosNovos.has(url));
+    if (removerModelos.length) await removerModelos3d(removerModelos);
   }
   return mapProduto(resposta.data as Row, []);
 }
@@ -343,13 +373,21 @@ export async function atualizarProduto(id: string, patch: Partial<Produto>): Pro
 export async function excluirProduto(id: string): Promise<void> {
   const { data: anterior } = await supabase
     .from("deliave_produtos")
-    .select("imagem_url, galeria")
+    .select("imagem_url, galeria, modelo_3d_glb_url, modelo_3d_usdz_url")
     .eq("id", id)
     .maybeSingle();
   const { error } = await supabase.from("deliave_produtos").delete().eq("id", id);
   if (error) falhar(error);
-  const registro = anterior as { imagem_url: string | null; galeria: string[] | null } | null;
-  if (registro) await removerImagens([registro.imagem_url, ...(registro.galeria ?? [])]);
+  const registro = anterior as {
+    imagem_url: string | null;
+    galeria: string[] | null;
+    modelo_3d_glb_url: string | null;
+    modelo_3d_usdz_url: string | null;
+  } | null;
+  if (registro) {
+    await removerImagens([registro.imagem_url, ...(registro.galeria ?? [])]);
+    await removerModelos3d([registro.modelo_3d_glb_url, registro.modelo_3d_usdz_url]);
+  }
 }
 
 export async function salvarAdicional(

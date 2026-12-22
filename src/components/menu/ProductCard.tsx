@@ -1,5 +1,6 @@
-import { Flame, Plus, Timer } from "lucide-react";
+import { Box, Flame, Plus, Timer } from "lucide-react";
 import type { Produto } from "@/lib/types";
+import { produtoTemModelo3d } from "@/lib/produto-3d";
 import { estoqueBaixo, rotuloEstoque } from "@/lib/stock";
 import { cn } from "@/lib/utils";
 import { ImagemProduto, Preco, precoVigente } from "./common";
@@ -8,11 +9,14 @@ export function ProdutoCard({
   produto,
   aoAbrir,
   aoAdicionar,
+  aoExplorar3d,
 }: {
   produto: Produto;
   aoAbrir: (produto: Produto) => void;
   aoAdicionar?: (produto: Produto) => void;
+  aoExplorar3d?: (produto: Produto) => void;
 }) {
+  const tem3d = produtoTemModelo3d(produto);
   const promo = produto.preco_promocional != null && produto.preco_promocional < produto.preco;
   const desconto = promo ? Math.round((1 - precoVigente(produto) / produto.preco) * 100) : 0;
 
@@ -50,6 +54,11 @@ export function ProdutoCard({
           {estoqueBaixo(produto.estoque) ? (
             <span className="rounded-full border border-gold/40 bg-black/45 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold backdrop-blur">
               {rotuloEstoque(produto.estoque)}
+            </span>
+          ) : null}
+          {tem3d ? (
+            <span className="inline-flex items-center gap-1 rounded-full border border-gold/45 bg-black/55 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold backdrop-blur">
+              <Box className="h-3 w-3" /> 3D
             </span>
           ) : null}
         </div>
@@ -90,6 +99,19 @@ export function ProdutoCard({
           ) : null}
           {promo ? <span className="text-gold">-{desconto}%</span> : null}
         </div>
+
+        {tem3d && aoExplorar3d ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              aoExplorar3d(produto);
+            }}
+            className="mt-3 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border border-gold/35 bg-gold/[0.07] px-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-gold transition hover:border-gold/60 hover:bg-gold/15"
+          >
+            <Box className="h-3.5 w-3.5" /> Explorar em 3D
+          </button>
+        ) : null}
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-4">
           <Preco produto={produto} tamanho="lg" className="text-primary" />

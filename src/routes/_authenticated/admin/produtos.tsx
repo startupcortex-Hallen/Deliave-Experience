@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDown,
   ArrowUp,
+  Box,
   ImagePlus,
   Pencil,
   Plus,
@@ -22,6 +23,12 @@ import { adminProdutosQuery, chaves } from "@/lib/queries";
 import { atualizarProduto, excluirProduto, reordenar, salvarProduto } from "@/lib/api";
 import { enviarImagem } from "@/lib/image-upload";
 import { moedaBRL, numero } from "@/lib/format";
+import {
+  normalizarPosicaoHotspot,
+  produtoTemModelo3d,
+  serializarHotspots,
+} from "@/lib/produto-3d";
+import { Produto3DForm, type Produto3DFormValores } from "@/components/produto3d/Produto3DForm";
 import { estoqueBaixo, rotuloEstoque } from "@/lib/stock";
 import { useTitulo } from "@/lib/page-title";
 import type { Produto } from "@/lib/types";
@@ -225,6 +232,11 @@ function ProdutosPage() {
                   {produto.ativo && !produto.disponivel ? (
                     <Badge cor="danger">Esgotado</Badge>
                   ) : null}
+                  {produtoTemModelo3d(produto) ? (
+                    <Badge cor="accent">
+                      <Box className="h-3 w-3" /> 3D
+                    </Badge>
+                  ) : null}
                   {produto.estoque !== null ? (
                     <Badge
                       cor={
@@ -320,7 +332,7 @@ function ProdutosPage() {
         aberto={modalAberto}
         aoFechar={() => setModalAberto(false)}
         titulo={editando ? "Editar produto" : "Novo produto"}
-        largura="max-w-3xl"
+        largura="max-w-4xl"
       >
         <ProdutoForm
           key={editando?.id ?? "novo"}
@@ -368,9 +380,28 @@ function ProdutoForm({
   const [minAdicionais, setMinAdicionais] = useState(String(produto?.min_adicionais ?? 0));
   const [maxAdicionais, setMaxAdicionais] = useState(String(produto?.max_adicionais ?? 20));
   const [estoque, setEstoque] = useState(produto?.estoque != null ? String(produto.estoque) : "");
+  const [valores3d, setValores3d] = useState<Produto3DFormValores>(() => ({
+    modelo_3d_glb_url: produto?.modelo_3d_glb_url ?? null,
+    modelo_3d_usdz_url: produto?.modelo_3d_usdz_url ?? null,
+    largura_real_cm:
+      produto?.largura_real_cm != null ? String(produto.largura_real_cm).replace(".", ",") : "",
+    altura_real_cm:
+      produto?.altura_real_cm != null ? String(produto.altura_real_cm).replace(".", ",") : "",
+    profundidade_real_cm:
+      produto?.profundidade_real_cm != null
+        ? String(produto.profundidade_real_cm).replace(".", ",")
+        : "",
+    escala_3d: String(produto?.escala_3d ?? 1).replace(".", ","),
+    hotspots_json: produto?.hotspots_json ?? [],
+    modelo_3d_ativo: produto?.modelo_3d_ativo ?? false,
+  }));
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [enviandoGaleria, setEnviandoGaleria] = useState(false);
+
+  const atualizar3d = (patch: Partial<Produto3DFormValores>) => {
+    setValores3d((atual) => ({ ...atual, ...patch }));
+  };
 
   const adicionarGaleria = async (arquivo: File | undefined) => {
     if (!arquivo) return;
@@ -406,6 +437,36 @@ function ProdutoForm({
     if (estoqueNum !== null && (!Number.isFinite(estoqueNum) || estoqueNum < 0)) {
       return setErro("Informe um estoque válido ou deixe vazio para ilimitado.");
     }
+    const lerDimensao = (valor: string): number | null => {
+      if (!valor.trim()) return null;
+      const convertido = Number(valor.replace(",", "."));
+      return Number.isFinite(convertido) && convertido > 0 ? convertido : Number.NaN;
+    };
+    const largura3d = lerDimensao(valores3d.largura_real_cm);
+    const altura3d = lerDimensao(valores3d.altura_real_cm);
+    const profundidade3d = lerDimensao(valores3d.profundidade_real_cm);
+    if (
+      Number.isNaN(largura3d) ||
+      Number.isNaN(altura3d) ||
+      Number.isNaN(profundidade3d)
+    ) {
+      return setErro("Informe dimensões reais válidas em centímetros ou deixe os campos vazios.");
+    }
+    const escala3d = Number(valores3d.escala_3d.replace(",", "."));
+    if (!Number.isFinite(escala3d) || escala3d <= 0 || escala3d > 100) {
+      return setErro("Informe um ajuste de escala entre 0,01 e 100.");
+    }
+    const temModelo3d = Boolean(valores3d.modelo_3d_glb_url || valores3d.modelo_3d_usdz_url);
+    if (valores3d.modelo_3d_ativo && !temModelo3d) {
+      return setErro("Envie um modelo GLB ou USDZ antes de ativar a experiência 3D.");
+    }
+    for (const hotspot of valores3d.hotspots_json) {
+      if (!hotspot.titulo.trim() || !normalizarPosicaoHotspot(hotspot.posicao)) {
+        return setErro(
+          "Confira os pontos interativos: informe um título e uma posição x y z válida para cada ponto.",
+        );
+      }
+    }
     setSalvando(true);
     try {
       await salvarProduto({
@@ -429,6 +490,14 @@ function ProdutoForm({
         min_adicionais: minimo,
         max_adicionais: maximo,
         estoque: estoqueNum,
+        modelo_3d_glb_url: valores3d.modelo_3d_glb_url,
+        modelo_3d_usdz_url: valores3d.modelo_3d_usdz_url,
+        largura_real_cm: largura3d,
+        altura_real_cm: altura3d,
+        profundidade_real_cm: profundidade3d,
+        escala_3d: escala3d,
+        hotspots_json: serializarHotspots(valores3d.hotspots_json),
+        modelo_3d_ativo: valores3d.modelo_3d_ativo,
       });
       toast.success(produto ? "Produto atualizado." : "Produto criado.");
       await aoSalvar();
@@ -592,6 +661,7 @@ function ProdutoForm({
           <Switch checked={ativo} onChange={setAtivo} label="Produto visível" /> Visível
         </label>
       </div>
+      <Produto3DForm valores={valores3d} onChange={atualizar3d} />
       <p className="rounded-lg bg-secondary/40 px-3 py-2 text-xs text-muted-foreground">
         Para cadastrar opções e complementos deste produto, use a seção{" "}
         <Link to="/admin/adicionais" className="underline underline-offset-4">

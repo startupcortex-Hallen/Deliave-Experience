@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { AlertCircle, Check, ChevronLeft, ChevronRight, ImageIcon, Timer } from "lucide-react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { AlertCircle, Box, Check, ChevronLeft, ChevronRight, ImageIcon, Timer } from "lucide-react";
 import { toast } from "sonner";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { Badge } from "@/components/ui/feedback";
@@ -7,10 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { Textarea } from "@/components/ui/form";
 import { moedaBRL } from "@/lib/format";
+import { produtoTemModelo3d } from "@/lib/produto-3d";
 import type { Adicional, Produto } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ImagemProduto, Preco, Quantidade, precoVigente } from "./common";
 import { estoqueBaixo, rotuloEstoque } from "@/lib/stock";
+
+const Produto3DModal = lazy(() => import("@/components/produto3d/Produto3DModal"));
 
 type Grupo = {
   nome: string;
@@ -70,6 +73,7 @@ export function ProdutoModal({
   const [selecionados, setSelecionados] = useState<string[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const [indiceImagem, setIndiceImagem] = useState(0);
+  const [mostrar3d, setMostrar3d] = useState(false);
 
   const grupos = useMemo(() => agruparAdicionais(produto?.adicionais ?? []), [produto]);
   const imagens = useMemo(() => {
@@ -87,6 +91,7 @@ export function ProdutoModal({
     setSelecionados([]);
     setAviso(null);
     setIndiceImagem(0);
+    setMostrar3d(false);
   }, [aberto, produto]);
 
   if (!produto) return null;
@@ -111,6 +116,8 @@ export function ProdutoModal({
         : [...atual, adicional.id],
     );
   };
+
+  const tem3d = produtoTemModelo3d(produto);
 
   const adicionar = () => {
     for (const grupo of grupos) {
@@ -139,6 +146,7 @@ export function ProdutoModal({
   };
 
   return (
+    <>
     <Modal
       aberto={aberto}
       aoFechar={aoFechar}
@@ -230,6 +238,15 @@ export function ProdutoModal({
               <ImageIcon className="h-3 w-3" /> Foto do produto será adicionada pelo
               estabelecimento.
             </p>
+          ) : null}
+          {tem3d ? (
+            <button
+              type="button"
+              onClick={() => setMostrar3d(true)}
+              className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border border-gold/40 bg-gold/[0.08] px-4 text-xs font-semibold uppercase tracking-[0.14em] text-gold transition hover:border-gold/65 hover:bg-gold/15 active:scale-[0.99]"
+            >
+              <Box className="h-4 w-4" /> Explorar em 3D
+            </button>
           ) : null}
         </div>
 
@@ -363,5 +380,15 @@ export function ProdutoModal({
         </div>
       </div>
     </Modal>
+    {tem3d && mostrar3d ? (
+      <Suspense fallback={null}>
+        <Produto3DModal
+          produto={produto}
+          aberto={mostrar3d}
+          aoFechar={() => setMostrar3d(false)}
+        />
+      </Suspense>
+    ) : null}
+    </>
   );
 }

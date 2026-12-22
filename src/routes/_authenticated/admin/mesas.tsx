@@ -1,9 +1,11 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  Box,
   CalendarDays,
   Clock,
+  Grid3X3,
   Lock,
   Pencil,
   Plus,
@@ -33,6 +35,8 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/admin/mesas")({
   component: MesasPage,
 });
+
+const SalaoEditor = lazy(() => import("@/components/salao/SalaoEditor"));
 
 const STATUS_MESA: Record<
   StatusMesa,
@@ -82,6 +86,70 @@ const MESA_VAZIA = {
 
 function MesasPage() {
   useTitulo("Mapa de mesas");
+  const { gestao } = usePerfilAdmin();
+  const qc = useQueryClient();
+  const [aba, setAba] = useState<"operacao" | "editor">("operacao");
+
+  return (
+    <div className="space-y-5">
+      <div className="inline-flex rounded-full border border-border bg-card p-1">
+        <button
+          type="button"
+          onClick={() => setAba("operacao")}
+          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition ${
+            aba === "operacao"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Grid3X3 className="h-3.5 w-3.5" /> Operação
+        </button>
+        <button
+          type="button"
+          onClick={() => setAba("editor")}
+          className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-medium transition ${
+            aba === "editor"
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          <Box className="h-3.5 w-3.5" /> Editor do salão 3D
+        </button>
+      </div>
+
+      {aba === "editor" ? (
+        <Suspense
+          fallback={
+            <div className="space-y-4">
+              <Skeleton className="h-12 w-72" />
+              <div className="grid gap-4 xl:grid-cols-[240px_minmax(0,1fr)_310px]">
+                <Skeleton className="h-[520px] rounded-2xl" />
+                <Skeleton className="h-[520px] rounded-2xl" />
+                <Skeleton className="h-[520px] rounded-2xl" />
+              </div>
+            </div>
+          }
+        >
+          <SalaoEditor
+            podeEditar={gestao}
+            onAlterou={async () => {
+              await Promise.all([
+                qc.invalidateQueries({ queryKey: chaves.adminMapaMesas }),
+                qc.invalidateQueries({ queryKey: chaves.adminMesas }),
+                qc.invalidateQueries({ queryKey: ["deliave", "salao-publico"] }),
+                qc.invalidateQueries({ queryKey: ["layout-publico"] }),
+              ]);
+            }}
+          />
+        </Suspense>
+      ) : (
+        <MesasOperacao onAbrirEditor={() => setAba("editor")} />
+      )}
+    </div>
+  );
+}
+
+function MesasOperacao({ onAbrirEditor }: { onAbrirEditor: () => void }) {
   const { gestao } = usePerfilAdmin();
   const qc = useQueryClient();
   const { data, isLoading, error, refetch, isFetching } = useQuery(adminMapaMesasQuery);
@@ -212,6 +280,9 @@ function MesasPage() {
         descricao="Acompanhe em tempo real o status de cada mesa: livre, reservada, ocupada ou bloqueada."
         acao={
           <>
+            <Button variant="outline" onClick={onAbrirEditor}>
+              <Box className="h-4 w-4" /> Editor 3D
+            </Button>
             <Button
               variant="outline"
               onClick={() => void refetch()}
@@ -415,10 +486,19 @@ function MesasPage() {
           icone={<Users className="h-6 w-6" />}
           acao={
             gestao ? (
-              <Button onClick={abrirNova}>
-                <Plus className="h-4 w-4" /> Nova mesa
+              <>
+                <Button variant="outline" onClick={onAbrirEditor}>
+                  <Box className="h-4 w-4" /> Montar salão em 3D
+                </Button>
+                <Button onClick={abrirNova}>
+                  <Plus className="h-4 w-4" /> Nova mesa
+                </Button>
+              </>
+            ) : (
+              <Button variant="outline" onClick={onAbrirEditor}>
+                <Box className="h-4 w-4" /> Ver salão em 3D
               </Button>
-            ) : undefined
+            )
           }
         />
       )}
