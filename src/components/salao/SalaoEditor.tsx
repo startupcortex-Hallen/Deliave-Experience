@@ -1151,6 +1151,19 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
         viewportAspectRef.current || aspectoJanela(),
       ),
     );
+    window.setTimeout(() => {
+      const atualRef = docRef.current;
+      if (!atualRef) return;
+      cameraSeq.current += 1;
+      setCamera(
+        cameraEditor(
+          atualRef.mesas,
+          atualRef.elementos,
+          cameraSeq.current,
+          viewportAspectRef.current || aspectoJanela(),
+        ),
+      );
+    }, 420);
     toast.success(
       "Layout demonstrativo espaçado aplicado. Revise, desfaça se necessário e salve quando estiver pronto.",
     );

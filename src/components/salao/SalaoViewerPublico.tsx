@@ -359,10 +359,6 @@ export function SalaoViewerPublico({
     };
   }, [expandido]);
 
-  useEffect(() => {
-    if (selecionada) setPainelMobileAberto(true);
-  }, [selecionada]);
-
   // Enquadramento inicial e reenquadramento quando o palco muda de tamanho (expandir/fechar/girar tela).
   useEffect(() => {
     if (!salao?.publicado || !mesas.length || viewport.width <= 0 || viewport.height <= 0) return;
@@ -528,7 +524,7 @@ export function SalaoViewerPublico({
   return (
     <div
       className={cn(
-        "flex flex-col overflow-hidden border border-border bg-[#131210]",
+        "flex min-w-0 max-w-full flex-col overflow-hidden border border-border bg-[#131210]",
         expandido
           ? "fixed inset-0 z-[110] h-[100dvh] w-screen rounded-none border-0"
           : cn("rounded-3xl", className),
@@ -543,15 +539,14 @@ export function SalaoViewerPublico({
             <Box className="h-3 w-3" /> Salão 3D
           </span>
           {salao.demonstrativo ? (
-            <span className="hidden rounded-full border border-border bg-background/50 px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground sm:inline-flex">
+            <span className="hidden rounded-full border border-border bg-background/50 px-2.5 py-1 text-[10px] uppercase tracking-[0.12em] text-muted-foreground lg:inline-flex">
               Layout demonstrativo editável
             </span>
           ) : null}
           {horarioPronto ? (
-            <span className="inline-flex items-center gap-1.5 text-[10px] text-muted-foreground sm:text-[11px]">
+            <span className="hidden items-center gap-1.5 text-[11px] text-muted-foreground lg:inline-flex">
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-success" />
-              <span className="hidden sm:inline">Disponibilidade atualizada</span>
-              <span className="sm:hidden">Tempo real</span>
+              Disponibilidade atualizada
             </span>
           ) : null}
         </div>
@@ -622,7 +617,7 @@ export function SalaoViewerPublico({
         </div>
       </div>
 
-      <div className="hide-scrollbar flex items-center gap-1.5 overflow-x-auto border-b border-border/60 bg-card/40 px-3 py-2 sm:px-4">
+      <div className="hide-scrollbar flex w-full min-w-0 items-center gap-1.5 overflow-x-auto border-b border-border/60 bg-card/40 px-3 py-2 sm:px-4">
         <button
           type="button"
           onClick={() => {
@@ -677,7 +672,12 @@ export function SalaoViewerPublico({
         ) : null}
       </div>
 
-      <div className={cn("flex min-h-0 flex-1", expandido ? "flex-col lg:flex-row" : "flex-col")}>
+      <div
+        className={cn(
+          "flex min-h-0 flex-1",
+          expandido ? "relative flex-col lg:flex-row" : "flex-col",
+        )}
+      >
         <div
           ref={viewportRef}
           className={cn(
@@ -788,32 +788,9 @@ export function SalaoViewerPublico({
               <LegendaDisponibilidade className="mt-3 border-t border-border/60 pt-3" />
             </aside>
 
-            <div className="shrink-0 border-t border-border/70 bg-card/95 lg:hidden">
-              <button
-                type="button"
-                onClick={() => setPainelMobileAberto((atual) => !atual)}
-                className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left"
-              >
-                <span className="min-w-0">
-                  <span className="block text-[10px] uppercase tracking-[0.12em] text-gold">
-                    {selecionada ? "Mesa selecionada" : "Salão expandido"}
-                  </span>
-                  <span className="mt-0.5 block truncate text-sm font-medium text-white">
-                    {selecionada
-                      ? `${selecionada.nome} · ${selecionada.capacidade_min}–${selecionada.capacidade} pessoas`
-                      : podeSelecionar
-                        ? "Toque em uma mesa dourada"
-                        : "Escolha data, pessoas e horário"}
-                  </span>
-                </span>
-                {painelMobileAberto ? (
-                  <ChevronDown className="h-4 w-4 shrink-0 text-white/60" />
-                ) : (
-                  <ChevronUp className="h-4 w-4 shrink-0 text-white/60" />
-                )}
-              </button>
+            <div className="relative shrink-0 border-t border-border/70 bg-card/95 pb-[env(safe-area-inset-bottom)] lg:hidden">
               {painelMobileAberto ? (
-                <div className="max-h-[42dvh] overflow-y-auto border-t border-border/60 px-4 py-4">
+                <div className="absolute inset-x-0 bottom-full z-20 max-h-[42dvh] overflow-y-auto border-t border-border/70 bg-card/95 px-4 py-4 shadow-[0_-18px_40px_-20px_rgba(0,0,0,0.9)] backdrop-blur">
                   {selecionada ? (
                     <DetalhesMesa
                       mesa={selecionada}
@@ -835,6 +812,36 @@ export function SalaoViewerPublico({
                   <LegendaDisponibilidade className="mt-4 border-t border-border/60 pt-3" />
                 </div>
               ) : null}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPainelMobileAberto((atual) => !atual)}
+                  className="flex min-w-0 flex-1 items-center justify-between gap-3 px-4 py-3 text-left"
+                >
+                  <span className="min-w-0">
+                    <span className="block text-[10px] uppercase tracking-[0.12em] text-gold">
+                      {selecionada ? "Mesa selecionada" : "Salão expandido"}
+                    </span>
+                    <span className="mt-0.5 block truncate text-sm font-medium text-white">
+                      {selecionada
+                        ? `${selecionada.nome} · ${selecionada.capacidade_min}–${selecionada.capacidade} pessoas`
+                        : podeSelecionar
+                          ? "Toque em uma mesa dourada"
+                          : "Escolha data, pessoas e horário"}
+                    </span>
+                  </span>
+                  {painelMobileAberto ? (
+                    <ChevronDown className="h-4 w-4 shrink-0 text-white/60" />
+                  ) : (
+                    <ChevronUp className="h-4 w-4 shrink-0 text-white/60" />
+                  )}
+                </button>
+                {selecionada && onReservar && !painelMobileAberto ? (
+                  <Button type="button" size="sm" className="mr-3 shrink-0" onClick={continuarReserva}>
+                    Continuar
+                  </Button>
+                ) : null}
+              </div>
             </div>
           </>
         ) : null}

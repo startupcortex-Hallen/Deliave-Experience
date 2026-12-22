@@ -111,7 +111,14 @@ export default function SalaoCanvas(props: SalaoCanvasProps) {
       }}
     >
       <color attach="background" args={[props.fundo ?? "#131210"]} />
-      <fog attach="fog" args={["#131210", 22, 46]} />
+      <fog
+        attach="fog"
+        args={[
+          "#131210",
+          Math.max(30, Math.max(bounds.largura, bounds.profundidade) * 2.8),
+          Math.max(80, Math.max(bounds.largura, bounds.profundidade) * 5.2),
+        ]}
+      />
       <CenaSalao {...props} bounds={bounds} centro={centro} nivel={nivel} />
     </Canvas>
   );

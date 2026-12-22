@@ -294,7 +294,7 @@ function ReservarPage() {
       </section>
 
       <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           {reservaCriada ? (
             <div className="rounded-3xl border border-success/30 bg-card p-6 sm:p-8">
               <div className="flex items-start gap-4">
@@ -604,7 +604,7 @@ function ReservarPage() {
           )}
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:h-fit">
+        <aside className="min-w-0 space-y-6 lg:sticky lg:top-24 lg:h-fit">
           <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
             <p className="eyebrow">Consulta</p>
             <h2 className="mt-1 text-2xl">Consultar reserva</h2>

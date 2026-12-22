@@ -183,7 +183,7 @@ export function SalaoPlanta2D({
     <svg
       ref={svgRef}
       viewBox={`${minX} ${minY} ${larguraView} ${profundidadeView}`}
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio={modo === "cliente" ? "xMidYMin meet" : "xMidYMid meet"}
       className={cn("h-full w-full select-none", modo === "editor" && "touch-none", className)}
       onPointerMove={mover}
       onPointerUp={encerrar}
