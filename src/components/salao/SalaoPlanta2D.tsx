@@ -16,6 +16,7 @@ type Props = {
   mesas: MesaCena[];
   elementos: ElementoSalao[];
   selecionado: SelecaoSalao | null;
+  idsAlerta?: ReadonlySet<string>;
   setorDestaque?: string | null;
   onSelecionarMesa?: (id: string) => void;
   onSelecionarElemento?: (id: string) => void;
@@ -67,6 +68,7 @@ export function SalaoPlanta2D({
   mesas,
   elementos,
   selecionado,
+  idsAlerta,
   setorDestaque,
   onSelecionarMesa,
   onSelecionarElemento,
@@ -261,11 +263,16 @@ export function SalaoPlanta2D({
         const ativo = elemento.ativo;
         const selecionadoItem =
           selecionado?.tipo === "elemento" && selecionado.id === elemento.id;
+        const alerta = Boolean(idsAlerta?.has(`elemento:${elemento.id}`));
         const x = paraTelaX(elemento.posicao_x);
         const y = paraTelaY(elemento.posicao_y);
         const largura = Math.max(0.05, elemento.largura);
         const profundidade = Math.max(0.05, elemento.profundidade);
-        const stroke = selecionadoItem ? "#F0C674" : elemento.cor || cores.stroke;
+        const stroke = selecionadoItem
+          ? "#F0C674"
+          : alerta
+            ? "#E06B5A"
+            : elemento.cor || cores.stroke;
         return (
           <g
             key={elemento.id}
@@ -304,11 +311,12 @@ export function SalaoPlanta2D({
       {mesas.map((mesa) => {
         const cores = corStatus(mesa.status);
         const selecionada = selecionado?.tipo === "mesa" && selecionado.id === mesa.id;
+        const alerta = Boolean(idsAlerta?.has(`mesa:${mesa.id}`));
         const x = paraTelaX(mesa.posicao_x);
         const y = paraTelaY(mesa.posicao_y);
         const clicavel =
           modo === "editor" || (Boolean(onSelecionarMesa) && mesa.status === "disponivel");
-        const stroke = selecionada ? "#F0C674" : cores.stroke;
+        const stroke = selecionada ? "#F0C674" : alerta ? "#E06B5A" : cores.stroke;
         const forma = formaMesa(mesa.formato);
         const largura = Math.max(0.2, mesa.largura);
         const profundidade = Math.max(0.2, mesa.profundidade);

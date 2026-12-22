@@ -9,13 +9,16 @@ import {
   CloudOff,
   Copy,
   DoorOpen,
+  Eye,
   Frame,
   Grid3X3,
   Info,
   LayoutGrid,
   LoaderCircle,
   Maximize2,
+  Minimize2,
   Minus,
+  Move,
   Music2,
   PanelsTopLeft,
   Plus,
@@ -49,8 +52,14 @@ import {
 import {
   boundsDeItens,
   CORES_SALAO,
+  detectarColisoes,
+  distanciaEnquadramento,
   FORMATOS_MESA,
+  idsComAlerta,
   limitar,
+  MARGEM_CIRCULACAO_MAX,
+  MARGEM_CIRCULACAO_MIN,
+  MARGEM_CIRCULACAO_PADRAO,
   nomeUnicoMesa,
   normalizarRotacao,
   novoId,
@@ -59,6 +68,7 @@ import {
   snapGrade,
   TIPOS_ELEMENTO,
 } from "@/lib/salao";
+import { gerarLayoutDemonstrativoEspacado } from "@/lib/layout-demo";
 import type {
   ConfigSalao,
   ElementoSalao,
@@ -117,8 +127,8 @@ function docDeSnapshot(snapshot: SalaoAdminSnapshot): DocEditor {
   };
 }
 
-function cameraEditor(mesas: Mesa[], elementos: ElementoSalao[], sequencia: number): CameraSalao {
-  const bounds = boundsDeItens([
+function boundsDoDocumento(mesas: Mesa[], elementos: ElementoSalao[]) {
+  return boundsDeItens([
     ...mesas.map((mesa) => ({
       posicao_x: mesa.posicao_x,
       posicao_y: mesa.posicao_y,
@@ -134,13 +144,46 @@ function cameraEditor(mesas: Mesa[], elementos: ElementoSalao[], sequencia: numb
       profundidade: elemento.profundidade,
     })),
   ]);
-  const maior = Math.max(bounds.largura, bounds.profundidade);
+}
+
+function cameraEditor(
+  mesas: Mesa[],
+  elementos: ElementoSalao[],
+  sequencia: number,
+  aspect = 1.6,
+): CameraSalao {
+  const bounds = boundsDoDocumento(mesas, elementos);
+  const distancia = distanciaEnquadramento(bounds.largura, bounds.profundidade, aspect, 42);
   return {
     chave: `editor-${sequencia}`,
-    posicao: [maior * 0.48 + 2.4, maior * 0.72 + 3.2, maior * 0.68 + 2.4],
+    posicao: [distancia * 0.5, distancia * 0.62, distancia * 0.64],
     alvo: [0, 0.5, 0],
   };
 }
+
+function cameraSuperior(
+  mesas: Mesa[],
+  elementos: ElementoSalao[],
+  sequencia: number,
+  aspect = 1.6,
+): CameraSalao {
+  const bounds = boundsDoDocumento(mesas, elementos);
+  const distancia = distanciaEnquadramento(bounds.largura, bounds.profundidade, aspect, 42);
+  return {
+    chave: `editor-topo-${sequencia}`,
+    posicao: [0, distancia * 0.86, 0.05],
+    alvo: [0, 0, 0],
+  };
+}
+
+function aspectoJanela(): number {
+  if (typeof window === "undefined" || window.innerWidth <= 0 || window.innerHeight <= 0) {
+    return 1.6;
+  }
+  return window.innerWidth / window.innerHeight;
+}
+
+type LayoutEspacadoGerado = ReturnType<typeof gerarLayoutDemonstrativoEspacado>;
 
 function validarDocumento(doc: DocEditor): string | null {
   const slugs = new Set<string>();
@@ -228,7 +271,24 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
   const [modalLayout, setModalLayout] = useState(false);
   const [gerandoLayout, setGerandoLayout] = useState(false);
   const [recarregando, setRecarregando] = useState(false);
+  const [modoAmpliado, setModoAmpliado] = useState(false);
+  const [margemCirculacao, setMargemCirculacao] = useState(() => {
+    try {
+      const salvo = Number(window.localStorage.getItem("deliave.margem.salao"));
+      if (Number.isFinite(salvo) && salvo > 0) {
+        return limitar(salvo, MARGEM_CIRCULACAO_MIN, MARGEM_CIRCULACAO_MAX);
+      }
+    } catch {
+      // localStorage indisponível neste contexto.
+    }
+    return MARGEM_CIRCULACAO_PADRAO;
+  });
+  const [previewEspacado, setPreviewEspacado] = useState<LayoutEspacadoGerado | null>(null);
+  const [confirmarPublicacaoAlertas, setConfirmarPublicacaoAlertas] = useState(false);
   const cameraSeq = useRef(0);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const viewportAspectRef = useRef(1.6);
+  const docPronto = doc !== null;
   const revisaoRef = useRef(0);
   const salvarEmVooRef = useRef(false);
   const pendenteRef = useRef(false);
@@ -246,7 +306,7 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
     setDoc(inicial);
     setSetorAtivoId(inicial.setores.find((setor) => setor.ativo)?.id ?? inicial.setores[0]?.id ?? "");
     cameraSeq.current += 1;
-    setCamera(cameraEditor(inicial.mesas, inicial.elementos, cameraSeq.current));
+    setCamera(cameraEditor(inicial.mesas, inicial.elementos, cameraSeq.current, aspectoJanela()));
   }, [consulta.data]);
 
   useEffect(() => {
@@ -254,6 +314,58 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
     if (setorAtivoId && doc.setores.some((setor) => setor.id === setorAtivoId)) return;
     setSetorAtivoId(doc.setores.find((setor) => setor.ativo)?.id ?? doc.setores[0]?.id ?? "");
   }, [doc, setorAtivoId]);
+
+  const colisoes = useMemo(
+    () => (doc ? detectarColisoes(doc, margemCirculacao) : []),
+    [doc, margemCirculacao],
+  );
+  const alertaIds = useMemo(() => idsComAlerta(colisoes), [colisoes]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem("deliave.margem.salao", String(margemCirculacao));
+    } catch {
+      // localStorage indisponível neste contexto.
+    }
+  }, [margemCirculacao]);
+
+  useEffect(() => {
+    const elemento = viewportRef.current;
+    if (!elemento) return;
+    const medir = () => {
+      const rect = elemento.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        viewportAspectRef.current = rect.width / rect.height;
+      }
+    };
+    medir();
+    const observer = new ResizeObserver(medir);
+    observer.observe(elemento);
+    return () => observer.disconnect();
+  }, [docPronto, modoVisualizacao, modoAmpliado]);
+
+  useEffect(() => {
+    if (!modoAmpliado) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const aoTeclar = (evento: KeyboardEvent) => {
+      if (evento.key === "Escape") setModoAmpliado(false);
+    };
+    window.addEventListener("keydown", aoTeclar);
+    const timer = window.setTimeout(() => {
+      const atual = docRef.current;
+      if (!atual) return;
+      cameraSeq.current += 1;
+      setCamera(
+        cameraEditor(atual.mesas, atual.elementos, cameraSeq.current, viewportAspectRef.current || aspectoJanela()),
+      );
+    }, 240);
+    return () => {
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", aoTeclar);
+      window.clearTimeout(timer);
+    };
+  }, [modoAmpliado]);
 
   const aplicar = (
     mutador: (atual: DocEditor) => DocEditor,
@@ -395,8 +507,42 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
       atual.elementos.map((elemento) => [elemento.id, elemento.versao]),
     );
     const versoesSetores = new Map(atual.setores.map((setor) => [setor.id, setor]));
+
+    const destinoMesaIds = new Set(destino.mesas.map((mesa) => mesa.id));
+    const destinoElementoIds = new Set(destino.elementos.map((elemento) => elemento.id));
+    const destinoSetorIds = new Set(destino.setores.map((setor) => setor.id));
+    const removerMesas = atual.mesas
+      .filter((mesa) => !destinoMesaIds.has(mesa.id))
+      .map((mesa) => mesa.id);
+    const removerElementos = atual.elementos
+      .filter((elemento) => !destinoElementoIds.has(elemento.id))
+      .map((elemento) => elemento.id);
+    const removerSetores = atual.setores
+      .filter((setor) => !destinoSetorIds.has(setor.id))
+      .map((setor) => setor.id);
+
     return {
       ...destino,
+      remocoes: {
+        mesas: [
+          ...new Set([
+            ...destino.remocoes.mesas.filter((id) => !destinoMesaIds.has(id)),
+            ...removerMesas,
+          ]),
+        ],
+        elementos: [
+          ...new Set([
+            ...destino.remocoes.elementos.filter((id) => !destinoElementoIds.has(id)),
+            ...removerElementos,
+          ]),
+        ],
+        setores: [
+          ...new Set([
+            ...destino.remocoes.setores.filter((id) => !destinoSetorIds.has(id)),
+            ...removerSetores,
+          ]),
+        ],
+      },
       setores: destino.setores.map((setor) => {
         const servidor = versoesSetores.get(setor.id);
         return servidor
@@ -486,7 +632,14 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
           novoDoc.setores.find((setor) => setor.ativo)?.id ?? novoDoc.setores[0]?.id ?? "",
         );
         cameraSeq.current += 1;
-        setCamera(cameraEditor(novoDoc.mesas, novoDoc.elementos, cameraSeq.current));
+        setCamera(
+          cameraEditor(
+            novoDoc.mesas,
+            novoDoc.elementos,
+            cameraSeq.current,
+            viewportAspectRef.current || aspectoJanela(),
+          ),
+        );
         toast.success("Layout recarregado do servidor.");
       }
     } catch (erro) {
@@ -513,7 +666,14 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
         novoDoc.setores.find((setor) => setor.ativo)?.id ?? novoDoc.setores[0]?.id ?? "",
       );
       cameraSeq.current += 1;
-      setCamera(cameraEditor(novoDoc.mesas, novoDoc.elementos, cameraSeq.current));
+      setCamera(
+        cameraEditor(
+          novoDoc.mesas,
+          novoDoc.elementos,
+          cameraSeq.current,
+          viewportAspectRef.current || aspectoJanela(),
+        ),
+      );
       setModalLayout(false);
       toast.success("Layout demonstrativo gerado. Edite e publique quando estiver pronto.");
       await onAlterou?.();
@@ -864,6 +1024,13 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
     });
   };
 
+  const aplicarPublicacao = (patch: Partial<ConfigSalao>) => {
+    aplicar((docAtual) => ({
+      ...docAtual,
+      config: { ...docAtual.config, ...patch },
+    }));
+  };
+
   const definirPublicacao = (patch: Partial<ConfigSalao>) => {
     const atual = docRef.current;
     if (!atual) return;
@@ -871,17 +1038,122 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
       toast.error("Adicione mesas ou gere o layout inicial antes de publicar o mapa.");
       return;
     }
-    aplicar((docAtual) => ({
-      ...docAtual,
-      config: { ...docAtual.config, ...patch },
-    }));
+    if (patch.mapa_3d_ativo === true && colisoes.length > 0) {
+      setConfirmarPublicacaoAlertas(true);
+      return;
+    }
+    aplicarPublicacao(patch);
+  };
+
+  const confirmarPublicacaoComAlertas = () => {
+    setConfirmarPublicacaoAlertas(false);
+    aplicarPublicacao({ mapa_3d_ativo: true });
   };
 
   const centralizarCamera = () => {
     const atual = docRef.current;
     if (!atual) return;
     cameraSeq.current += 1;
-    setCamera(cameraEditor(atual.mesas, atual.elementos, cameraSeq.current));
+    setCamera(
+      cameraEditor(
+        atual.mesas,
+        atual.elementos,
+        cameraSeq.current,
+        viewportAspectRef.current || aspectoJanela(),
+      ),
+    );
+  };
+
+  const irParaVistaSuperior = () => {
+    const atual = docRef.current;
+    if (!atual) return;
+    cameraSeq.current += 1;
+    setCamera(
+      cameraSuperior(
+        atual.mesas,
+        atual.elementos,
+        cameraSeq.current,
+        viewportAspectRef.current || aspectoJanela(),
+      ),
+    );
+  };
+
+  const alinharSelecionado = (eixo: "x" | "y" | "ambos") => {
+    const atual = docRef.current;
+    if (!atual || !selecao) return;
+    const bounds = boundsDoDocumento(atual.mesas, atual.elementos);
+    const novoX = eixo === "x" || eixo === "ambos" ? snapGrade(bounds.centroX) : undefined;
+    const novoY = eixo === "y" || eixo === "ambos" ? snapGrade(bounds.centroY) : undefined;
+    aplicar((docAtual) => {
+      if (selecao.tipo === "mesa") {
+        return {
+          ...docAtual,
+          mesas: docAtual.mesas.map((mesa) =>
+            mesa.id === selecao.id
+              ? {
+                  ...mesa,
+                  ...(novoX !== undefined ? { posicao_x: novoX } : {}),
+                  ...(novoY !== undefined ? { posicao_y: novoY } : {}),
+                }
+              : mesa,
+          ),
+        };
+      }
+      return {
+        ...docAtual,
+        elementos: docAtual.elementos.map((elemento) =>
+          elemento.id === selecao.id
+            ? {
+                ...elemento,
+                ...(novoX !== undefined ? { posicao_x: novoX } : {}),
+                ...(novoY !== undefined ? { posicao_y: novoY } : {}),
+              }
+            : elemento,
+        ),
+      };
+    });
+  };
+
+  const abrirPreviewEspacado = () => {
+    const atual = docRef.current;
+    if (!atual || !podeEditar) return;
+    const gerado = gerarLayoutDemonstrativoEspacado(atual);
+    setPreviewEspacado(gerado);
+  };
+
+  const aplicarLayoutEspacado = () => {
+    const atual = docRef.current;
+    if (!atual || !podeEditar) return;
+    const gerado = gerarLayoutDemonstrativoEspacado(atual);
+    aplicar((docAtual) => ({
+      ...docAtual,
+      setores: gerado.setores,
+      elementos: gerado.elementos,
+      mesas: gerado.mesas,
+      remocoes: {
+        ...docAtual.remocoes,
+        elementos: [
+          ...new Set([...docAtual.remocoes.elementos, ...gerado.idsElementosRemovidos]),
+        ],
+      },
+    }));
+    setPreviewEspacado(null);
+    setSelecao(null);
+    setSetorAtivoId(
+      gerado.setores.find((setor) => setor.ativo)?.id ?? gerado.setores[0]?.id ?? "",
+    );
+    cameraSeq.current += 1;
+    setCamera(
+      cameraEditor(
+        gerado.mesas,
+        gerado.elementos,
+        cameraSeq.current,
+        viewportAspectRef.current || aspectoJanela(),
+      ),
+    );
+    toast.success(
+      "Layout demonstrativo espaçado aplicado. Revise, desfaça se necessário e salve quando estiver pronto.",
+    );
   };
 
   const mesasCena = useMemo<MesaCena[]>(
@@ -907,6 +1179,26 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
         ? (doc?.elementos.find((elemento) => elemento.id === selecao.id) ?? null)
         : null,
     [selecao, doc?.elementos],
+  );
+
+  const previewAlertas = useMemo(
+    () =>
+      previewEspacado
+        ? detectarColisoes(
+            { mesas: previewEspacado.mesas, elementos: previewEspacado.elementos },
+            margemCirculacao,
+          )
+        : [],
+    [previewEspacado, margemCirculacao],
+  );
+  const previewMesasCena = useMemo<MesaCena[]>(
+    () =>
+      (previewEspacado?.mesas ?? []).map((mesa) => ({
+        ...mesa,
+        status: statusMesaEditor(mesa),
+        ativo: mesa.ativa,
+      })),
+    [previewEspacado],
   );
 
   const alvoExclusaoInfo = useMemo(() => {
@@ -1037,6 +1329,29 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
               <Grid3X3 className="h-3 w-3" /> Planta 2D
             </button>
           </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setModoAmpliado(true)}
+            title="Ampliar área de edição"
+          >
+            <Maximize2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Ampliar editor</span>
+          </Button>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px]",
+              colisoes.length
+                ? "border-danger/40 bg-danger/10 text-danger"
+                : "border-success/30 bg-success/10 text-success",
+            )}
+          >
+            <TriangleAlert className="h-3.5 w-3.5" />
+            {colisoes.length
+              ? `${colisoes.length} alerta${colisoes.length === 1 ? "" : "s"} de proximidade`
+              : "Sem alertas de proximidade"}
+          </span>
         </div>
       </div>
 
@@ -1164,27 +1479,198 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
               ) : null}
             </div>
           </div>
+
+          <div className="rounded-xl border border-border bg-background/35 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+                Margem de circulação
+              </p>
+              <span className="rounded-full border border-border bg-card px-2 py-0.5 text-[10px] font-semibold tabular-nums text-gold">
+                {margemCirculacao.toFixed(2)} m
+              </span>
+            </div>
+            <input
+              type="range"
+              min={MARGEM_CIRCULACAO_MIN}
+              max={MARGEM_CIRCULACAO_MAX}
+              step={0.05}
+              value={margemCirculacao}
+              onChange={(evento) =>
+                setMargemCirculacao(
+                  limitar(Number(evento.target.value), MARGEM_CIRCULACAO_MIN, MARGEM_CIRCULACAO_MAX),
+                )
+              }
+              className="mt-2 h-2 w-full accent-[#B18A4A]"
+              aria-label="Margem de circulação para alertas"
+            />
+            <p className="mt-2 text-[10px] leading-snug text-muted-foreground">
+              Referência de alerta para proximidade entre mesas e mobiliário. Não é uma norma
+              arquitetônica oficial; ajuste conforme a planta real do restaurante.
+            </p>
+          </div>
         </aside>
 
-        <section className="min-w-0">
-          <div className="relative overflow-hidden rounded-2xl border border-border bg-[#131210]">
+        <section
+          className={cn(
+            "min-w-0",
+            modoAmpliado && "fixed inset-0 z-[100] flex flex-col bg-background p-3",
+          )}
+        >
+          {modoAmpliado ? (
+            <div className="flex flex-wrap items-center gap-2 pb-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setModoAmpliado(false)}
+              >
+                <Minimize2 className="h-3.5 w-3.5" /> Sair do modo ampliado
+              </Button>
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px]",
+                  statusInfo.classe,
+                )}
+              >
+                {statusInfo.icone} {statusInfo.texto}
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={desfazer}
+                disabled={!podeEditar || !passado.length}
+              >
+                <Undo2 className="h-3.5 w-3.5" /> Desfazer
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={refazer}
+                disabled={!podeEditar || !futuro.length}
+              >
+                <Redo2 className="h-3.5 w-3.5" /> Refazer
+              </Button>
+              <div className="flex rounded-full border border-border bg-card p-0.5 text-[11px]">
+                <button
+                  type="button"
+                  disabled={!suportaWebgl}
+                  onClick={() => setModoVisualizacao("3d")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 transition disabled:opacity-40",
+                    modoVisualizacao === "3d"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Box className="h-3 w-3" /> 3D
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModoVisualizacao("2d")}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-full px-2.5 py-1.5 transition",
+                    modoVisualizacao === "2d"
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Grid3X3 className="h-3 w-3" /> 2D
+                </button>
+              </div>
+              {modoVisualizacao === "3d" && suportaWebgl ? (
+                <>
+                  <Button type="button" variant="outline" size="sm" onClick={irParaVistaSuperior}>
+                    <Eye className="h-3.5 w-3.5" /> Vista superior
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={centralizarCamera}>
+                    <Maximize2 className="h-3.5 w-3.5" /> Centralizar
+                  </Button>
+                </>
+              ) : null}
+              {selecao && podeEditar ? (
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => alinharSelecionado("x")}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-background/40 px-2.5 py-1.5 text-[10px] text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
+                  >
+                    <Move className="h-3 w-3" /> Alinhar X
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => alinharSelecionado("y")}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-background/40 px-2.5 py-1.5 text-[10px] text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
+                  >
+                    <Move className="h-3 w-3" /> Alinhar Y
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => alinharSelecionado("ambos")}
+                    className="inline-flex items-center gap-1 rounded-full border border-border bg-background/40 px-2.5 py-1.5 text-[10px] text-muted-foreground transition hover:border-primary/50 hover:text-foreground"
+                  >
+                    <Move className="h-3 w-3" /> Centro
+                  </button>
+                </div>
+              ) : null}
+              <span
+                className={cn(
+                  "ml-auto inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px]",
+                  colisoes.length
+                    ? "border-danger/40 bg-danger/10 text-danger"
+                    : "border-success/30 bg-success/10 text-success",
+                )}
+              >
+                <TriangleAlert className="h-3.5 w-3.5" />
+                {colisoes.length
+                  ? `${colisoes.length} alerta${colisoes.length === 1 ? "" : "s"}`
+                  : "Sem alertas"}
+              </span>
+            </div>
+          ) : null}
+          <div
+            key="painel-editor"
+            className={cn(
+              "relative flex flex-col overflow-hidden rounded-2xl border border-border bg-[#131210]",
+              modoAmpliado && "min-h-0 flex-1",
+            )}
+          >
             <div className="pointer-events-none absolute left-3 top-3 z-10 rounded-full border border-white/10 bg-black/55 px-3 py-1.5 text-[10px] uppercase tracking-[0.12em] text-white/70 backdrop-blur">
               {modoVisualizacao === "3d"
                 ? "Arraste para posicionar · clique para selecionar · arraste o fundo para girar"
                 : "Arraste mesas e elementos na planta · clique para selecionar"}
             </div>
-            {modoVisualizacao === "3d" && suportaWebgl ? (
-              <button
-                type="button"
-                onClick={centralizarCamera}
-                className="absolute right-3 top-3 z-10 grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-black/55 text-white/75 backdrop-blur transition hover:text-white"
-                title="Centralizar câmera"
-                aria-label="Centralizar câmera"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
+            {!modoAmpliado && modoVisualizacao === "3d" && suportaWebgl ? (
+              <div className="absolute right-3 top-3 z-10 flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={irParaVistaSuperior}
+                  className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-black/55 text-white/75 backdrop-blur transition hover:text-white"
+                  title="Vista superior"
+                  aria-label="Vista superior"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={centralizarCamera}
+                  className="grid h-8 w-8 place-items-center rounded-full border border-white/15 bg-black/55 text-white/75 backdrop-blur transition hover:text-white"
+                  title="Centralizar câmera"
+                  aria-label="Centralizar câmera"
+                >
+                  <Maximize2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             ) : null}
-            <div className="h-[420px] w-full sm:h-[540px] xl:h-[660px]">
+            <div
+              ref={viewportRef}
+              key="viewport"
+              className={cn(
+                "w-full",
+                modoAmpliado ? "min-h-0 flex-1" : "h-[420px] sm:h-[540px] xl:h-[660px]",
+              )}
+            >
               {modoVisualizacao === "3d" && suportaWebgl ? (
                 <Suspense
                   fallback={
@@ -1202,6 +1688,7 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
                     elementos={doc.elementos}
                     camera={camera}
                     selecionado={selecao}
+                    idsAlerta={alertaIds}
                     onSelecionarMesa={podeEditar ? selecionarMesa : undefined}
                     onSelecionarElemento={podeEditar ? selecionarElemento : undefined}
                     onLimparSelecao={limparSelecao}
@@ -1217,6 +1704,7 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
                     mesas={mesasCena}
                     elementos={doc.elementos}
                     selecionado={selecao}
+                    idsAlerta={alertaIds}
                     setorDestaque={setorAtivoId}
                     onSelecionarMesa={podeEditar ? selecionarMesa : undefined}
                     onSelecionarElemento={podeEditar ? selecionarElemento : undefined}
@@ -1248,6 +1736,33 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
               ) : null}
             </div>
           </div>
+          {!modoAmpliado && colisoes.length > 0 ? (
+            <div className="mt-2 rounded-xl border border-danger/30 bg-danger/[0.06] p-3 text-xs text-danger">
+              <p className="flex items-center gap-1.5 font-medium">
+                <TriangleAlert className="h-3.5 w-3.5" />
+                Alertas de proximidade (margem de referência {margemCirculacao.toFixed(2)} m)
+              </p>
+              <ul className="mt-1.5 space-y-1 pl-5 leading-relaxed">
+                {colisoes.slice(0, 6).map((alerta) => (
+                  <li key={alerta.chave} className="list-disc">
+                    {alerta.mensagem}
+                  </li>
+                ))}
+              </ul>
+              {colisoes.length > 6 ? (
+                <p className="mt-1 pl-5 text-[10px] opacity-80">
+                  + {colisoes.length - 6} outro(s) alerta(s).
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+          {!modoAmpliado && colisoes.length === 0 ? (
+            <p className="mt-2 flex items-center gap-2 text-[11px] text-success">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+              Sem alertas de proximidade com a margem de referência de{" "}
+              {margemCirculacao.toFixed(2)} m.
+            </p>
+          ) : null}
           <p className="mt-2 flex items-start gap-2 text-[11px] leading-relaxed text-muted-foreground">
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
             Atalhos: Ctrl+Z desfaz, Ctrl+Shift+Z refaz. As cadeiras são posicionadas automaticamente
@@ -1262,6 +1777,7 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
               setores={doc.setores}
               podeEditar={podeEditar}
               onEditar={(patch) => editarMesa(mesaSelecionada.id, patch)}
+              onAlinhar={alinharSelecionado}
               onDuplicar={duplicarSelecionado}
               onExcluir={() => setAlvoExclusao({ tipo: "mesa", id: mesaSelecionada.id })}
             />
@@ -1271,6 +1787,7 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
               setores={doc.setores}
               podeEditar={podeEditar}
               onEditar={(patch) => editarElemento(elementoSelecionado.id, patch)}
+              onAlinhar={alinharSelecionado}
               onDuplicar={duplicarSelecionado}
               onExcluir={() =>
                 setAlvoExclusao({ tipo: "elemento", id: elementoSelecionado.id })
@@ -1285,6 +1802,7 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
               onEditarSetor={editarSetor}
               onExcluirSetor={(id) => setAlvoExclusao({ tipo: "setor", id })}
               onAbrirLayoutInicial={() => setModalLayout(true)}
+              onAbrirPreviewEspacado={abrirPreviewEspacado}
             />
           )}
         </aside>
@@ -1357,6 +1875,106 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
           </div>
         </div>
       </Modal>
+
+      <Modal
+        aberto={Boolean(previewEspacado)}
+        aoFechar={() => setPreviewEspacado(null)}
+        titulo="Aplicar layout demonstrativo espaçado"
+        largura="max-w-2xl"
+      >
+        {previewEspacado ? (
+          <div className="space-y-4">
+            <p className="text-sm leading-relaxed text-foreground/80">
+              Nova planta demonstrativa de <strong>24 m × 14 m</strong> com corredores mais amplos,
+              cadeiras com espaço livre e melhor separação entre setores. Nomes, formatos e
+              capacidades das 11 mesas demonstrativas são preservados.
+            </p>
+            <div className="h-[280px] overflow-hidden rounded-xl border border-border bg-[#17150f] p-2">
+              <SalaoPlanta2D
+                modo="cliente"
+                setores={previewEspacado.setores}
+                mesas={previewMesasCena}
+                elementos={previewEspacado.elementos}
+                selecionado={null}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center text-xs">
+              <div className="rounded-xl border border-border bg-background/40 px-3 py-2">
+                <p className="text-xl font-semibold tabular-nums">
+                  {previewEspacado.mesas.length}
+                </p>
+                <p className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                  Mesas
+                </p>
+              </div>
+              <div className="rounded-xl border border-border bg-background/40 px-3 py-2">
+                <p className="text-xl font-semibold tabular-nums">
+                  {previewEspacado.elementos.length}
+                </p>
+                <p className="text-[10px] uppercase tracking-[0.1em] text-muted-foreground">
+                  Elementos
+                </p>
+              </div>
+              <div
+                className={cn(
+                  "rounded-xl border px-3 py-2",
+                  previewAlertas.length
+                    ? "border-danger/35 bg-danger/[0.07] text-danger"
+                    : "border-success/30 bg-success/[0.07] text-success",
+                )}
+              >
+                <p className="text-xl font-semibold tabular-nums">{previewAlertas.length}</p>
+                <p className="text-[10px] uppercase tracking-[0.1em]">Alertas</p>
+              </div>
+            </div>
+            <p className="rounded-xl border border-gold/25 bg-gold/[0.06] px-3 py-2 text-xs leading-relaxed text-muted-foreground">
+              Os elementos atuais serão substituídos pela nova planta demonstrativa e as mesas serão
+              reposicionadas preservando seus identificadores. Nenhuma reserva é alterada. A ação
+              pode ser desfeita com Ctrl+Z antes ou depois de salvar.
+            </p>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setPreviewEspacado(null)}>
+                Cancelar
+              </Button>
+              <Button type="button" onClick={aplicarLayoutEspacado}>
+                <Sparkles className="h-4 w-4" /> Aplicar layout espaçado
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Modal>
+
+      <Modal
+        aberto={confirmarPublicacaoAlertas}
+        aoFechar={() => setConfirmarPublicacaoAlertas(false)}
+        titulo="Publicar com alertas de proximidade"
+        largura="max-w-lg"
+      >
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-foreground/80">
+            Existem <strong>{colisoes.length}</strong> alerta(s) de proximidade com a margem de
+            referência de {margemCirculacao.toFixed(2)} m. Os clientes verão o salão como está.
+          </p>
+          <ul className="space-y-1.5 rounded-xl border border-danger/25 bg-danger/[0.06] p-3 text-xs text-danger">
+            {colisoes.slice(0, 5).map((alerta) => (
+              <li key={alerta.chave}>• {alerta.mensagem}</li>
+            ))}
+            {colisoes.length > 5 ? <li>• + {colisoes.length - 5} outro(s) alerta(s).</li> : null}
+          </ul>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => setConfirmarPublicacaoAlertas(false)}
+            >
+              Cancelar
+            </Button>
+            <Button type="button" variant="danger" onClick={confirmarPublicacaoComAlertas}>
+              Publicar mesmo assim
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -1369,6 +1987,7 @@ function PainelSalao({
   onEditarSetor,
   onExcluirSetor,
   onAbrirLayoutInicial,
+  onAbrirPreviewEspacado,
 }: {
   doc: DocEditor;
   podeEditar: boolean;
@@ -1377,6 +1996,7 @@ function PainelSalao({
   onEditarSetor: (id: string, patch: Partial<SetorSalao>) => void;
   onExcluirSetor: (id: string) => void;
   onAbrirLayoutInicial: () => void;
+  onAbrirPreviewEspacado: () => void;
 }) {
   return (
     <div className="space-y-4">
@@ -1443,6 +2063,29 @@ function PainelSalao({
           </div>
         </div>
       </section>
+
+      {doc.config.mapa_3d_layout_demonstrativo && doc.mesas.length > 0 ? (
+        <section className="rounded-2xl border border-border bg-card p-4">
+          <p className="eyebrow">Distribuição</p>
+          <h2 className="mt-1 text-2xl">Layout mais espaçado</h2>
+          <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+            Gere uma prévia de uma planta demonstrativa com corredores amplos e mesas melhor
+            distribuídas. Você verá a prévia antes de aplicar, poderá desfazer e nada é publicado
+            automaticamente.
+          </p>
+          {podeEditar ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mt-3"
+              onClick={onAbrirPreviewEspacado}
+            >
+              <Move className="h-3.5 w-3.5" /> Prévia do layout espaçado
+            </Button>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="rounded-2xl border border-border bg-card p-4">
         <div className="flex items-center justify-between gap-2">
@@ -1590,6 +2233,34 @@ function BotoesRotacao({
   );
 }
 
+function BotoesAlinhamento({
+  disabled,
+  onAlinhar,
+}: {
+  disabled: boolean;
+  onAlinhar: (eixo: "x" | "y" | "ambos") => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {([
+        ["x", "Centralizar X"],
+        ["y", "Centralizar Y"],
+        ["ambos", "Centralizar no salão"],
+      ] as const).map(([eixo, rotulo]) => (
+        <button
+          key={eixo}
+          type="button"
+          disabled={disabled}
+          onClick={() => onAlinhar(eixo)}
+          className="inline-flex items-center gap-1 rounded-lg border border-border bg-background/40 px-2 py-1 text-[10px] text-muted-foreground transition hover:border-primary/50 hover:text-foreground disabled:opacity-50"
+        >
+          <Move className="h-3 w-3" /> {rotulo}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function CampoNumerico({
   label,
   valor,
@@ -1634,6 +2305,7 @@ function PainelMesa({
   setores,
   podeEditar,
   onEditar,
+  onAlinhar,
   onDuplicar,
   onExcluir,
 }: {
@@ -1641,6 +2313,7 @@ function PainelMesa({
   setores: SetorSalao[];
   podeEditar: boolean;
   onEditar: (patch: Partial<Mesa>) => void;
+  onAlinhar: (eixo: "x" | "y" | "ambos") => void;
   onDuplicar: () => void;
   onExcluir: () => void;
 }) {
@@ -1740,6 +2413,7 @@ function PainelMesa({
             sufixo="m"
           />
         </div>
+        <BotoesAlinhamento disabled={!podeEditar} onAlinhar={onAlinhar} />
         <div>
           <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
             Rotação
@@ -1824,6 +2498,7 @@ function PainelElemento({
   setores,
   podeEditar,
   onEditar,
+  onAlinhar,
   onDuplicar,
   onExcluir,
 }: {
@@ -1831,6 +2506,7 @@ function PainelElemento({
   setores: SetorSalao[];
   podeEditar: boolean;
   onEditar: (patch: Partial<ElementoSalao>) => void;
+  onAlinhar: (eixo: "x" | "y" | "ambos") => void;
   onDuplicar: () => void;
   onExcluir: () => void;
 }) {
@@ -1902,6 +2578,7 @@ function PainelElemento({
             sufixo="m"
           />
         </div>
+        <BotoesAlinhamento disabled={!podeEditar} onAlinhar={onAlinhar} />
         <div>
           <p className="mb-1.5 text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground">
             Rotação

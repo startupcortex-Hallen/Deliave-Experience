@@ -52,6 +52,7 @@ export type SalaoCanvasProps = {
   onLimparSelecao?: () => void;
   onMoverItem?: (tipo: "mesa" | "elemento", id: string, posicaoX: number, posicaoY: number) => void;
   onFimArrasto?: () => void;
+  idsAlerta?: ReadonlySet<string>;
   fundo?: string;
 };
 
@@ -100,7 +101,7 @@ export default function SalaoCanvas(props: SalaoCanvasProps) {
         position: props.camera.posicao,
         fov: 42,
         near: 0.1,
-        far: 120,
+        far: 220,
       }}
       onPointerMissed={() => {
         if (props.modo === "editor") props.onLimparSelecao?.();
@@ -126,6 +127,7 @@ function CenaSalao({
   onSelecionarElemento,
   onMoverItem,
   onFimArrasto,
+  idsAlerta,
   bounds,
   centro,
   nivel,
@@ -199,7 +201,12 @@ function CenaSalao({
   return (
     <>
       <Iluminacao nivel={nivel} bounds={bounds} />
-      <CameraEControles camera={camera} arrastando={arrastando} />
+      <CameraEControles
+        camera={camera}
+        arrastando={arrastando}
+        modo={modo}
+        maxDistance={Math.max(38, Math.max(bounds.largura, bounds.profundidade) * 3.6)}
+      />
       <Piso bounds={bounds} nivel={nivel} />
       <Pendentes bounds={bounds} nivel={nivel} />
       <group>
@@ -212,6 +219,7 @@ function CenaSalao({
               elemento={elemento}
               deslocamento={centro}
               selecionado={selecionadoItem}
+              alerta={Boolean(idsAlerta?.has(`elemento:${elemento.id}`))}
               interativo={interativo}
               onPointerDown={(evento) => {
                 if (!interativo) return;
@@ -233,6 +241,7 @@ function CenaSalao({
               deslocamento={centro}
               modo={modo}
               selecionada={selecionada}
+              alerta={Boolean(idsAlerta?.has(`mesa:${mesa.id}`))}
               onPointerDown={
                 podeSelecionar
                   ? (evento) => {
@@ -254,7 +263,17 @@ function CenaSalao({
   );
 }
 
-function CameraEControles({ camera, arrastando }: { camera: CameraSalao; arrastando: boolean }) {
+function CameraEControles({
+  camera,
+  arrastando,
+  modo,
+  maxDistance,
+}: {
+  camera: CameraSalao;
+  arrastando: boolean;
+  modo: "cliente" | "editor";
+  maxDistance: number;
+}) {
   const controleRef = useRef<ComponentRef<typeof OrbitControls>>(null);
   const { camera: cameraThree } = useThree();
   const primeira = useRef(true);
@@ -317,9 +336,9 @@ function CameraEControles({ camera, arrastando }: { camera: CameraSalao; arrasta
       enableDamping
       dampingFactor={0.08}
       minDistance={2.2}
-      maxDistance={38}
+      maxDistance={maxDistance}
       maxPolarAngle={Math.PI / 2 - 0.05}
-      minPolarAngle={0.16}
+      minPolarAngle={modo === "editor" ? 0.03 : 0.16}
       rotateSpeed={0.65}
       zoomSpeed={0.85}
       panSpeed={0.7}
@@ -481,12 +500,14 @@ function Mesa3D({
   deslocamento,
   modo,
   selecionada,
+  alerta = false,
   onPointerDown,
 }: {
   mesa: MesaCena;
   deslocamento: [number, number];
   modo: "cliente" | "editor";
   selecionada: boolean;
+  alerta?: boolean;
   onPointerDown?: (evento: EventoPonteiro) => void;
 }) {
   const [sobre, setSobre] = useState(false);
@@ -498,7 +519,7 @@ function Mesa3D({
       ? { cor: "#7a7468", rotulo: "Inativa" }
       : STATUS_MESA_SALAO[mesa.status];
   const destaque = modo === "cliente" && mesa.status === "disponivel";
-  const corAnel = selecionada ? "#F0C674" : statusInfo.cor;
+  const corAnel = alerta && !selecionada ? "#E06B5A" : selecionada ? "#F0C674" : statusInfo.cor;
   const desabilitada = modo === "cliente" && mesa.status !== "disponivel";
 
   const textura = useMemo(
@@ -508,11 +529,11 @@ function Mesa3D({
         subtitulo:
           modo === "cliente"
             ? `${mesa.capacidade} ${mesa.capacidade === 1 ? "lugar" : "lugares"}`
-            : `${mesa.formato} · ${formatarStatus(mesa.status)}`,
+            : `${mesa.formato} · ${alerta ? "Alerta de proximidade" : formatarStatus(mesa.status)}`,
         cor: corAnel,
         destaque: selecionada || destaque,
       }),
-    [mesa.nome, mesa.capacidade, mesa.formato, mesa.status, modo, corAnel, selecionada, destaque],
+    [mesa.nome, mesa.capacidade, mesa.formato, mesa.status, modo, corAnel, selecionada, destaque, alerta],
   );
   useEffect(() => () => textura.dispose(), [textura]);
 
@@ -543,6 +564,18 @@ function Mesa3D({
           toneMapped={false}
         />
       </mesh>
+      {alerta ? (
+        <mesh position={[0, 0.03, 0]} rotation-x={-Math.PI / 2}>
+          <ringGeometry args={[raio + 0.32, raio + 0.4, 48]} />
+          <meshBasicMaterial
+            color="#E06B5A"
+            transparent
+            opacity={0.9}
+            side={THREE.DoubleSide}
+            toneMapped={false}
+          />
+        </mesh>
+      ) : null}
       {selecionada || destaque ? (
         <mesh position={[0, 0.018, 0]} rotation-x={-Math.PI / 2}>
           <circleGeometry args={[raio + 0.55, 40]} />
@@ -816,12 +849,14 @@ function Elemento3D({
   elemento,
   deslocamento,
   selecionado,
+  alerta = false,
   interativo,
   onPointerDown,
 }: {
   elemento: ElementoSalao;
   deslocamento: [number, number];
   selecionado: boolean;
+  alerta?: boolean;
   interativo: boolean;
   onPointerDown?: (evento: EventoPonteiro) => void;
 }) {
@@ -844,6 +879,18 @@ function Elemento3D({
       onPointerOut={() => setSobre(false)}
     >
       <GeometriaElemento elemento={elemento} opacidade={opacidade} transparente={transparente} />
+      {alerta ? (
+        <mesh position={[0, Math.max(0.2, elemento.altura / 2), 0]}>
+          <boxGeometry
+            args={[
+              elemento.largura + 0.05,
+              Math.max(0.2, elemento.altura) + 0.05,
+              elemento.profundidade + 0.05,
+            ]}
+          />
+          <meshBasicMaterial color="#E06B5A" wireframe transparent opacity={0.6} toneMapped={false} />
+        </mesh>
+      ) : null}
       {selecionado ? (
         <mesh position={[0, Math.max(0.2, elemento.altura / 2), 0]}>
           <boxGeometry

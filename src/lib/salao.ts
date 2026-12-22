@@ -243,6 +243,269 @@ export function distancia(a: { x: number; y: number }, b: { x: number; y: number
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
 
+// Margem de referência para alertas de proximidade no editor (não é norma arquitetônica oficial).
+export const MARGEM_CIRCULACAO_PADRAO = 0.75;
+export const MARGEM_CIRCULACAO_MIN = 0.3;
+export const MARGEM_CIRCULACAO_MAX = 1.5;
+
+const TIPOS_MOBILIARIO: TipoElementoSalao[] = [
+  "sofa",
+  "lounge",
+  "cadeira",
+  "banco",
+  "balcao",
+  "bar",
+  "palco",
+  "planta",
+];
+
+const TIPOS_ESTRUTURA: TipoElementoSalao[] = ["parede", "porta", "janela", "divisoria"];
+
+export type CaixaOcupada = {
+  id: string;
+  tipo: "mesa" | "elemento";
+  rotulo: string;
+  x: number;
+  y: number;
+  largura: number;
+  profundidade: number;
+  rotacao: number;
+};
+
+export type AlertaProximidade = {
+  chave: string;
+  aTipo: "mesa" | "elemento";
+  aId: string;
+  aRotulo: string;
+  bTipo: "mesa" | "elemento";
+  bId: string;
+  bRotulo: string;
+  categoria: "mesa-mesa" | "mesa-mobiliario" | "mesa-estrutura" | "mobiliario-mobiliario";
+  margem: number;
+  mensagem: string;
+};
+
+export function caixaOcupadaMesa(
+  mesa: Pick<Mesa, "id" | "nome" | "formato" | "posicao_x" | "posicao_y" | "largura" | "profundidade" | "rotacao">,
+): CaixaOcupada {
+  const redonda = mesa.formato === "redonda" || mesa.formato === "bistro";
+  const largura = Math.max(0.2, Number(mesa.largura) || 1);
+  const profundidade = Math.max(0.2, Number(mesa.profundidade) || 1);
+  if (redonda) {
+    const lado = Math.max(largura, profundidade) + 1.2;
+    return {
+      id: mesa.id,
+      tipo: "mesa",
+      rotulo: mesa.nome,
+      x: Number(mesa.posicao_x) || 0,
+      y: Number(mesa.posicao_y) || 0,
+      largura: lado,
+      profundidade: lado,
+      rotacao: Number(mesa.rotacao) || 0,
+    };
+  }
+  return {
+    id: mesa.id,
+    tipo: "mesa",
+    rotulo: mesa.nome,
+    x: Number(mesa.posicao_x) || 0,
+    y: Number(mesa.posicao_y) || 0,
+    largura: largura + 0.5,
+    profundidade: profundidade + 1.14,
+    rotacao: Number(mesa.rotacao) || 0,
+  };
+}
+
+export function caixaOcupadaElemento(
+  elemento: Pick<ElementoSalao, "id" | "tipo" | "nome" | "posicao_x" | "posicao_y" | "largura" | "profundidade" | "rotacao">,
+): CaixaOcupada {
+  return {
+    id: elemento.id,
+    tipo: "elemento",
+    rotulo: elemento.nome || rotuloTipoElemento(elemento.tipo),
+    x: Number(elemento.posicao_x) || 0,
+    y: Number(elemento.posicao_y) || 0,
+    largura: Math.max(0.05, Number(elemento.largura) || 0.2),
+    profundidade: Math.max(0.05, Number(elemento.profundidade) || 0.2),
+    rotacao: Number(elemento.rotacao) || 0,
+  };
+}
+
+function obbsSobrepostos(a: CaixaOcupada, b: CaixaOcupada, folga: number): boolean {
+  const centros = [
+    [a.x, a.y],
+    [b.x, b.y],
+  ] as const;
+  const caixas = [a, b] as const;
+  const eixos: [number, number][] = [];
+  for (const caixa of caixas) {
+    const rad = ((Number(caixa.rotacao) || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    eixos.push([cos, sin], [-sin, cos]);
+  }
+  const dx = centros[1][0] - centros[0][0];
+  const dy = centros[1][1] - centros[0][1];
+  for (const [ex, ey] of eixos) {
+    const centrosProjetados = eixosProjecao(caixas, ex, ey, dx, dy);
+    if (!centrosProjetados) continue;
+    const dist = Math.abs(dx * ex + dy * ey);
+    const somaRaios = centrosProjetados[0] + centrosProjetados[1];
+    if (dist > somaRaios + folga) return false;
+  }
+  return true;
+}
+
+function eixosProjecao(
+  caixas: readonly [CaixaOcupada, CaixaOcupada],
+  ex: number,
+  ey: number,
+  _dx: number,
+  _dy: number,
+): [number, number] | null {
+  const raios = caixas.map((caixa) => {
+    const rad = ((Number(caixa.rotacao) || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const ux = [cos, sin] as const;
+    const uy = [-sin, cos] as const;
+    const meiaLargura = Math.max(0.02, Number(caixa.largura) || 0) / 2;
+    const meiaProfundidade = Math.max(0.02, Number(caixa.profundidade) || 0) / 2;
+    return (
+      meiaLargura * Math.abs(ux[0] * ex + ux[1] * ey) +
+      meiaProfundidade * Math.abs(uy[0] * ex + uy[1] * ey)
+    );
+  });
+  return [raios[0] ?? 0, raios[1] ?? 0];
+}
+
+export function detectarColisoes(
+  doc: {
+    mesas: Pick<Mesa, "id" | "nome" | "formato" | "posicao_x" | "posicao_y" | "largura" | "profundidade" | "rotacao" | "ativa" | "setor_id">[];
+    elementos: Pick<ElementoSalao, "id" | "tipo" | "nome" | "posicao_x" | "posicao_y" | "largura" | "profundidade" | "rotacao" | "ativo" | "setor_id">[];
+  },
+  margem: number = MARGEM_CIRCULACAO_PADRAO,
+): AlertaProximidade[] {
+  const margemSegura = limitar(margem, MARGEM_CIRCULACAO_MIN, MARGEM_CIRCULACAO_MAX);
+  const alertas: AlertaProximidade[] = [];
+  const mesas = doc.mesas.filter((mesa) => mesa.ativa !== false).map(caixaOcupadaMesa);
+  const elementos = doc.elementos
+    .filter((elemento) => elemento.ativo !== false)
+    .map((elemento) => ({
+      caixa: caixaOcupadaElemento(elemento),
+      tipoOriginal: elemento.tipo,
+    }));
+
+  const adicionar = (
+    a: CaixaOcupada,
+    b: CaixaOcupada,
+    categoria: AlertaProximidade["categoria"],
+    margemUsada: number,
+    mensagem: string,
+  ) => {
+    const [primeiro, segundo] = [a, b].sort((x, y) =>
+      x.rotulo.localeCompare(y.rotulo, "pt-BR"),
+    );
+    if (!primeiro || !segundo) return;
+    alertas.push({
+      chave: `${primeiro.tipo}:${primeiro.id}|${segundo.tipo}:${segundo.id}`,
+      aTipo: primeiro.tipo,
+      aId: primeiro.id,
+      aRotulo: primeiro.rotulo,
+      bTipo: segundo.tipo,
+      bId: segundo.id,
+      bRotulo: segundo.rotulo,
+      categoria,
+      margem: margemUsada,
+      mensagem,
+    });
+  };
+
+  for (let i = 0; i < mesas.length; i += 1) {
+    for (let j = i + 1; j < mesas.length; j += 1) {
+      const a = mesas[i];
+      const b = mesas[j];
+      if (!a || !b) continue;
+      if (obbsSobrepostos(a, b, margemSegura)) {
+        adicionar(
+          a,
+          b,
+          "mesa-mesa",
+          margemSegura,
+          `Mesas ${a.rotulo} e ${b.rotulo} estão próximas demais (margem de referência ${margemSegura.toFixed(2)} m).`,
+        );
+      }
+    }
+  }
+
+  for (const mesa of mesas) {
+    for (const elemento of elementos) {
+      const ehMobiliario = TIPOS_MOBILIARIO.includes(elemento.tipoOriginal);
+      const ehEstrutura = TIPOS_ESTRUTURA.includes(elemento.tipoOriginal);
+      if (!ehMobiliario && !ehEstrutura) continue;
+      const margemUsada = ehMobiliario ? margemSegura * 0.5 : 0.05;
+      if (obbsSobrepostos(mesa, elemento.caixa, margemUsada)) {
+        adicionar(
+          mesa,
+          elemento.caixa,
+          ehMobiliario ? "mesa-mobiliario" : "mesa-estrutura",
+          margemUsada,
+          ehMobiliario
+            ? `${mesa.rotulo} está muito próxima de ${elemento.caixa.rotulo}.`
+            : `${mesa.rotulo} está sobrepondo ou encostada em ${elemento.caixa.rotulo}.`,
+        );
+      }
+    }
+  }
+
+  const mobiliario = elementos.filter((elemento) =>
+    TIPOS_MOBILIARIO.includes(elemento.tipoOriginal),
+  );
+  for (let i = 0; i < mobiliario.length; i += 1) {
+    for (let j = i + 1; j < mobiliario.length; j += 1) {
+      const a = mobiliario[i]?.caixa;
+      const b = mobiliario[j]?.caixa;
+      if (!a || !b) continue;
+      if (obbsSobrepostos(a, b, 0.05)) {
+        adicionar(
+          a,
+          b,
+          "mobiliario-mobiliario",
+          0.05,
+          `${a.rotulo} e ${b.rotulo} estão sobrepostos.`,
+        );
+      }
+    }
+  }
+
+  return alertas;
+}
+
+export function idsComAlerta(alertas: AlertaProximidade[]): Set<string> {
+  const ids = new Set<string>();
+  for (const alerta of alertas) {
+    ids.add(`${alerta.aTipo}:${alerta.aId}`);
+    ids.add(`${alerta.bTipo}:${alerta.bId}`);
+  }
+  return ids;
+}
+
+export function distanciaEnquadramento(
+  largura: number,
+  profundidade: number,
+  aspect: number,
+  fovGraus = 42,
+): number {
+  const fov = (fovGraus * Math.PI) / 180;
+  const tan = Math.max(0.05, Math.tan(fov / 2));
+  const aspectoSeguro = Math.max(0.45, Number.isFinite(aspect) && aspect > 0 ? aspect : 1.6);
+  const meiaLargura = Math.max(1, largura / 2) * 1.08;
+  const meiaProfundidade = Math.max(1, profundidade / 2) * 1.12;
+  const porAltura = meiaProfundidade / tan;
+  const porLargura = meiaLargura / (tan * aspectoSeguro);
+  return Math.max(porAltura, porLargura) * 1.18 + 2.2;
+}
+
 export function mapaSalaoDeLinhas(
   setores: SetorSalao[],
   mesas: Mesa[],

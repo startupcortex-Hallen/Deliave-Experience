@@ -264,7 +264,7 @@ function ReservarPage() {
     >
       <section className="relative overflow-hidden border-b border-white/10 bg-[#171715]">
         <div className="cinema-glow absolute inset-0" />
-        <div className="relative mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-20">
+        <div className="relative mx-auto max-w-[1400px] px-4 py-14 sm:px-6 sm:py-20">
           <Link
             to="/"
             className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.16em] text-white/55 transition hover:text-gold"
@@ -293,7 +293,7 @@ function ReservarPage() {
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[1.35fr_0.85fr]">
+      <div className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           {reservaCriada ? (
             <div className="rounded-3xl border border-success/30 bg-card p-6 sm:p-8">
@@ -433,7 +433,7 @@ function ReservarPage() {
                     </div>
 
                     {slotsQuery.isLoading ? (
-                      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                         {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                           <Skeleton key={n} className="h-14 rounded-xl" />
                         ))}
@@ -452,7 +452,7 @@ function ReservarPage() {
                       </div>
                     ) : (
                       <>
-                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                           {slots.map((slot) => {
                             const selecionado = hora === slot.horario;
                             return (
@@ -502,14 +502,18 @@ function ReservarPage() {
                   </div>
 
                   {config.mapa_3d_ativo ? (
-                    <div className="mt-6">
+                    <div className="mt-7">
                       <div className="flex flex-wrap items-end justify-between gap-2">
                         <div>
-                          <p className="text-xs font-medium text-muted-foreground">
-                            Salão em 3D
+                          <p className="text-xs font-medium uppercase tracking-[0.14em] text-gold">
+                            Experiência do salão
                           </p>
-                          <p className="mt-0.5 text-sm text-foreground/80">
-                            Escolha sua mesa no mapa ou deixe que a casa selecione automaticamente.
+                          <h3 className="mt-1 font-display text-3xl uppercase leading-none text-foreground sm:text-4xl">
+                            Escolha sua mesa no salão
+                          </h3>
+                          <p className="mt-1.5 text-sm text-foreground/70">
+                            Visualize o ambiente, expanda para tela cheia e selecione sua mesa — ou
+                            deixe que a casa escolha automaticamente.
                           </p>
                         </div>
                         {mesaSelecionada ? (
@@ -523,10 +527,10 @@ function ReservarPage() {
                           </span>
                         )}
                       </div>
-                      <div className="mt-3">
+                      <div className="mt-4">
                         <Suspense
                           fallback={
-                            <Skeleton className="h-[420px] rounded-2xl sm:h-[480px]" />
+                            <Skeleton className="h-[460px] rounded-3xl sm:h-[560px] lg:h-[620px]" />
                           }
                         >
                           <SalaoViewerPublico
@@ -543,13 +547,6 @@ function ReservarPage() {
                           />
                         </Suspense>
                       </div>
-                      {mesaSelecionada ? (
-                        <p className="mt-2 flex items-start gap-2 rounded-xl border border-gold/25 bg-gold/[0.06] px-3 py-2 text-xs leading-relaxed text-foreground/75">
-                          <Users className="mt-0.5 h-3.5 w-3.5 shrink-0 text-gold" />
-                          Mesa {mesaSelecionada.nome} selecionada para {hora}. Ao confirmar, a
-                          disponibilidade e a capacidade serão validadas novamente no servidor.
-                        </p>
-                      ) : null}
                     </div>
                   ) : null}
 
@@ -607,7 +604,7 @@ function ReservarPage() {
           )}
         </div>
 
-        <aside className="space-y-6">
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:h-fit">
           <div className="rounded-3xl border border-border bg-card p-5 sm:p-6">
             <p className="eyebrow">Consulta</p>
             <h2 className="mt-1 text-2xl">Consultar reserva</h2>
