@@ -387,16 +387,44 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
     };
   }, []);
 
+  const comVersoesAtuais = (destino: DocEditor): DocEditor => {
+    const atual = docRef.current;
+    if (!atual) return destino;
+    const versoesMesas = new Map(atual.mesas.map((mesa) => [mesa.id, mesa.versao]));
+    const versoesElementos = new Map(
+      atual.elementos.map((elemento) => [elemento.id, elemento.versao]),
+    );
+    const versoesSetores = new Map(atual.setores.map((setor) => [setor.id, setor]));
+    return {
+      ...destino,
+      setores: destino.setores.map((setor) => {
+        const servidor = versoesSetores.get(setor.id);
+        return servidor
+          ? { ...setor, created_at: servidor.created_at, updated_at: servidor.updated_at }
+          : setor;
+      }),
+      mesas: destino.mesas.map((mesa) => {
+        const versao = versoesMesas.get(mesa.id);
+        return versao ? { ...mesa, versao } : mesa;
+      }),
+      elementos: destino.elementos.map((elemento) => {
+        const versao = versoesElementos.get(elemento.id);
+        return versao ? { ...elemento, versao } : elemento;
+      }),
+    };
+  };
+
   const desfazer = () => {
     const atual = docRef.current;
     if (!atual || !passado.length) return;
     const anterior = passado[passado.length - 1];
     if (!anterior) return;
+    const restaurado = comVersoesAtuais(anterior);
     setPassado((lista) => lista.slice(0, -1));
     setFuturo((lista) => [atual, ...lista].slice(0, 50));
     revisaoRef.current += 1;
-    docRef.current = anterior;
-    setDoc(anterior);
+    docRef.current = restaurado;
+    setDoc(restaurado);
     setSujo(true);
     setStatusSalvamento((status) => (status === "erro" ? "idle" : status));
   };
@@ -406,11 +434,12 @@ export function SalaoEditor({ podeEditar, onAlterou }: Props) {
     if (!atual || !futuro.length) return;
     const proximo = futuro[0];
     if (!proximo) return;
+    const restaurado = comVersoesAtuais(proximo);
     setFuturo((lista) => lista.slice(1));
     setPassado((lista) => [...lista.slice(-49), atual]);
     revisaoRef.current += 1;
-    docRef.current = proximo;
-    setDoc(proximo);
+    docRef.current = restaurado;
+    setDoc(restaurado);
     setSujo(true);
     setStatusSalvamento((status) => (status === "erro" ? "idle" : status));
   };

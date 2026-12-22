@@ -4,7 +4,7 @@ Documentação técnica das fases 2 a 8: salão 3D administrativo, reserva visua
 
 ## Banco e migration
 
-- Migration incremental: `supabase/migrations/202612190001_deliave_3d_imersivo.sql`.
+- Migrations incrementais: `supabase/migrations/202612190001_deliave_3d_imersivo.sql` e `supabase/migrations/202612190002_deliave_salao_save_otimizado.sql` (evita incremento de versão em linhas inalteradas; o editor mescla versões atuais ao desfazer/refazer).
 - Nenhuma tabela existente foi duplicada:
   - `deliave_mesas` recebeu geometria e metadados (`formato`, `capacidade_min`, `largura`, `profundidade`, `altura`, `rotacao`, `observacoes`, `setor_id`, `versao`).
   - `deliave_produtos` recebeu os campos 3D/AR (`modelo_3d_glb_url`, `modelo_3d_usdz_url`, dimensões em cm, `escala_3d`, `hotspots_json`, `modelo_3d_ativo`).

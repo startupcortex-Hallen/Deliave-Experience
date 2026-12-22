@@ -1463,6 +1463,8 @@ assert.ok(Number(dashMeta.forecast_ponderado) >= 0, "dashboard deve calcular for
 
 assert.ok(fs.existsSync("supabase/migrations/202612190001_deliave_3d_imersivo.sql"));
 await db.exec(fs.readFileSync("supabase/migrations/202612190001_deliave_3d_imersivo.sql", "utf8"));
+assert.ok(fs.existsSync("supabase/migrations/202612190002_deliave_salao_save_otimizado.sql"));
+await db.exec(fs.readFileSync("supabase/migrations/202612190002_deliave_salao_save_otimizado.sql", "utf8"));
 
 const setoresIniciais = await db.query(
   "select slug from public.deliave_salao_setores order by ordem",
@@ -1651,6 +1653,14 @@ const mesaQaAtualizada = snapshotAtualizado.mesas.find((mesa) => mesa.id === mes
 assert.equal(mesaQaAtualizada.versao, 2);
 assert.equal(Number(mesaQaAtualizada.rotacao), 135);
 assert.equal(Number(mesaQaAtualizada.posicao_x), 3.25);
+const mesaBloqueadaSemMudanca = snapshotAtualizado.mesas.find(
+  (mesa) => mesa.id === mesaBloqueadaQaId,
+);
+assert.equal(
+  mesaBloqueadaSemMudanca.versao,
+  1,
+  "linhas nao alteradas nao devem incrementar versao",
+);
 
 const conflitoVersao = await as("authenticated", adminId, async () => {
   try {
@@ -1849,6 +1859,7 @@ for (const arquivo of [
   "supabase/migrations/202612170002_deliave_crm.sql",
   "supabase/migrations/202612180001_deliave_estoque_crm_avancado.sql",
   "supabase/migrations/202612190001_deliave_3d_imersivo.sql",
+  "supabase/migrations/202612190002_deliave_salao_save_otimizado.sql",
 ]) {
   await fresh.exec(fs.readFileSync(arquivo, "utf8"));
 }

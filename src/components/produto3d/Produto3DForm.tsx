@@ -84,7 +84,10 @@ function UploadModelo({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const rotulo = formato === "glb" ? "Modelo GLB (universal)" : "Modelo USDZ (iPhone / Quick Look)";
-  const aceite = formato === "glb" ? ".glb,model/gltf-binary" : ".usdz,model/vnd.usdz+zip";
+  const aceite =
+    formato === "glb"
+      ? ".glb,model/gltf-binary,application/octet-stream"
+      : ".usdz,model/vnd.usdz+zip,application/octet-stream,application/zip";
   const descricao =
     formato === "glb"
       ? "Exibido no visualizador 3D em celulares, tablets e computadores."

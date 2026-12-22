@@ -83,7 +83,11 @@ export async function enviarModelo3d(
 ): Promise<{ url: string; formato: FormatoModelo3D }> {
   const { formato, contentType } = await validarArquivoModelo(arquivo);
   const caminho = `produtos/${idUnico()}.${formato}`;
-  const { error } = await supabase.storage.from(BUCKET_MODELOS_3D).upload(caminho, arquivo, {
+  const corpo =
+    typeof File !== "undefined"
+      ? new File([arquivo], arquivo.name, { type: contentType })
+      : arquivo.slice(0, arquivo.size, contentType);
+  const { error } = await supabase.storage.from(BUCKET_MODELOS_3D).upload(caminho, corpo, {
     contentType,
     cacheControl: "31536000",
     upsert: false,
